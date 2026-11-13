@@ -22,6 +22,8 @@ public sealed class OrdenServicio
     public Guid ClienteId { get; set; }
     public int CreadoPorUsuarioId { get; set; }
     public int? AsignadoAUsuarioId { get; set; }
+
+    public List<DetalleOrdenServicio> Detalles { get; set; } = [];
 }
 
 public sealed class DetalleOrdenServicio

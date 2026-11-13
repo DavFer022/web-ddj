@@ -1,8 +1,152 @@
 @page "/personalizacion"
+@using SistemaDDJ.Web.Modules.Personalizacion.Entities
+@using SistemaDDJ.Web.Modules.Personalizacion.Features.ConsultarCalendarioPedidos
+@inject ConsultarCalendarioPedidos.Handler CalendarioHandler
 
 <PageTitle>Personalización | Sistema DD&amp;J</PageTitle>
 
-<ModuloPendiente Titulo="Personalización"
-                 Descripcion="Próximamente: técnicas, órdenes de servicio, presupuestos y calendario de entregas."
-                 Icono="@Icons.Material.Filled.Brush"
-                 Color="Color.Tertiary" />
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start" Class="mb-4 flex-wrap gap-3">
+    <div>
+        <MudText Typo="Typo.h3" Class="font-weight-bold">Personalización</MudText>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+            Calendario de pedidos por fecha de entrega y alertas de vencimiento.
+        </MudText>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <MudButton Href="/personalizacion/ordenes" Variant="Variant.Outlined" Color="Color.Primary"
+                   Size="Size.Small" StartIcon="@Icons.Material.Filled.Assignment">Órdenes</MudButton>
+        <MudButton Href="/personalizacion/tecnicas" Variant="Variant.Outlined" Color="Color.Primary"
+                   Size="Size.Small" StartIcon="@Icons.Material.Filled.Brush">Técnicas</MudButton>
+        <MudButton Href="/inventario/consumos" Variant="Variant.Outlined" Color="Color.Primary"
+                   Size="Size.Small" StartIcon="@Icons.Material.Filled.Build">Consumos</MudButton>
+    </div>
+</MudStack>
+
+@if (_resultado is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="metric-card metric-danger pa-4" Elevation="1">
+                <MudText Typo="Typo.overline" Class="mud-text-secondary">Vencidas</MudText>
+                <MudText Typo="Typo.h3" Class="font-weight-bold">@_resultado.Resumen.Vencidas</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">sin entregar</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="metric-card metric-warning pa-4" Elevation="1">
+                <MudText Typo="Typo.overline" Class="mud-text-secondary">Próximos 7 días</MudText>
+                <MudText Typo="Typo.h3" Class="font-weight-bold">@_resultado.Resumen.ProximasAVencer</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">por vencer</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="metric-card pa-4" Elevation="1">
+                <MudText Typo="Typo.overline" Class="mud-text-secondary">En proceso</MudText>
+                <MudText Typo="Typo.h3" Class="font-weight-bold">@_resultado.Resumen.EnProceso</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">en taller</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudPaper Class="metric-card metric-success pa-4" Elevation="1">
+                <MudText Typo="Typo.overline" Class="mud-text-secondary">Pedidos activos</MudText>
+                <MudText Typo="Typo.h3" class="font-weight-bold">@_resultado.Resumen.Total</MudText>
+                <MudText Typo="Typo.caption" class="mud-text-secondary">en total</MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudPaper Class="pa-4" Elevation="1">
+        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-3">
+            <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" OnClick="() => CambiarMes(-1)" />
+            <MudText Typo="Typo.h6" Class="font-weight-bold">@NombreMes()</MudText>
+            <MudStack Row="true" Spacing="1">
+                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="IrAHoy">Hoy</MudButton>
+                <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" OnClick="() => CambiarMes(1)" />
+            </MudStack>
+        </MudStack>
+
+        <div class="calendario-grid">
+            @foreach (var dia in DiasSemana)
+            {
+                <div class="calendario-encabezado">@dia</div>
+            }
+            @foreach (var celda in CeldasDelMes)
+            {
+                <div class="calendario-celda @(celda.EsDelMes ? "" : "calendario-celda-fuera") @(celda.EsHoy ? "calendario-celda-hoy" : "")">
+                    <div class="d-flex justify-space-between align-center mb-1">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">@celda.Fecha.Day</MudText>
+                    </div>
+                    @foreach (var pedido in PedidosDe(celda.Fecha))
+                    {
+                        <div class="calendario-pedido @ClaseAlerta(pedido.Alerta)">
+                            <span class="calendario-pedido-numero">@pedido.NumeroOrden</span>
+                            <span class="calendario-pedido-estado">@pedido.Estado</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <MudStack Row="true" Spacing="2" Class="mt-3 flex-wrap gap-2">
+            <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Outlined">Vencida</MudChip>
+            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined">Próxima a vencer</MudChip>
+            <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">En tiempo</MudChip>
+        </MudStack>
+    </MudPaper>
+}
+
+@code {
+    private sealed record Celda(DateTime Fecha, bool EsDelMes, bool EsHoy);
+
+    private static readonly string[] DiasSemana = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+    private ConsultarCalendarioPedidos.Resultado? _resultado;
+    private DateTime _mesActual = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+
+    protected override async Task OnInitializedAsync() => await CargarAsync();
+
+    private async Task CargarAsync() =>
+        _resultado = await CalendarioHandler.HandleAsync(
+            new ConsultarCalendarioPedidos.Consulta(DateTimeOffset.UtcNow));
+
+    private void CambiarMes(int delta)
+    {
+        _mesActual = _mesActual.AddMonths(delta);
+    }
+
+    private void IrAHoy()
+    {
+        _mesActual = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+    }
+
+    private string NombreMes() => _mesActual.ToString("MMMM yyyy");
+
+    private IEnumerable<Celda> CeldasDelMes
+    {
+        get
+        {
+            var primerDia = _mesActual;
+            var desplazamiento = ((int)primerDia.DayOfWeek + 6) % 7;
+            var inicio = primerDia.AddDays(-desplazamiento);
+            for (var i = 0; i < 42; i++)
+            {
+                var fecha = inicio.AddDays(i);
+                yield return new Celda(fecha, fecha.Month == _mesActual.Month, fecha.Date == DateTime.Today);
+            }
+        }
+    }
+
+    private IEnumerable<ConsultarCalendarioPedidos.PedidoDto> PedidosDe(DateTime fecha) =>
+        (_resultado?.Pedidos ?? []).Where(p => p.VenceEn.LocalDateTime.Date == fecha.Date);
+
+    private static string ClaseAlerta(ConsultarCalendarioPedidos.NivelAlerta alerta) => alerta switch
+    {
+        ConsultarCalendarioPedidos.NivelAlerta.VENCIDA => "calendario-pedido-vencida",
+        ConsultarCalendarioPedidos.NivelAlerta.PROXIMA_A_VENCER => "calendario-pedido-proxima",
+        _ => "calendario-pedido-tiempo"
+    };
+}

@@ -1,0 +1,516 @@
+@page "/personalizacion/ordenes"
+@using SistemaDDJ.Web.Modules.Acceso.PublicApi
+@using SistemaDDJ.Web.Modules.Clientes.PublicApi
+@using SistemaDDJ.Web.Modules.Inventario.PublicApi
+@using SistemaDDJ.Web.Modules.Personalizacion.Entities
+@using SistemaDDJ.Web.Modules.Personalizacion.Features.ActualizarOrdenServicio
+@using SistemaDDJ.Web.Modules.Personalizacion.Features.CambiarEstadoOrdenServicio
+@using SistemaDDJ.Web.Modules.Personalizacion.Features.CancelarOrdenServicio
+@using SistemaDDJ.Web.Modules.Personalizacion.Features.ConsultarOrdenesServicio
+@using SistemaDDJ.Web.Modules.Personalizacion.Features.ConsultarTrazabilidadInsumosOrden
+@using SistemaDDJ.Web.Modules.Personalizacion.Features.CrearOrdenServicio
+@using SistemaDDJ.Web.Modules.Personalizacion.Features.ListarTecnicas
+@inject IAccesoPublicApi Acceso
+@inject IClientesPublicApi Clientes
+@inject IInventarioPublicApi Inventario
+@inject ListarTecnicas.Handler ListarTecnicasHandler
+@inject ConsultarOrdenesServicio.Handler ConsultarHandler
+@inject CrearOrdenServicio.Handler CrearHandler
+@inject ActualizarOrdenServicio.Handler ActualizarHandler
+@inject CambiarEstadoOrdenServicio.Handler CambiarEstadoHandler
+@inject CancelarOrdenServicio.Handler CancelarHandler
+@inject ConsultarTrazabilidadInsumosOrden.Handler TrazabilidadHandler
+
+<PageTitle>Órdenes de servicio | Sistema DD&amp;J</PageTitle>
+
+<MudButton Href="/personalizacion" Variant="Variant.Text" Color="Color.Primary"
+           StartIcon="@Icons.Material.Filled.ArrowBack" Class="mb-2">
+    Volver a personalización
+</MudButton>
+
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start" Class="mb-4 flex-wrap gap-3">
+    <div>
+        <MudText Typo="Typo.h3" Class="font-weight-bold">Órdenes de servicio</MudText>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+            Crea, edita y avanza las órdenes de personalización con su pago inicial obligatorio.
+        </MudText>
+    </div>
+    <MudButton OnClick="MostrarFormulario" Variant="Variant.Filled" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.Add">Nueva orden</MudButton>
+</MudStack>
+
+@if (_usuarioActual is null)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+        No hay un usuario activo para operar las órdenes.
+    </MudAlert>
+}
+else
+{
+    <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small" Class="mb-3"
+             Icon="@Icons.Material.Filled.Person">
+        Operando como: @_usuarioActual.NombreVisible
+    </MudChip>
+}
+
+@if (!string.IsNullOrWhiteSpace(_mensaje))
+{
+    <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+}
+@if (_errores.Count > 0)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+        @foreach (var error in _errores)
+        {
+            <div>@error</div>
+        }
+    </MudAlert>
+}
+@foreach (var advertencia in _advertencias)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mb-3">@advertencia</MudAlert>
+}
+
+@if (_mostrarFormulario)
+{
+    <MudPaper Class="pa-5 mb-4" Elevation="1">
+        <MudText Typo="Typo.h6" Class="mb-4">@(_ordenEditandoId is null ? "Nueva orden de servicio" : $"Editar orden {_numeroEditando}")</MudText>
+
+        <MudGrid>
+            <MudItem xs="12" md="4">
+                <MudAutocomplete T="ClienteResumenDto"
+                                 @bind-Value="_form.Cliente"
+                                 Label="Cliente"
+                                 Placeholder="Escriba nombre o apellido..."
+                                 SearchFunc="BuscarClientesAsync"
+                                 ToStringFunc="@(c => c is null ? string.Empty : $"{c.Nombre} {c.Apellido}".Trim())"
+                                 Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                                 Clearable="true" ResetValueOnEmptyText="true" CoerceText="true" MaxItems="50"
+                                 Disabled="@(_ordenEditandoId is not null)" />
+            </MudItem>
+            <MudItem xs="12" md="3">
+                <MudDatePicker @bind-Date="_form.VenceEn" Label="Fecha de entrega"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" />
+            </MudItem>
+            <MudItem xs="12" md="3">
+                <MudAutocomplete T="UsuarioDto"
+                                 @bind-Value="_form.AsignadoA"
+                                 Label="Asignado a (opcional)"
+                                 Placeholder="Escriba el nombre del trabajador..."
+                                 SearchFunc="BuscarUsuariosAsync"
+                                 ToStringFunc="@(u => u?.NombreVisible ?? string.Empty)"
+                                 Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                                 Clearable="true" ResetValueOnEmptyText="true" CoerceText="true" MaxItems="50" />
+            </MudItem>
+            <MudItem xs="12" md="2">
+                <MudTextField T="string" @bind-Value="_form.Notas" Label="Notas"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            @if (_ordenEditandoId is null)
+            {
+                <MudItem xs="12" md="3">
+                    <MudNumericField T="decimal" @bind-Value="_form.PagoInicial" Label="Pago inicial (mín. 50%)"
+                                     Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
+                </MudItem>
+                <MudItem xs="12" md="3">
+                    <MudSelect T="string" @bind-Value="_form.MetodoPago" Label="Método de pago"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                        <MudSelectItem T="string" Value="@("efectivo")">Efectivo</MudSelectItem>
+                        <MudSelectItem T="string" Value="@("transferencia")">Transferencia</MudSelectItem>
+                        <MudSelectItem T="string" Value="@("pago móvil")">Pago móvil</MudSelectItem>
+                        <MudSelectItem T="string" Value="@("punto de venta")">Punto de venta</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" md="3">
+                    <MudTextField T="string" @bind-Value="_form.ReferenciaPago" Label="Referencia del pago"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+            }
+        </MudGrid>
+
+        <MudText Typo="Typo.subtitle1" Class="mt-4 mb-2">Líneas de la orden</MudText>
+        @for (var i = 0; i < _form.Lineas.Count; i++)
+        {
+            var indice = i;
+            var linea = _form.Lineas[indice];
+            <MudPaper Outlined="true" Class="pa-3 mb-2" Elevation="0">
+                <MudGrid>
+                    <MudItem xs="12" md="4">
+                        <MudTextField T="string" @bind-Value="linea.Descripcion" Label="Descripción"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    </MudItem>
+                    <MudItem xs="6" md="2">
+                        <MudNumericField T="decimal" @bind-Value="linea.Cantidad" Label="Cantidad"
+                                         Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
+                    </MudItem>
+                    <MudItem xs="6" md="2">
+                        <MudNumericField T="decimal" @bind-Value="linea.PrecioUnitario" Label="Precio unitario"
+                                         Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
+                    </MudItem>
+                    <MudItem xs="12" md="3">
+                        <MudAutocomplete T="InsumoResumenDto"
+                                         @bind-Value="linea.Insumo"
+                                         Label="Insumo previsto (opcional)"
+                                         Placeholder="Buscar insumo..."
+                                         SearchFunc="BuscarInsumosAsync"
+                                         ToStringFunc="@(x => x is null ? string.Empty : $"{x.Codigo} — {x.Nombre}")"
+                                         Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                                         Clearable="true" ResetValueOnEmptyText="true" CoerceText="true" MaxItems="50" />
+                    </MudItem>
+                    <MudItem xs="12" md="1" Class="d-flex align-center justify-end">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
+                                       OnClick="() => QuitarLinea(indice)" aria-label="Quitar línea" />
+                    </MudItem>
+                    <MudItem xs="12" md="4">
+                        <MudSelect T="int" MultiSelection="true" @bind-SelectedValues="linea.TecnicaIds" Label="Técnicas"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                            @foreach (var tecnica in _tecnicas)
+                            {
+                                <MudSelectItem T="int" Value="@tecnica.Id">@tecnica.Nombre</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" md="8">
+                        <MudTextField T="string" @bind-Value="linea.Notas" Label="Notas de la prenda o del trabajo"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    </MudItem>
+                </MudGrid>
+            </MudPaper>
+        }
+
+        <MudStack Row="true" Spacing="2" Class="mt-3">
+            <MudButton OnClick="AgregarLinea" Variant="Variant.Outlined" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Add">Agregar línea</MudButton>
+            <MudButton OnClick="GuardarAsync" Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Save" Disabled="@(_usuarioActual is null)">
+                @(_ordenEditandoId is null ? "Crear orden" : "Guardar cambios")
+            </MudButton>
+            <MudButton OnClick="CerrarFormulario" Variant="Variant.Text" Color="Color.Default">Cancelar</MudButton>
+            <MudText Typo="Typo.subtitle2" Class="ml-auto">Total cotizado: @TotalCotizado.ToString("C")</MudText>
+        </MudStack>
+    </MudPaper>
+}
+
+<MudPaper Elevation="1" Class="mb-4">
+    <MudTable T="ConsultarOrdenesServicio.OrdenDto" Items="_ordenes" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm">
+        <HeaderContent>
+            <MudTh>Orden</MudTh>
+            <MudTh>Estado</MudTh>
+            <MudTh>Entrega</MudTh>
+            <MudTh Style="text-align: right;">Cotizado</MudTh>
+            <MudTh Style="text-align: right;">Final</MudTh>
+            <MudTh Style="text-align: right;">Acciones</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Orden">
+                <MudText Typo="Typo.body2"><strong>@context.NumeroOrden</strong></MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@context.Lineas.Count línea(s)</MudText>
+            </MudTd>
+            <MudTd DataLabel="Estado">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="@ColorEstado(context.Estado)">
+                    @context.Estado
+                </MudChip>
+            </MudTd>
+            <MudTd DataLabel="Entrega">@context.VenceEn.LocalDateTime.ToString("d")</MudTd>
+            <MudTd DataLabel="Cotizado" Style="text-align: right;">@context.TotalCotizado.ToString("C")</MudTd>
+            <MudTd DataLabel="Final" Style="text-align: right;">@(context.TotalFinal?.ToString("C") ?? "—")</MudTd>
+            <MudTd DataLabel="Acciones" Style="text-align: right;">
+                <MudTooltip Text="Ver trazabilidad de insumos">
+                    <MudIconButton Icon="@Icons.Material.Filled.Inventory" Color="Color.Tertiary" Size="Size.Small"
+                                   OnClick="() => VerTrazabilidadAsync(context)" />
+                </MudTooltip>
+                @if (SiguienteEstado(context.Estado) is { } siguiente)
+                {
+                    <MudTooltip Text="@($"Avanzar a {siguiente}")">
+                        <MudIconButton Icon="@Icons.Material.Filled.ArrowForward" Color="Color.Primary" Size="Size.Small"
+                                       OnClick="() => AvanzarEstadoAsync(context, siguiente)" />
+                    </MudTooltip>
+                }
+                @if (context.Estado is EstadoOrdenServicio.PENDIENTE or EstadoOrdenServicio.EN_PROCESO)
+                {
+                    <MudTooltip Text="Editar líneas">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small"
+                                       OnClick="() => Editar(context)" />
+                    </MudTooltip>
+                }
+                @if (context.Estado is not (EstadoOrdenServicio.ENTREGADO or EstadoOrdenServicio.CANCELADO))
+                {
+                    <MudTooltip Text="Cancelar orden">
+                        <MudIconButton Icon="@Icons.Material.Filled.Cancel" Color="Color.Error" Size="Size.Small"
+                                       OnClick="() => CancelarAsync(context)" />
+                    </MudTooltip>
+                }
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">Aún no hay órdenes de servicio.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</MudPaper>
+
+@if (_trazabilidad is not null)
+{
+    <MudPaper Class="pa-4" Elevation="1">
+        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+            <MudText Typo="Typo.h6">Trazabilidad de insumos · @_trazabilidad.NumeroOrden</MudText>
+            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="() => _trazabilidad = null" />
+        </MudStack>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">
+            Cotizado @((_trazabilidad.TotalCotizado ?? 0).ToString("C")) · Final @(_trazabilidad.TotalFinal?.ToString("C") ?? "—")
+        </MudText>
+        <MudTable T="ConsultarTrazabilidadInsumosOrden.InsumoPrevistoDto" Items="_trazabilidad.Insumos" Dense="true" Hover="true">
+            <HeaderContent>
+                <MudTh>Insumo</MudTh>
+                <MudTh Style="text-align: right;">Previsto</MudTh>
+                <MudTh Style="text-align: right;">Consumido</MudTh>
+                <MudTh Style="text-align: right;">Mermado</MudTh>
+                <MudTh Style="text-align: right;">Diferencia</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.Codigo — @context.Nombre</MudTd>
+                <MudTd Style="text-align: right;">@context.Previsto.ToString("0.###")</MudTd>
+                <MudTd Style="text-align: right;">@context.Consumido.ToString("0.###")</MudTd>
+                <MudTd Style="text-align: right;">@context.Mermado.ToString("0.###")</MudTd>
+                <MudTd Style="text-align: right;">@context.Diferencia.ToString("0.###")</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">La orden no tiene insumos previstos.</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    private sealed class FormularioLinea
+    {
+        public string Descripcion { get; set; } = string.Empty;
+        public decimal Cantidad { get; set; } = 1;
+        public decimal PrecioUnitario { get; set; }
+        public InsumoResumenDto? Insumo { get; set; }
+        public string? Notas { get; set; }
+        public IReadOnlyCollection<int> TecnicaIds { get; set; } = [];
+    }
+
+    private sealed class FormularioOrden
+    {
+        public ClienteResumenDto? Cliente { get; set; }
+        public UsuarioDto? AsignadoA { get; set; }
+        public DateTime? VenceEn { get; set; }
+        public string? Notas { get; set; }
+        public decimal PagoInicial { get; set; }
+        public string MetodoPago { get; set; } = "efectivo";
+        public string? ReferenciaPago { get; set; }
+        public List<FormularioLinea> Lineas { get; set; } = [new()];
+    }
+
+    private UsuarioDto? _usuarioActual;
+    private IReadOnlyList<ClienteResumenDto> _clientes = [];
+    private IReadOnlyList<UsuarioDto> _usuarios = [];
+    private IReadOnlyList<InsumoResumenDto> _insumos = [];
+    private IReadOnlyList<ListarTecnicas.TecnicaDto> _tecnicas = [];
+    private IReadOnlyList<ConsultarOrdenesServicio.OrdenDto> _ordenes = [];
+    private FormularioOrden _form = new();
+    private ConsultarTrazabilidadInsumosOrden.Resultado? _trazabilidad;
+    private Guid? _ordenEditandoId;
+    private string? _numeroEditando;
+    private bool _mostrarFormulario;
+    private IReadOnlyList<string> _errores = [];
+    private IReadOnlyList<string> _advertencias = [];
+    private string? _mensaje;
+
+    private decimal TotalCotizado => _form.Lineas.Sum(l => l.Cantidad * l.PrecioUnitario);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _usuarioActual = await Acceso.ObtenerUsuarioActualAsync();
+        _clientes = await Clientes.ListarActivosAsync();
+        _usuarios = await Acceso.ListarUsuariosActivosAsync();
+        _insumos = await Inventario.ListarInsumosActivosAsync();
+        _tecnicas = await ListarTecnicasHandler.HandleAsync(new ListarTecnicas.Consulta(SoloActivas: true));
+        await CargarOrdenesAsync();
+    }
+
+    private Task<IEnumerable<ClienteResumenDto>> BuscarClientesAsync(string? texto, CancellationToken _)
+    {
+        var filtro = texto?.Trim();
+        var resultado = string.IsNullOrWhiteSpace(filtro)
+            ? _clientes
+            : _clientes.Where(c => $"{c.Nombre} {c.Apellido}".Contains(filtro, StringComparison.OrdinalIgnoreCase));
+        return Task.FromResult<IEnumerable<ClienteResumenDto>>(resultado);
+    }
+
+    private Task<IEnumerable<UsuarioDto>> BuscarUsuariosAsync(string? texto, CancellationToken _)
+    {
+        var filtro = texto?.Trim();
+        var resultado = string.IsNullOrWhiteSpace(filtro)
+            ? _usuarios
+            : _usuarios.Where(u => u.NombreVisible.Contains(filtro, StringComparison.OrdinalIgnoreCase));
+        return Task.FromResult<IEnumerable<UsuarioDto>>(resultado);
+    }
+
+    private Task<IEnumerable<InsumoResumenDto>> BuscarInsumosAsync(string? texto, CancellationToken _)
+    {
+        var filtro = texto?.Trim();
+        var resultado = string.IsNullOrWhiteSpace(filtro)
+            ? _insumos
+            : _insumos.Where(i => i.Codigo.Contains(filtro, StringComparison.OrdinalIgnoreCase)
+                                  || i.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase));
+        return Task.FromResult<IEnumerable<InsumoResumenDto>>(resultado);
+    }
+
+    private async Task CargarOrdenesAsync() =>
+        _ordenes = await ConsultarHandler.HandleAsync(new ConsultarOrdenesServicio.Consulta(null, null));
+
+    private void MostrarFormulario()
+    {
+        _form = new FormularioOrden { VenceEn = DateTime.Today.AddDays(7) };
+        _ordenEditandoId = null;
+        _numeroEditando = null;
+        _mostrarFormulario = true;
+        _errores = [];
+        _advertencias = [];
+        _mensaje = null;
+    }
+
+    private void CerrarFormulario()
+    {
+        _mostrarFormulario = false;
+        _form = new FormularioOrden();
+        _ordenEditandoId = null;
+        _numeroEditando = null;
+    }
+
+    private void Editar(ConsultarOrdenesServicio.OrdenDto orden)
+    {
+        _ordenEditandoId = orden.Id;
+        _numeroEditando = orden.NumeroOrden;
+        _form = new FormularioOrden
+        {
+            VenceEn = orden.VenceEn.LocalDateTime.Date,
+            Notas = orden.Notas,
+            Lineas = orden.Lineas.Select(l => new FormularioLinea
+            {
+                Descripcion = l.Descripcion,
+                Cantidad = l.Cantidad,
+                PrecioUnitario = l.PrecioUnitario,
+                Insumo = _insumos.FirstOrDefault(i => i.ArticuloId == l.InsumoId),
+                Notas = l.Notas,
+                TecnicaIds = l.TecnicaIds
+            }).ToList()
+        };
+        _mostrarFormulario = true;
+        _errores = [];
+        _advertencias = [];
+        _mensaje = null;
+    }
+
+    private void AgregarLinea() => _form.Lineas.Add(new FormularioLinea());
+
+    private void QuitarLinea(int indice)
+    {
+        _form.Lineas.RemoveAt(indice);
+        if (_form.Lineas.Count == 0) _form.Lineas.Add(new FormularioLinea());
+    }
+
+    private async Task GuardarAsync()
+    {
+        _errores = [];
+        _advertencias = [];
+        _mensaje = null;
+        if (_usuarioActual is null) return;
+
+        var lineasFormulario = _form.Lineas
+            .Where(l => !string.IsNullOrWhiteSpace(l.Descripcion) || l.Cantidad != 0)
+            .ToList();
+
+        if (_ordenEditandoId is null)
+        {
+            var lineas = lineasFormulario
+                .Select(l => new CrearOrdenServicio.Linea(
+                    l.Descripcion, l.Cantidad, l.PrecioUnitario, l.Insumo?.ArticuloId, l.TecnicaIds.ToList(), l.Notas))
+                .ToList();
+            if (_form.Cliente is null)
+            {
+                _errores = ["Selecciona un cliente."];
+                return;
+            }
+            var resultado = await CrearHandler.HandleAsync(new CrearOrdenServicio.Command(
+                _form.Cliente.Id, _usuarioActual.Id, _form.AsignadoA?.Id,
+                DateTimeOffset.UtcNow, ToDateTimeOffset(_form.VenceEn ?? DateTime.Today), _form.Notas,
+                _form.PagoInicial, _form.MetodoPago, _form.ReferenciaPago, lineas));
+            _errores = resultado.Errores;
+            if (!resultado.Exitoso) return;
+            _mensaje = $"Orden {resultado.NumeroOrden} creada con su pago inicial.";
+        }
+        else
+        {
+            var lineas = lineasFormulario
+                .Select(l => new ActualizarOrdenServicio.Linea(
+                    l.Descripcion, l.Cantidad, l.PrecioUnitario, l.Insumo?.ArticuloId, l.TecnicaIds.ToList(), l.Notas))
+                .ToList();
+            var resultado = await ActualizarHandler.HandleAsync(new ActualizarOrdenServicio.Command(
+                _ordenEditandoId.Value, _usuarioActual.Id,
+                ToDateTimeOffset(_form.VenceEn ?? DateTime.Today), _form.Notas, _form.AsignadoA?.Id, lineas));
+            _errores = resultado.Errores;
+            if (!resultado.Exitoso) return;
+            _mensaje = $"Orden {_numeroEditando} actualizada.";
+        }
+
+        CerrarFormulario();
+        await CargarOrdenesAsync();
+    }
+
+    private async Task AvanzarEstadoAsync(ConsultarOrdenesServicio.OrdenDto orden, EstadoOrdenServicio siguiente)
+    {
+        _errores = [];
+        _advertencias = [];
+        _mensaje = null;
+        var resultado = await CambiarEstadoHandler.HandleAsync(
+            new CambiarEstadoOrdenServicio.Command(orden.Id, siguiente, siguiente is EstadoOrdenServicio.LISTO or EstadoOrdenServicio.ENTREGADO ? orden.TotalCotizado : null));
+        _errores = resultado.Errores;
+        if (!resultado.Exitoso) return;
+        _mensaje = $"Orden {orden.NumeroOrden} pasó a {siguiente}.";
+        await CargarOrdenesAsync();
+    }
+
+    private async Task CancelarAsync(ConsultarOrdenesServicio.OrdenDto orden)
+    {
+        _errores = [];
+        _advertencias = [];
+        _mensaje = null;
+        if (_usuarioActual is null) return;
+        var resultado = await CancelarHandler.HandleAsync(
+            new CancelarOrdenServicio.Command(orden.Id, _usuarioActual.Id, null, "Cancelación desde la lista de órdenes"));
+        _errores = resultado.Errores;
+        _advertencias = resultado.Advertencias;
+        if (!resultado.Exitoso) return;
+        _mensaje = $"Orden {orden.NumeroOrden} cancelada.";
+        await CargarOrdenesAsync();
+    }
+
+    private async Task VerTrazabilidadAsync(ConsultarOrdenesServicio.OrdenDto orden)
+    {
+        _trazabilidad = await TrazabilidadHandler.HandleAsync(
+            new ConsultarTrazabilidadInsumosOrden.Consulta(orden.Id));
+    }
+
+    private static EstadoOrdenServicio? SiguienteEstado(EstadoOrdenServicio estado) => estado switch
+    {
+        EstadoOrdenServicio.PENDIENTE => EstadoOrdenServicio.EN_PROCESO,
+        EstadoOrdenServicio.EN_PROCESO => EstadoOrdenServicio.LISTO,
+        EstadoOrdenServicio.LISTO => EstadoOrdenServicio.ENTREGADO,
+        _ => null
+    };
+
+    private static Color ColorEstado(EstadoOrdenServicio estado) => estado switch
+    {
+        EstadoOrdenServicio.PENDIENTE => Color.Warning,
+        EstadoOrdenServicio.EN_PROCESO => Color.Info,
+        EstadoOrdenServicio.LISTO => Color.Primary,
+        EstadoOrdenServicio.ENTREGADO => Color.Success,
+        _ => Color.Default
+    };
+
+    private static DateTimeOffset ToDateTimeOffset(DateTime fecha) =>
+        new(DateTime.SpecifyKind(fecha.Date.AddHours(18), DateTimeKind.Utc));
+}

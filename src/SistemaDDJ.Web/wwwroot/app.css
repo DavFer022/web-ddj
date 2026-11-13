@@ -72,3 +72,68 @@ h1:focus {
     right: 24px;
     z-index: 1100;
 }
+
+.calendario-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.calendario-encabezado {
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--mud-palette-text-secondary);
+    padding: 4px 0;
+}
+
+.calendario-celda {
+    min-height: 84px;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 6px;
+    padding: 4px;
+    background: var(--mud-palette-surface);
+    overflow: hidden;
+}
+
+.calendario-celda-fuera {
+    opacity: 0.45;
+}
+
+.calendario-celda-hoy {
+    outline: 2px solid var(--mud-palette-primary);
+}
+
+.calendario-pedido {
+    display: flex;
+    flex-direction: column;
+    border-radius: 4px;
+    padding: 2px 4px;
+    margin-bottom: 2px;
+    font-size: 0.68rem;
+    line-height: 1.2;
+}
+
+.calendario-pedido-vencida {
+    background: var(--mud-palette-error);
+    color: #fff;
+}
+
+.calendario-pedido-proxima {
+    background: var(--mud-palette-warning);
+    color: #000;
+}
+
+.calendario-pedido-tiempo {
+    background: var(--mud-palette-success);
+    color: #fff;
+}
+
+.calendario-pedido-numero {
+    font-weight: 600;
+}
+
+.calendario-pedido-estado {
+    opacity: 0.85;
+}

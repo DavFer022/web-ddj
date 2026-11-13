@@ -8,9 +8,40 @@ public sealed record ClienteResumenDto(
     string? Telefono,
     bool Activo);
 
+public sealed record ResultadoCuentaDto(IReadOnlyList<string> Errores)
+{
+    public bool Exitoso => Errores.Count == 0;
+}
+
+public sealed record EstadoCuentaOrdenDto(
+    decimal TotalCargado,
+    decimal TotalPagado,
+    decimal SaldoPendiente,
+    Guid? CargoId);
+
 public interface IClientesPublicApi
 {
     Task<ClienteResumenDto?> ObtenerActivoAsync(Guid clienteId, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ClienteResumenDto>> ListarActivosAsync(CancellationToken cancellationToken = default);
+
+    Task<EstadoCuentaOrdenDto> ObtenerEstadoCuentaOrdenAsync(
+        Guid ordenServicioId,
+        CancellationToken cancellationToken = default);
+
+    Task<ResultadoCuentaDto> RegistrarCargoYPagoInicialOrdenAsync(
+        Guid clienteId,
+        Guid ordenServicioId,
+        decimal totalCotizado,
+        decimal pagoInicial,
+        string metodoPago,
+        string? referencia,
+        int registradoPorUsuarioId,
+        CancellationToken cancellationToken = default);
+
+    Task<ResultadoCuentaDto> AjustarCargoOrdenAsync(
+        Guid ordenServicioId,
+        decimal montoRetenido,
+        string notas,
+        CancellationToken cancellationToken = default);
 }

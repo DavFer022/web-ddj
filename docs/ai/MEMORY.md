@@ -7,10 +7,10 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 
 ## Estado actual
 
-- Rama `feature/inventario`: HU-04 a HU-10 completadas. Inventario tiene catálogo, proveedores con teléfonos, dashboard de stock, compras, ventas, consumo de insumos y ajustes/mermas.
-- Pruebas: 54 pasan con PostgreSQL aislado (`web_ddj_tests`); las migraciones nuevas también están aplicadas en `web_ddj`.
-- UI migrada a **MudBlazor 9.12.0** con layout, tema propio y selectores con autocompletado (`MudAutocomplete`). Rutas: `/inventario` (solo dashboard y catálogo con botón FAB sticky), `/inventario/catalogo` (alta de categorías y artículos), `/inventario/proveedores`, `/inventario/compras` (con historial de compras), `/inventario/ventas`, `/inventario/consumos` y `/inventario/ajustes`.
-- Pendiente: preparar el PR/cierre de las dos épicas de Inventario. Los demás módulos siguen con páginas placeholder y sin lógica de negocio.
+- Rama `feature/personalizacion`: HU-11, HU-13, HU-14, HU-15 y HU-16 completadas. Personalización tiene catálogo de técnicas, creación/edición de órdenes con pago inicial del 50%, calendario mensual con alertas, trazabilidad previsto vs consumido y cancelación con ajuste de cargo.
+- Pruebas: 84 pasan con PostgreSQL aislado (`web_ddj_tests`). La app arranca en Development y `/personalizacion`, `/personalizacion/ordenes` y `/personalizacion/tecnicas` responden 200.
+- Inventario (HU-04 a HU-10) sigue completado en `feature/inventario`.
+- Pendiente: preparar el PR/cierre de las épicas. `Acceso` y `Clientes` siguen con páginas placeholder y sin lógica de negocio propia.
 
 ## Decisiones y por que
 
@@ -25,6 +25,11 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 - Consumo de insumos: solo órdenes `PENDIENTE` o `EN_PROCESO`; descuenta stock y guarda el costo vigente del insumo.
 - Ajustes/mermas: notas obligatorias, roles `Admin`/`Trabajador`, merma solo para insumos y nunca deja stock negativo. Las devoluciones quedan fuera de alcance.
 - Los movimientos de compra/venta/consumo/merma guardan snapshots de costo o precio para no alterar el histórico.
+- Órdenes: `numero_orden` por secuencia; pago inicial >= 50% registrado como CARGO + PAGO vía `IClientesPublicApi`; como cada módulo tiene su conexión, la orden se guarda antes y se compensa (se elimina) si falla la cuenta.
+- `PAGO` no referencia la orden (restricción del MER): el vínculo se guarda en `notas` con el id de la orden y así se calcula lo abonado por orden.
+- Cancelación: con consumos se retiene el pago inicial y el CARGO se ajusta a ese monto; sin consumos se elige el monto retenido (0 anula el CARGO).
+- `total_final` se guarda solo en la orden; no altera automáticamente la cuenta del cliente.
+- Calendario: grilla mensual con alertas calculadas (vencida / próximos 7 días) desde `vence_en`.
 
 ## Aprendizajes y Errores a evitar
 
@@ -37,6 +42,6 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 
 ## Próximos pasos
 
-- Revisar y subir el PR de Inventario con el resumen de HU-04 a HU-10.
-- Continuar con las HU de Personalización (HU-11 en adelante) en su propia rama de módulo.
+- Revisar y subir el PR de Inventario y Personalización.
+- Completar CRM y clientes (HU-18 a HU-22) en su rama de módulo.
 - Implementar autenticación (HU-01) para retirar el usuario actual temporal de `IAccesoPublicApi`.

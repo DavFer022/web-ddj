@@ -46,13 +46,6 @@ Las notas marcadas con ❗ son casos especiales que requieren un estudio o decis
 
 ### Épica: Técnicas y presupuestación
 
-#### HU-11: Catálogo de técnicas y calculadora de presupuesto al cliente
-
-**Como** Usuario trabajador **Quiero** gestionar las técnicas de personalización (`TECNICA_PERSONALIZACION`) **Para** almacenar todos los servicios que ofrecemos.
-
-- **Criterios de aceptación:**
-  - Permite crear, editar y activar/desactivar técnicas (sublimación, DTF, vinil textil, etc.) con nombre único.
-
 #### ❗ HU-12: calculadora de presupuesto al cliente
 
 **Como** Usuario trabajador **Quiero** usar una calculadora de presupuestos combinando insumos, cantidades y técnicas **Para** darle una cotización inmediata al cliente antes de confirmar o crear la orden de servicio
@@ -61,46 +54,7 @@ Las notas marcadas con ❗ son casos especiales que requieren un estudio o decis
   - La calculadora permite agregar una o varias líneas con descripción, cantidad, insumo estimado, una o varias técnicas y precio unitario para obtener el total cotizado.
   - Calcular un presupuesto no descuenta inventario ni genera cargos en cuenta hasta que el cliente confirme y se convierta en `ORDEN_SERVICIO`.
 
-### Épica: Gestión de órdenes de servicio, planillas y calendario
-
-#### HU-13: Creación, edición y cambio de estado de órdenes de servicio
-
-**Como** Usuario trabajador **Quiero** crear, editar y actualizar el estado de las órdenes de servicio (`ORDEN_SERVICIO`) con sus detalles (`DETALLE_ORDEN_SERVICIO`) y técnicas por línea (`LINEA_ORDEN_TECNICA`) **Para** controlar el trabajo de personalización desde el pedido hasta la entrega
-
-- **Criterios de aceptación:**
-  - Toda orden genera un `numero_orden` único y autoincrementar, requiere `cliente_id`, `creado_por_usuario_id`, fecha de solicitud (`solicitado_en`), fecha de entrega (`vence_en`) y al menos una línea en `DETALLE_ORDEN_SERVICIO`.
-  - Para formalizar la orden de servicio es obligatorio registrar un pago inicial ("inicial") de **mínimo el 50% del valor del servicio** (`total_cotizado`), registrando el `CARGO` de la orden y el `PAGO` inicial en `MOVIMIENTO_CUENTA_CLIENTE`.
-  - Cada línea de detalle puede asociarse a una o más técnicas activas mediante `LINEA_ORDEN_TECNICA`.
-  - Permite avanzar por estados (`PENDIENTE`, `EN_PROCESO`, `LISTO`, `ENTREGADO`, `CANCELADO`).
-
-#### HU-14: Calendario de pedidos actuales y alertas de vencimiento
-
-**Como** empleado del taller **Quiero** visualizar los pedidos en un calendario por fecha de entrega (`vence_en`) **Para** priorizar la carga de trabajo diaria y detectar pedidos próximos a vencer o atrasados
-
-- **Criterios de aceptación:**
-  - Muestra las órdenes activas ubicadas según su fecha `vence_en`, diferenciando visualmente su `estado`.
-  - Resalta las órdenes vencidas aún no entregadas y las que vencen en los proximos 7 dias.
-
 ### Épica: Casos especiales de personalización y notificaciones
-
-#### ❗ HU-15: Prenda aportada por el cliente y diferencia entre insumo previsto vs consumido
-
-**Como** Usuario Trabajador **Quiero** registrar órdenes donde el cliente trae su propia prenda o donde el consumo real de insumos difiere de lo previsto y el `total_final` cambia respecto al `total_cotizado` **Para** reflejar cambios de último momento sin perder la cotización original ni la trazabilidad de insumos
-
-- **Criterios de aceptación:**
-  - Permite registrar líneas de servicio sobre prendas del cliente especificando en `DETALLE_ORDEN_SERVICIO` el insumo de personalización requerido y notas de la prenda recibida.
-  - El sistema separa lo planificado en `DETALLE_ORDEN_SERVICIO` de lo efectivamente descontado en `MOVIMIENTO_INVENTARIO` (`motivo = CONSUMO`), permitiendo registrar más de un consumo para una misma orden.
-  - Permite actualizar `total_final` al cerrar la orden conservando `total_cotizado` para comparar variaciones de precio.
-
-#### HU-16: Cancelación de orden de servicio con consumo de insumos ya realizado
-
-**Como** Usuario trabajador **Quiero** gestionar la cancelación de una orden de servicio que ya cuenta con su pago inicial (>= 50%) y que puede haber tenido consumo de insumos **Para** definir qué ocurre con los materiales usados, el saldo pendiente y el anticipo abonado por el cliente
-
-- **Criterios de aceptación:**
-  - Como toda orden formalizada exige un pago inicial mínimo del 50%, la orden ya cuenta con su `CARGO` y al menos el 50% registrado como `PAGO` en `MOVIMIENTO_CUENTA_CLIENTE`.
-  - Si la orden ya tiene movimientos de `CONSUMO` o `MERMA` asociados, el sistema advierte al usuario y no revierte automáticamente los insumos ya utilizados (salvo que se registre explícitamente una entrada por reingreso de material no usado).
-  - Al cancelar una orden con consumo de insumos ya realizado, se retiene el pago inicial (>= 50%) para cubrir los costos ejecutados y se ajusta/compensa el `CARGO` de la orden en `MOVIMIENTO_CUENTA_CLIENTE` por el saldo restante no ejecutado, de modo que el cliente no quede con deuda pendiente.
-  - Si la orden se cancela antes de iniciar proceso y sin consumo de insumos, permite definir si se retiene parcial/totalmente el inicial o si se anula el cargo dejando el monto abonado a favor/reembolsado.
 
 #### ❗ HU-17: Notificaciones a usuarios y clientes
 

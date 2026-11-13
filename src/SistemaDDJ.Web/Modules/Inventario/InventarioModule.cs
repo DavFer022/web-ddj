@@ -1,5 +1,7 @@
 using SistemaDDJ.Web.Infrastructure.Persistence;
 using SistemaDDJ.Web.Modules.Inventario.Data;
+using SistemaDDJ.Web.Modules.Inventario.Features;
+using SistemaDDJ.Web.Modules.Inventario.PublicApi;
 using SistemaDDJ.Web.Modules.Inventario.Features.ActualizarProveedor;
 using SistemaDDJ.Web.Modules.Inventario.Features.CambiarEstadoProveedor;
 using SistemaDDJ.Web.Modules.Inventario.Features.ConsultarDashboardInventario;
@@ -19,6 +21,7 @@ public static class InventarioModule
     public static IServiceCollection AddInventarioModule(this IServiceCollection services, string connectionString) =>
         services
             .AddModuleDbContext<InventarioDbContext>(connectionString, InventarioDbContext.Schema)
+            .AddScoped<IInventarioPublicApi, InventarioPublicApi>()
             .AddScoped<RegistrarArticulo.Handler>()
             .AddScoped<RegistrarCategoria.Handler>()
             .AddScoped<RegistrarProveedor.Handler>()
