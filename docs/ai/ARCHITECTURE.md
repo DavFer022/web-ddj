@@ -105,12 +105,12 @@ src/SistemaDDJ.Web/
 | categoria_articulo | id | int PK | Identificador de la categoría | ← articulo |
 | categoria_articulo | nombre | varchar(100) UK | Nombre único | |
 | categoria_articulo | descripcion | text | Descripción (opcional) | |
+| categoria_articulo | tipo | varchar(20) | `PRODUCTO` o `INSUMO`; define el tipo de sus artículos | |
 | categoria_articulo | activo | boolean | Baja lógica | |
 | articulo | id | int PK | Identificador del artículo | ← producto, insumo, detalle_movimiento_inventario |
 | articulo | codigo | varchar(30) UK | Código único | |
 | articulo | nombre | varchar(150) | Nombre | |
 | articulo | unidad | varchar(30) | Unidad de medida | |
-| articulo | tipo | varchar(20) | `PRODUCTO` o `INSUMO`; debe coincidir con su tabla hija | |
 | articulo | costo_unitario | numeric(18,2) | Costo de referencia, mayor o igual que 0 | |
 | articulo | stock_minimo | numeric(18,3) | Umbral de bajo stock, mayor o igual que 0; por defecto 0 | |
 | articulo | activo | boolean | Baja lógica | |

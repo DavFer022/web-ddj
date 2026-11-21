@@ -64,20 +64,20 @@ public static class DevelopmentDataSeeder
         await acceso.SaveChangesAsync(cancellationToken);
 
         // 2. Inventario: catálogo (categorías, artículos, proveedores).
-        var ropa = new CategoriaArticulo { Nombre = "Ropa", Descripcion = "Prendas base para personalizar" };
-        var tazas = new CategoriaArticulo { Nombre = "Tazas y accesorios", Descripcion = "Artículos sublimables" };
-        var insumosSublimacion = new CategoriaArticulo { Nombre = "Insumos de sublimación", Descripcion = "Papeles y tintas de transferencia" };
-        var insumosDtfVinil = new CategoriaArticulo { Nombre = "Insumos DTF y vinil", Descripcion = "Películas DTF y vinil textil" };
+        var ropa = new CategoriaArticulo { Nombre = "Ropa", Descripcion = "Prendas base para personalizar", Tipo = ArticuloTipo.PRODUCTO };
+        var tazas = new CategoriaArticulo { Nombre = "Tazas y accesorios", Descripcion = "Artículos sublimables", Tipo = ArticuloTipo.PRODUCTO };
+        var insumosSublimacion = new CategoriaArticulo { Nombre = "Insumos de sublimación", Descripcion = "Papeles y tintas de transferencia", Tipo = ArticuloTipo.INSUMO };
+        var insumosDtfVinil = new CategoriaArticulo { Nombre = "Insumos DTF y vinil", Descripcion = "Películas DTF y vinil textil", Tipo = ArticuloTipo.INSUMO };
         inventario.CategoriasArticulo.AddRange(ropa, tazas, insumosSublimacion, insumosDtfVinil);
         await inventario.SaveChangesAsync(cancellationToken);
 
-        var franelaM = NuevoArticulo("PRD-001", "Franela blanca M", UnidadMedida.UNIDAD, ArticuloTipo.PRODUCTO, 4.50m, ropa.Id, stockMinimo: 5);
-        var franelaL = NuevoArticulo("PRD-002", "Franela blanca L", UnidadMedida.UNIDAD, ArticuloTipo.PRODUCTO, 4.50m, ropa.Id, stockMinimo: 5);
-        var taza = NuevoArticulo("PRD-003", "Taza blanca 11 oz", UnidadMedida.UNIDAD, ArticuloTipo.PRODUCTO, 1.20m, tazas.Id, stockMinimo: 10);
-        var papelSublimacion = NuevoArticulo("INS-001", "Papel de sublimación A4", UnidadMedida.HOJA, ArticuloTipo.INSUMO, 0.30m, insumosSublimacion.Id, stockMinimo: 50);
-        var tintaSublimacion = NuevoArticulo("INS-002", "Tinta de sublimación cian", UnidadMedida.ML, ArticuloTipo.INSUMO, 0.08m, insumosSublimacion.Id, stockMinimo: 100);
-        var vinilNegro = NuevoArticulo("INS-003", "Vinil textil negro", UnidadMedida.METRO, ArticuloTipo.INSUMO, 3.50m, insumosDtfVinil.Id, stockMinimo: 3);
-        var peliculaDtf = NuevoArticulo("INS-004", "Película DTF A3", UnidadMedida.HOJA, ArticuloTipo.INSUMO, 1.20m, insumosDtfVinil.Id, stockMinimo: 100);
+        var franelaM = NuevoArticulo("PRD-001", "Franela blanca M", UnidadMedida.UNIDAD, 4.50m, ropa.Id, stockMinimo: 5);
+        var franelaL = NuevoArticulo("PRD-002", "Franela blanca L", UnidadMedida.UNIDAD, 4.50m, ropa.Id, stockMinimo: 5);
+        var taza = NuevoArticulo("PRD-003", "Taza blanca 11 oz", UnidadMedida.UNIDAD, 1.20m, tazas.Id, stockMinimo: 10);
+        var papelSublimacion = NuevoArticulo("INS-001", "Papel de sublimación A4", UnidadMedida.HOJA, 0.30m, insumosSublimacion.Id, stockMinimo: 50);
+        var tintaSublimacion = NuevoArticulo("INS-002", "Tinta de sublimación cian", UnidadMedida.ML, 0.08m, insumosSublimacion.Id, stockMinimo: 100);
+        var vinilNegro = NuevoArticulo("INS-003", "Vinil textil negro", UnidadMedida.METRO, 3.50m, insumosDtfVinil.Id, stockMinimo: 3);
+        var peliculaDtf = NuevoArticulo("INS-004", "Película DTF A3", UnidadMedida.HOJA, 1.20m, insumosDtfVinil.Id, stockMinimo: 100);
         inventario.Articulos.AddRange(franelaM, franelaL, taza, papelSublimacion, tintaSublimacion, vinilNegro, peliculaDtf);
         await inventario.SaveChangesAsync(cancellationToken);
 
@@ -206,13 +206,12 @@ public static class DevelopmentDataSeeder
         string codigo,
         string nombre,
         UnidadMedida unidad,
-        ArticuloTipo tipo,
         decimal costo,
         int categoriaId,
         decimal stockMinimo = 0) =>
         new()
         {
-            Codigo = codigo, Nombre = nombre, Unidad = unidad, Tipo = tipo, CostoUnitario = costo,
+            Codigo = codigo, Nombre = nombre, Unidad = unidad, CostoUnitario = costo,
             StockMinimo = stockMinimo, CategoriaId = categoriaId
         };
 

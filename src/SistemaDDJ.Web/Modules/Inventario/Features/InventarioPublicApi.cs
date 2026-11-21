@@ -9,17 +9,24 @@ public sealed class InventarioPublicApi(InventarioDbContext db) : IInventarioPub
 {
     public async Task<bool> EsInsumoActivoAsync(int articuloId, CancellationToken cancellationToken = default) =>
         await db.Insumos.AnyAsync(i => i.ArticuloId == articuloId, cancellationToken)
-        && await db.Articulos.AnyAsync(
-            a => a.Id == articuloId && a.Activo && a.Tipo == ArticuloTipo.INSUMO, cancellationToken);
+        && await (from articulo in db.Articulos
+                  join categoria in db.CategoriasArticulo on articulo.CategoriaId equals categoria.Id
+                  where articulo.Id == articuloId && articulo.Activo && categoria.Tipo == ArticuloTipo.INSUMO
+                  select articulo.Id).AnyAsync(cancellationToken);
 
     public async Task<IReadOnlyList<InsumoResumenDto>> ListarInsumosActivosAsync(
         CancellationToken cancellationToken = default)
     {
-        var insumos = await db.Articulos
-            .AsNoTracking()
-            .Where(a => a.Activo && a.Tipo == ArticuloTipo.INSUMO)
-            .OrderBy(a => a.Nombre)
-            .Select(a => new InsumoResumenDto(a.Id, a.Codigo, a.Nombre, a.Unidad.ToString(), a.CostoUnitario))
+        var insumos = await (from articulo in db.Articulos.AsNoTracking()
+                             join categoria in db.CategoriasArticulo on articulo.CategoriaId equals categoria.Id
+                             where articulo.Activo && categoria.Tipo == ArticuloTipo.INSUMO
+                             orderby articulo.Nombre
+                             select new InsumoResumenDto(
+                                 articulo.Id,
+                                 articulo.Codigo,
+                                 articulo.Nombre,
+                                 articulo.Unidad.ToString(),
+                                 articulo.CostoUnitario))
             .ToListAsync(cancellationToken);
         return insumos;
     }

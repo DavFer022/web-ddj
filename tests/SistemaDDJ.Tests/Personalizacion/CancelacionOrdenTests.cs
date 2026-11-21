@@ -192,7 +192,7 @@ public sealed class CancelacionOrdenTests(BaseDatosPruebaInventario bd) : IAsync
     private async Task<int> CrearInsumoAsync()
     {
         await using var db = bd.CrearContexto();
-        var categoria = new CategoriaArticulo { Nombre = "Insumos de corte" };
+        var categoria = new CategoriaArticulo { Nombre = "Insumos de corte", Tipo = ArticuloTipo.INSUMO };
         db.CategoriasArticulo.Add(categoria);
         await db.SaveChangesAsync();
         var articulo = new Articulo
@@ -200,7 +200,6 @@ public sealed class CancelacionOrdenTests(BaseDatosPruebaInventario bd) : IAsync
             Codigo = "INS-200",
             Nombre = "Vinil textil",
             Unidad = UnidadMedida.METRO,
-            Tipo = ArticuloTipo.INSUMO,
             CostoUnitario = 3.50m,
             CategoriaId = categoria.Id
         };

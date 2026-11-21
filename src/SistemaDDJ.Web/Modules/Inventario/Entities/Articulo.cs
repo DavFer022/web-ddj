@@ -11,6 +11,7 @@ public sealed class CategoriaArticulo
     public int Id { get; set; }
     public string Nombre { get; set; } = string.Empty;
     public string? Descripcion { get; set; }
+    public ArticuloTipo Tipo { get; set; }
     public bool Activo { get; set; } = true;
 }
 
@@ -20,7 +21,6 @@ public sealed class Articulo
     public string Codigo { get; set; } = string.Empty;
     public string Nombre { get; set; } = string.Empty;
     public UnidadMedida Unidad { get; set; }
-    public ArticuloTipo Tipo { get; set; }
     public decimal CostoUnitario { get; set; }
     public decimal StockMinimo { get; set; }
     public bool Activo { get; set; } = true;

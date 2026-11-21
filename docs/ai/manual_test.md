@@ -3,8 +3,7 @@ descripcion: Archivo para fix rapidos como elementos visuales, correcciones lige
 regla: Priorizar el arreglo rapido sin tanto protocolo. En caso de ser algo que impacte demasiado notificarlo para darle un tratamiento mas serio
 ---
 
-- El catalogo de inventario donde esta `Nueva categoría` y `Nuevo artículo` ponlo en otra pestaña como `Proveedores` por ejemplo, con un boton sticky en la esquina de la vista `Inventario` que lleve a esa vista. Dejemos la vista `Inventario` unicamente para ver un resumen y el catalogo.
-- vista `Proveedores` que el listado se vea en bloque debajo de la Card de agregar un nuevo proveedor y distribuir el contenido de esa card para ocupar la fila.
-- vista `Compra a proveedor`, mostrar listas de compras realizadas.
+**importante** Hice un cambio en la estrucutura de la bbdd, ahora articulo no tiene columna `tipo`, ahora lo hereda desde la tabla `categoria_articulo` que tiene una columna tipo, actualiza el MER, actualiza el back y agrega ese campo seleccionable en la vista de creacion de categoria
 
-- Generales: campos Seleccione proveedor, Articulo, Cliente, Producto, que son dropdown hacerlos capaces de escribir y que traigan los resultados
+- En /inventario/catalogo quiero que el campo Categoria filtre segun el tipo, si se eligue Producto venta trae ropa etc, si es Insumo trae los insumos
+- Mejora los imputs asi: Label siempre visible como en los Select; Mostrar formato del campo como placeholder para indicar que se pide

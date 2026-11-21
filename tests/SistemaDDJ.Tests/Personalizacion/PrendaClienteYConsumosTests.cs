@@ -148,7 +148,7 @@ public sealed class PrendaClienteYConsumosTests(BaseDatosPruebaInventario bd) : 
     private async Task<int> CrearInsumoAsync()
     {
         await using var db = bd.CrearContexto();
-        var categoria = new CategoriaArticulo { Nombre = "Insumos de sublimación" };
+        var categoria = new CategoriaArticulo { Nombre = "Insumos de sublimación", Tipo = ArticuloTipo.INSUMO };
         db.CategoriasArticulo.Add(categoria);
         await db.SaveChangesAsync();
         var articulo = new Articulo
@@ -156,7 +156,6 @@ public sealed class PrendaClienteYConsumosTests(BaseDatosPruebaInventario bd) : 
             Codigo = "INS-100",
             Nombre = "Papel de sublimación",
             Unidad = UnidadMedida.HOJA,
-            Tipo = ArticuloTipo.INSUMO,
             CostoUnitario = 1.20m,
             CategoriaId = categoria.Id
         };

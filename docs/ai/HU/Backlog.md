@@ -126,3 +126,12 @@ Las notas marcadas con ❗ son casos especiales que requieren un estudio o decis
 - **Criterios de aceptación:**
   - Seguir el formato del reporte.
   - Permitir filtros por rango de fechas
+
+#### HU: Agendar y ver ordenes de Servicio desde el Calendario
+
+**Como** trabajador de la tienda **Quiero** poder clickear en un dia del calendario y tener la opcion de agendar una orden de servicio y/o ver los que ya estan agendados **Para** agilizar la agenda tanto para ver como para crear otros.
+
+- **Criterios de aceptación:**
+  - Agregar un boton flotante desactivado que lleve a realizar una orden de servicio
+  - Al hacer click en un dia del calendario se debe de seleccionar y habilitar el boton de crear orden
+  - Ver detalle de las Ordenes ya registradas

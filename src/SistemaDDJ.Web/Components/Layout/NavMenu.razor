@@ -7,7 +7,7 @@
             Acceso
         </MudNavLink>
 
-        <MudNavGroup Title="Inventario" Icon="@Icons.Material.Filled.Inventory" Expanded="true">
+        <MudNavGroup Title="Inventario" Icon="@Icons.Material.Filled.Inventory" Expanded="false">
             <MudNavLink Href="inventario" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">
                 Resumen y catálogo
             </MudNavLink>
@@ -31,16 +31,18 @@
             </MudNavLink>
         </MudNavGroup>
 
-        <MudNavLink Href="personalizacion" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.CalendarMonth">
-            Calendario
-        </MudNavLink>
-        <MudNavLink Href="personalizacion/ordenes" Icon="@Icons.Material.Filled.Assignment">
-            Órdenes
-        </MudNavLink>
-        <MudNavLink Href="personalizacion/tecnicas" Icon="@Icons.Material.Filled.Brush">
-            Técnicas
-        </MudNavLink>
-        <MudNavLink Href="clientes" Icon="@Icons.Material.Filled.People">
+        <MudNavGroup Title="Personalización" Icon="@Icons.Material.Filled.Bento" Expanded="false">
+            <MudNavLink Href="personalizacion" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.CalendarMonth">
+                Calendario
+            </MudNavLink>
+            <MudNavLink Href="personalizacion/ordenes" Icon="@Icons.Material.Filled.Assignment">
+                Órdenes
+            </MudNavLink>
+            <MudNavLink Href="personalizacion/tecnicas" Icon="@Icons.Material.Filled.Brush">
+                Técnicas
+            </MudNavLink>
+         </MudNavGroup>
+         <MudNavLink Href="clientes" Icon="@Icons.Material.Filled.People">
             Clientes (CRM)
         </MudNavLink>
     </MudNavMenu>

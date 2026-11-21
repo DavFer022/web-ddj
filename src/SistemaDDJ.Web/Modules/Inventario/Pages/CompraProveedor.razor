@@ -69,11 +69,11 @@ else
                              MaxItems="50" />
         </MudItem>
         <MudItem xs="12" md="4">
-            <MudTextField T="string" @bind-Value="_referencia" Label="Referencia (factura)"
+            <MudTextField T="string" @bind-Value="_referencia" Label="Referencia (factura)" Placeholder="Ej. FAC-0001" ShrinkLabel="true"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="3">
-            <MudTextField T="string" @bind-Value="_notas" Label="Notas"
+            <MudTextField T="string" @bind-Value="_notas" Label="Notas" Placeholder="Observaciones de la compra" ShrinkLabel="true"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
     </MudGrid>
@@ -96,7 +96,7 @@ else
                                  @bind-Value:after="() => ActualizarCosto(context)"
                                  Placeholder="Escriba código o nombre del artículo..."
                                  SearchFunc="BuscarArticulosAsync"
-                                 ToStringFunc="@(a => a is null ? string.Empty : $"{a.Codigo} — {a.Nombre} ({a.Tipo})")"
+                                 ToStringFunc="@(a => a is null ? string.Empty : $"{a.Codigo} — {a.Nombre}")"
                                  Variant="Variant.Outlined"
                                  Margin="Margin.Dense"
                                  Dense="true"
@@ -105,11 +105,11 @@ else
                                  CoerceText="true"
                                  MaxItems="50" />
             </MudTd>
-            <MudTd DataLabel="Cantidad">
+            <MudTd DataLabel="Cantidad" Placeholder="0" ShrinkLabel="true">
                 <MudNumericField T="decimal" @bind-Value="context.Cantidad" Variant="Variant.Outlined"
                                  Margin="Margin.Dense" Min="0" />
             </MudTd>
-            <MudTd DataLabel="Costo unitario">
+            <MudTd DataLabel="Costo unitario" Placeholder="0,00" ShrinkLabel="true">
                 <MudNumericField T="decimal" @bind-Value="context.CostoUnitario" Variant="Variant.Outlined"
                                  Margin="Margin.Dense" Min="0" />
             </MudTd>

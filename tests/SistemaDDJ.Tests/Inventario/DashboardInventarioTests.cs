@@ -115,7 +115,7 @@ public sealed class DashboardInventarioTests(BaseDatosPruebaInventario bd) : IAs
 
     private async Task<int> CrearArticuloAsync(ArticuloTipo tipo, string nombre, decimal stockMinimo = 0, bool activo = true)
     {
-        var categoria = new CategoriaArticulo { Nombre = $"Categoría {Guid.NewGuid():N}" };
+        var categoria = new CategoriaArticulo { Nombre = $"Categoría {Guid.NewGuid():N}", Tipo = tipo };
         _db.CategoriasArticulo.Add(categoria);
         await _db.SaveChangesAsync();
 
@@ -124,7 +124,6 @@ public sealed class DashboardInventarioTests(BaseDatosPruebaInventario bd) : IAs
             Codigo = $"ART-{Guid.NewGuid():N}"[..12],
             Nombre = nombre,
             Unidad = UnidadMedida.UNIDAD,
-            Tipo = tipo,
             CostoUnitario = 4m,
             StockMinimo = stockMinimo,
             Activo = activo,

@@ -48,7 +48,7 @@ public static class ConsultarDashboardInventario
             var saldos = await SaldosInventario.ObtenerSaldosAsync(db, cancellationToken: cancellationToken);
             var articulos = await db.Articulos.AsNoTracking().ToListAsync(cancellationToken);
             var categorias = await db.CategoriasArticulo.AsNoTracking()
-                .ToDictionaryAsync(c => c.Id, c => c.Nombre, cancellationToken);
+                .ToDictionaryAsync(c => c.Id, c => new { c.Nombre, c.Tipo }, cancellationToken);
             var productos = await db.Productos.AsNoTracking()
                 .ToDictionaryAsync(p => p.ArticuloId, cancellationToken);
             var insumos = await db.Insumos.AsNoTracking()
@@ -72,13 +72,14 @@ public static class ConsultarDashboardInventario
                             : EstadoStock.DISPONIBLE;
                     productos.TryGetValue(a.Id, out var producto);
                     insumos.TryGetValue(a.Id, out var insumo);
+                    var categoria = categorias.GetValueOrDefault(a.Id);
                     return new ArticuloStockDto(
                         a.Id,
                         a.Codigo,
                         a.Nombre,
-                        a.Tipo,
+                        categoria?.Tipo ?? ArticuloTipo.PRODUCTO,
                         a.Unidad,
-                        categorias.GetValueOrDefault(a.CategoriaId, string.Empty),
+                        categoria?.Nombre ?? string.Empty,
                         stock,
                         a.StockMinimo,
                         estado,

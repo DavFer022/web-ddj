@@ -227,7 +227,7 @@ public sealed class OrdenesServicioTests(BaseDatosPruebaInventario bd) : IAsyncL
     private async Task<int> CrearInsumoAsync(string codigo, string nombre)
     {
         await using var db = bd.CrearContexto();
-        var categoria = new CategoriaArticulo { Nombre = "Insumos de prueba" };
+        var categoria = new CategoriaArticulo { Nombre = "Insumos de prueba", Tipo = ArticuloTipo.INSUMO };
         db.CategoriasArticulo.Add(categoria);
         await db.SaveChangesAsync();
         var articulo = new Articulo
@@ -235,7 +235,6 @@ public sealed class OrdenesServicioTests(BaseDatosPruebaInventario bd) : IAsyncL
             Codigo = codigo,
             Nombre = nombre,
             Unidad = UnidadMedida.HOJA,
-            Tipo = ArticuloTipo.INSUMO,
             CostoUnitario = 1.20m,
             CategoriaId = categoria.Id
         };

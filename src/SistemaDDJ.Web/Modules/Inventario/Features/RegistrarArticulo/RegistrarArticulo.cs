@@ -47,6 +47,13 @@ public static class RegistrarArticulo
                 errores.Add("Ya existe un artículo con ese código.");
             }
 
+            var categoria = await db.CategoriasArticulo.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Id == comando.CategoriaId, cancellationToken);
+            if (categoria is not null && categoria.Tipo != comando.Tipo)
+            {
+                errores.Add("La categoría seleccionada no corresponde al tipo de artículo.");
+            }
+
             switch (comando.Tipo)
             {
                 case ArticuloTipo.PRODUCTO:
@@ -72,7 +79,6 @@ public static class RegistrarArticulo
                 Codigo = codigo,
                 Nombre = nombre,
                 Unidad = comando.Unidad,
-                Tipo = comando.Tipo,
                 CostoUnitario = comando.CostoUnitario,
                 StockMinimo = comando.StockMinimo,
                 CategoriaId = comando.CategoriaId

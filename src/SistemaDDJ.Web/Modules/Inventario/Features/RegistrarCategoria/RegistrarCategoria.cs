@@ -6,7 +6,7 @@ namespace SistemaDDJ.Web.Modules.Inventario.Features.RegistrarCategoria;
 
 public static class RegistrarCategoria
 {
-    public sealed record Command(string Nombre, string? Descripcion);
+    public sealed record Command(string Nombre, string? Descripcion, ArticuloTipo Tipo);
 
     public sealed record Resultado(int? CategoriaId, IReadOnlyList<string> Errores)
     {
@@ -32,6 +32,7 @@ public static class RegistrarCategoria
             {
                 Nombre = nombre,
                 Descripcion = string.IsNullOrWhiteSpace(comando.Descripcion) ? null : comando.Descripcion.Trim(),
+                Tipo = comando.Tipo,
                 Activo = true
             };
             db.CategoriasArticulo.Add(categoria);

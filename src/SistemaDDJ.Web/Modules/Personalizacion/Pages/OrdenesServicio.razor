@@ -89,7 +89,7 @@ else
                                  Disabled="@(_ordenEditandoId is not null)" />
             </MudItem>
             <MudItem xs="12" md="3">
-                <MudDatePicker @bind-Date="_form.VenceEn" Label="Fecha de entrega"
+                <MudDatePicker @bind-Date="_form.VenceEn" Label="Fecha de entrega" ShrinkLabel="true"
                                Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" />
             </MudItem>
             <MudItem xs="12" md="3">
@@ -103,13 +103,13 @@ else
                                  Clearable="true" ResetValueOnEmptyText="true" CoerceText="true" MaxItems="50" />
             </MudItem>
             <MudItem xs="12" md="2">
-                <MudTextField T="string" @bind-Value="_form.Notas" Label="Notas"
+                <MudTextField T="string" @bind-Value="_form.Notas" Label="Notas" Placeholder="Observaciones de la orden" ShrinkLabel="true"
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             @if (_ordenEditandoId is null)
             {
                 <MudItem xs="12" md="3">
-                    <MudNumericField T="decimal" @bind-Value="_form.PagoInicial" Label="Pago inicial (mín. 50%)"
+                    <MudNumericField T="decimal" @bind-Value="_form.PagoInicial" Label="Pago inicial (mín. 50%)" Placeholder="0,00" ShrinkLabel="true"
                                      Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
                 </MudItem>
                 <MudItem xs="12" md="3">
@@ -122,7 +122,7 @@ else
                     </MudSelect>
                 </MudItem>
                 <MudItem xs="12" md="3">
-                    <MudTextField T="string" @bind-Value="_form.ReferenciaPago" Label="Referencia del pago"
+                    <MudTextField T="string" @bind-Value="_form.ReferenciaPago" Label="Referencia del pago" Placeholder="Ej. TRF-1234" ShrinkLabel="true"
                                   Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
             }
@@ -140,11 +140,11 @@ else
                                       Variant="Variant.Outlined" Margin="Margin.Dense" />
                     </MudItem>
                     <MudItem xs="6" md="2">
-                        <MudNumericField T="decimal" @bind-Value="linea.Cantidad" Label="Cantidad"
+                        <MudNumericField T="decimal" @bind-Value="linea.Cantidad" Label="Cantidad" Placeholder="0" ShrinkLabel="true"
                                          Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
                     </MudItem>
                     <MudItem xs="6" md="2">
-                        <MudNumericField T="decimal" @bind-Value="linea.PrecioUnitario" Label="Precio unitario"
+                        <MudNumericField T="decimal" @bind-Value="linea.PrecioUnitario" Label="Precio unitario" Placeholder="0,00" ShrinkLabel="true"
                                          Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
                     </MudItem>
                     <MudItem xs="12" md="3">
@@ -171,7 +171,7 @@ else
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="12" md="8">
-                        <MudTextField T="string" @bind-Value="linea.Notas" Label="Notas de la prenda o del trabajo"
+                        <MudTextField T="string" @bind-Value="linea.Notas" Label="Notas de la prenda o del trabajo" Placeholder="Ej. Prenda del cliente, talla M" ShrinkLabel="true"
                                       Variant="Variant.Outlined" Margin="Margin.Dense" />
                     </MudItem>
                 </MudGrid>

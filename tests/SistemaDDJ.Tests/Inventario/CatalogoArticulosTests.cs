@@ -31,7 +31,6 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
         await using var verificacion = bd.CrearContexto();
         var articulo = await verificacion.Articulos.SingleAsync();
         Assert.Equal(resultado.ArticuloId, articulo.Id);
-        Assert.Equal(ArticuloTipo.PRODUCTO, articulo.Tipo);
         Assert.Equal("PRD-001", articulo.Codigo);
         Assert.Equal(UnidadMedida.UNIDAD, articulo.Unidad);
         var producto = await verificacion.Productos.SingleAsync();
@@ -44,14 +43,13 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
     [Fact]
     public async Task RegistrarInsumo_CreaArticuloYRegistroDeInsumo_SinRegistroDeProducto()
     {
-        var categoriaId = await CrearCategoriaAsync("Insumos DTF");
+        var categoriaId = await CrearCategoriaAsync("Insumos DTF", ArticuloTipo.INSUMO);
 
         var resultado = await new RegistrarArticulo.Handler(_db).HandleAsync(ComandoInsumo(categoriaId));
 
         Assert.True(resultado.Exitoso);
         await using var verificacion = bd.CrearContexto();
         var articulo = await verificacion.Articulos.SingleAsync();
-        Assert.Equal(ArticuloTipo.INSUMO, articulo.Tipo);
         var insumo = await verificacion.Insumos.SingleAsync();
         Assert.Equal("Película para transferencia DTF", insumo.Descripcion);
         Assert.Empty(await verificacion.Productos.ToListAsync());
@@ -87,7 +85,7 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
     [Fact]
     public async Task RegistrarArticulo_RechazaCodigoDuplicado_SinDistinguirMayusculas()
     {
-        var categoriaId = await CrearCategoriaAsync("Insumos DTF");
+        var categoriaId = await CrearCategoriaAsync("Insumos DTF", ArticuloTipo.INSUMO);
         var handler = new RegistrarArticulo.Handler(_db);
         await handler.HandleAsync(ComandoInsumo(categoriaId));
 
@@ -111,7 +109,7 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
     [Fact]
     public async Task RegistrarArticulo_RechazaCostoNegativo()
     {
-        var categoriaId = await CrearCategoriaAsync("Insumos DTF");
+        var categoriaId = await CrearCategoriaAsync("Insumos DTF", ArticuloTipo.INSUMO);
 
         var resultado = await new RegistrarArticulo.Handler(_db).HandleAsync(
             ComandoInsumo(categoriaId) with { CostoUnitario = -1m });
@@ -123,7 +121,7 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
     [Fact]
     public async Task RegistrarInsumo_RechazaDescripcionVacia()
     {
-        var categoriaId = await CrearCategoriaAsync("Insumos DTF");
+        var categoriaId = await CrearCategoriaAsync("Insumos DTF", ArticuloTipo.INSUMO);
 
         var resultado = await new RegistrarArticulo.Handler(_db).HandleAsync(
             ComandoInsumo(categoriaId) with { Descripcion = "  " });
@@ -137,11 +135,12 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
     public async Task RegistrarCategoria_CreaCategoriaActiva()
     {
         var resultado = await new RegistrarCategoria.Handler(_db).HandleAsync(
-            new RegistrarCategoria.Command("Tazas", "Artículos sublimables"));
+            new RegistrarCategoria.Command("Tazas", "Artículos sublimables", ArticuloTipo.PRODUCTO));
 
         Assert.True(resultado.Exitoso);
         var categoria = await _db.CategoriasArticulo.SingleAsync();
         Assert.Equal("Tazas", categoria.Nombre);
+        Assert.Equal(ArticuloTipo.PRODUCTO, categoria.Tipo);
         Assert.True(categoria.Activo);
     }
 
@@ -149,18 +148,18 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
     public async Task RegistrarCategoria_RechazaNombreDuplicado()
     {
         var handler = new RegistrarCategoria.Handler(_db);
-        await handler.HandleAsync(new RegistrarCategoria.Command("Ropa", null));
+        await handler.HandleAsync(new RegistrarCategoria.Command("Ropa", null, ArticuloTipo.PRODUCTO));
 
-        var resultado = await handler.HandleAsync(new RegistrarCategoria.Command(" ropa ", null));
+        var resultado = await handler.HandleAsync(new RegistrarCategoria.Command(" ropa ", null, ArticuloTipo.PRODUCTO));
 
         Assert.False(resultado.Exitoso);
         Assert.Contains(resultado.Errores, e => e.Contains("nombre"));
         Assert.Equal(1, await _db.CategoriasArticulo.CountAsync());
     }
 
-    private async Task<int> CrearCategoriaAsync(string nombre)
+    private async Task<int> CrearCategoriaAsync(string nombre, ArticuloTipo tipo = ArticuloTipo.PRODUCTO)
     {
-        var categoria = new CategoriaArticulo { Nombre = nombre };
+        var categoria = new CategoriaArticulo { Nombre = nombre, Tipo = tipo };
         _db.CategoriasArticulo.Add(categoria);
         await _db.SaveChangesAsync();
         return categoria.Id;

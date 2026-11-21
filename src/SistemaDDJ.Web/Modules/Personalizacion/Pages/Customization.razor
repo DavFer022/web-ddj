@@ -12,14 +12,6 @@
             Calendario de pedidos por fecha de entrega y alertas de vencimiento.
         </MudText>
     </div>
-    <div class="d-flex flex-wrap gap-2">
-        <MudButton Href="/personalizacion/ordenes" Variant="Variant.Outlined" Color="Color.Primary"
-                   Size="Size.Small" StartIcon="@Icons.Material.Filled.Assignment">Órdenes</MudButton>
-        <MudButton Href="/personalizacion/tecnicas" Variant="Variant.Outlined" Color="Color.Primary"
-                   Size="Size.Small" StartIcon="@Icons.Material.Filled.Brush">Técnicas</MudButton>
-        <MudButton Href="/inventario/consumos" Variant="Variant.Outlined" Color="Color.Primary"
-                   Size="Size.Small" StartIcon="@Icons.Material.Filled.Build">Consumos</MudButton>
-    </div>
 </MudStack>
 
 @if (_resultado is null)
@@ -92,9 +84,9 @@ else
         </div>
 
         <MudStack Row="true" Spacing="2" Class="mt-3 flex-wrap gap-2">
-            <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Outlined">Vencida</MudChip>
-            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined">Próxima a vencer</MudChip>
-            <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">En tiempo</MudChip>
+            <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Filled">Vencida</MudChip>
+            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Filled">Próxima a vencer</MudChip>
+            <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Filled">En tiempo</MudChip>
         </MudStack>
     </MudPaper>
 }

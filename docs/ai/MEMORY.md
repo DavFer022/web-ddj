@@ -24,6 +24,9 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 - Ventas: precio fijo desde `producto.precio_venta`; la venta a crédito solo exige `cliente_id` (el cargo en cuenta se hará en HU-19).
 - Consumo de insumos: solo órdenes `PENDIENTE` o `EN_PROCESO`; descuenta stock y guarda el costo vigente del insumo.
 - Ajustes/mermas: notas obligatorias, roles `Admin`/`Trabajador`, merma solo para insumos y nunca deja stock negativo. Las devoluciones quedan fuera de alcance.
+- `articulo` ya no guarda `tipo`: lo hereda de `categoria_articulo.tipo` (`PRODUCTO`/`INSUMO`). La categoría se filtra por tipo al dar de alta artículos y el hijo `producto`/`insumo` se crea según ese tipo.
+- Dashboard, ventas, consumos y mermas determinan el subtipo uniendo artículo con su categoría.
+- Migración `TipoCategoriaArticulo` es idempotente porque el cambio se había aplicado a mano en la base de desarrollo.
 - Los movimientos de compra/venta/consumo/merma guardan snapshots de costo o precio para no alterar el histórico.
 - Órdenes: `numero_orden` por secuencia; pago inicial >= 50% registrado como CARGO + PAGO vía `IClientesPublicApi`; como cada módulo tiene su conexión, la orden se guarda antes y se compensa (se elimina) si falla la cuenta.
 - `PAGO` no referencia la orden (restricción del MER): el vínculo se guarda en `notas` con el id de la orden y así se calcula lo abonado por orden.

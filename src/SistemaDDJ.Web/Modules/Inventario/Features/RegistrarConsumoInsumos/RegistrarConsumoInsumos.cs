@@ -61,6 +61,8 @@ public static class RegistrarConsumoInsumos
             var articulos = await db.Articulos
                 .Where(a => articuloIds.Contains(a.Id))
                 .ToDictionaryAsync(a => a.Id, cancellationToken);
+            var tiposCategoria = await db.CategoriasArticulo
+                .ToDictionaryAsync(c => c.Id, c => c.Tipo, cancellationToken);
             var saldos = await SaldosInventario.ObtenerSaldosAsync(db, articuloIds, cancellationToken);
 
             foreach (var linea in consolidado)
@@ -71,7 +73,7 @@ public static class RegistrarConsumoInsumos
                     continue;
                 }
 
-                if (articulo.Tipo != ArticuloTipo.INSUMO)
+                if (tiposCategoria.GetValueOrDefault(articulo.CategoriaId) != ArticuloTipo.INSUMO)
                 {
                     errores.Add($"El artículo '{articulo.Nombre}' no es un insumo de personalización.");
                     continue;
