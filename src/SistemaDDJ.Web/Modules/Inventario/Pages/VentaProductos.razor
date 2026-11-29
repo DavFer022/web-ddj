@@ -71,7 +71,7 @@ else
                               MaxItems="50" />
         </MudItem>
         <MudItem xs="12" md="4">
-            <MudTextField T="string" @bind-Value="_referencia" Label="Referencia"
+            <MudTextField T="string" @bind-Value="_referencia" Label="Referencia" Placeholder="Ej. VTA-0001" ShrinkLabel="true"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="3" Class="d-flex align-center">
@@ -109,7 +109,7 @@ else
             </MudTd>
             <MudTd DataLabel="Precio" Style="text-align: right;">@Precio(context.ArticuloId)</MudTd>
             <MudTd DataLabel="Stock" Style="text-align: right;">@Stock(context.ArticuloId)</MudTd>
-            <MudTd DataLabel="Cantidad">
+            <MudTd DataLabel="Cantidad" Placeholder="0" ShrinkLabel="true">
                 <MudNumericField T="decimal" @bind-Value="context.Cantidad" Variant="Variant.Outlined"
                                  Margin="Margin.Dense" Min="0" />
             </MudTd>
@@ -203,8 +203,12 @@ else
 
     private async Task CargarProductosAsync()
     {
+        var categoriasProducto = await Db.CategoriasArticulo
+            .Where(c => c.Tipo == ArticuloTipo.PRODUCTO)
+            .Select(c => c.Id)
+            .ToListAsync();
         var articulos = await Db.Articulos
-            .Where(a => a.Activo && a.Tipo == ArticuloTipo.PRODUCTO)
+            .Where(a => a.Activo && categoriasProducto.Contains(a.CategoriaId))
             .OrderBy(a => a.Nombre)
             .ToListAsync();
         var ids = articulos.Select(a => a.Id).ToList();

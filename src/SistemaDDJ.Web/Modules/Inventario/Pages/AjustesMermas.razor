@@ -74,7 +74,7 @@ else
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="2">
-            <MudTextField T="string" @bind-Value="_referencia" Label="Referencia"
+            <MudTextField T="string" @bind-Value="_referencia" Label="Referencia" Placeholder="Ej. AJU-0001" ShrinkLabel="true"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         @if (_motivo == MotivoMovimientoInventario.MERMA)
@@ -125,7 +125,7 @@ else
                                   MaxItems="50" />
             </MudTd>
             <MudTd DataLabel="Stock" Style="text-align: right;">@Stock(context.ArticuloId)</MudTd>
-            <MudTd DataLabel="Cantidad">
+            <MudTd DataLabel="Cantidad" Placeholder="0" ShrinkLabel="true">
                 <MudNumericField T="decimal" @bind-Value="context.Cantidad" Variant="Variant.Outlined"
                                  Margin="Margin.Dense" Min="0" />
             </MudTd>
@@ -238,10 +238,17 @@ else
 
     private async Task CargarArticulosAsync()
     {
-        var articulos = await Db.Articulos
-            .Where(a => a.Activo)
-            .OrderBy(a => a.Nombre)
-            .ToListAsync();
+        var articulos = await (from articulo in Db.Articulos
+                               join categoria in Db.CategoriasArticulo on articulo.CategoriaId equals categoria.Id
+                               where articulo.Activo
+                               orderby articulo.Nombre
+                               select new
+                               {
+                                   articulo.Id,
+                                   articulo.Codigo,
+                                   articulo.Nombre,
+                                   categoria.Tipo
+                               }).ToListAsync();
         var ids = articulos.Select(a => a.Id).ToList();
         var saldos = await SaldosInventario.ObtenerSaldosAsync(Db, ids);
         _articulos = articulos

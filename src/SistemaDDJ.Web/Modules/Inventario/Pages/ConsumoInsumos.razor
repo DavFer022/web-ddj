@@ -70,11 +70,11 @@ else
                               MaxItems="50" />
         </MudItem>
         <MudItem xs="12" md="3">
-            <MudTextField T="string" @bind-Value="_referencia" Label="Referencia"
+            <MudTextField T="string" @bind-Value="_referencia" Label="Referencia" Placeholder="Ej. OS-000001" ShrinkLabel="true"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="3">
-            <MudTextField T="string" @bind-Value="_notas" Label="Notas"
+            <MudTextField T="string" @bind-Value="_notas" Label="Notas" Placeholder="Observaciones del consumo" ShrinkLabel="true"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
     </MudGrid>
@@ -106,7 +106,7 @@ else
                                   MaxItems="50" />
             </MudTd>
             <MudTd DataLabel="Stock" Style="text-align: right;">@Stock(context.ArticuloId)</MudTd>
-            <MudTd DataLabel="Cantidad">
+            <MudTd DataLabel="Cantidad" Placeholder="0" ShrinkLabel="true">
                 <MudNumericField T="decimal" @bind-Value="context.Cantidad" Variant="Variant.Outlined"
                                  Margin="Margin.Dense" Min="0" />
             </MudTd>
@@ -189,8 +189,12 @@ else
 
     private async Task CargarInsumosAsync()
     {
+        var categoriasInsumo = await Db.CategoriasArticulo
+            .Where(c => c.Tipo == ArticuloTipo.INSUMO)
+            .Select(c => c.Id)
+            .ToListAsync();
         var articulos = await Db.Articulos
-            .Where(a => a.Activo && a.Tipo == ArticuloTipo.INSUMO)
+            .Where(a => a.Activo && categoriasInsumo.Contains(a.CategoriaId))
             .OrderBy(a => a.Nombre)
             .ToListAsync();
         var ids = articulos.Select(a => a.Id).ToList();

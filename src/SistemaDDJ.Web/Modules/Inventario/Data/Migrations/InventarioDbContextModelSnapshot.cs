@@ -68,12 +68,6 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
                         .HasDefaultValue(0m)
                         .HasColumnName("stock_minimo");
 
-                    b.Property<string>("Tipo")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("tipo");
-
                     b.Property<string>("Unidad")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -92,8 +86,6 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
                             t.HasCheckConstraint("ck_articulo_costo_unitario", "costo_unitario >= 0");
 
                             t.HasCheckConstraint("ck_articulo_stock_minimo", "stock_minimo >= 0");
-
-                            t.HasCheckConstraint("ck_articulo_tipo", "tipo IN ('PRODUCTO', 'INSUMO')");
 
                             t.HasCheckConstraint("ck_articulo_unidad", "unidad IN ('UNIDAD', 'METRO', 'HOJA', 'ROLLO', 'ML', 'KG', 'LITRO')");
                         });
@@ -124,12 +116,21 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("nombre");
 
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Nombre")
                         .IsUnique();
 
-                    b.ToTable("categoria_articulo", "inventario");
+                    b.ToTable("categoria_articulo", "inventario", t =>
+                        {
+                            t.HasCheckConstraint("ck_categoria_articulo_tipo", "tipo IN ('PRODUCTO', 'INSUMO')");
+                        });
                 });
 
             modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.DetalleMovimientoInventario", b =>

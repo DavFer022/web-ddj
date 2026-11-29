@@ -49,7 +49,7 @@ dotnet test SistemaDDJ.sln
 
 ## Base de datos
 
-El proyecto usa EF Core con Npgsql. Cada módulo tiene su propio `DbContext` y su esquema PostgreSQL (`acceso`, `inventario`, `personalizacion`, `clientes`, `notificaciones`). Las claves foráneas entre esquemas se crean en un contexto de integración que se aplica al final.
+El proyecto usa EF Core con Npgsql. Cada módulo tiene su propio `DbContext` y su esquema PostgreSQL (`acceso`, `inventario`, `personalizacion`, `clientes`, `notificaciones`). Las claves foráneas entre esquemas se crean en un contexto de integración que normalmente se aplica al final, respetando las dependencias de las migraciones.
 
 Aplicar migraciones desde cero, en este orden:
 
@@ -57,11 +57,14 @@ Aplicar migraciones desde cero, en este orden:
 dotnet tool restore
 dotnet ef database update --context AccesoDbContext --project src/SistemaDDJ.Web
 dotnet ef database update --context InventarioDbContext --project src/SistemaDDJ.Web
-dotnet ef database update --context PersonalizacionDbContext --project src/SistemaDDJ.Web
+dotnet ef database update 20261109043421_InitialCreate --context PersonalizacionDbContext --project src/SistemaDDJ.Web
 dotnet ef database update --context ClientesDbContext --project src/SistemaDDJ.Web
 dotnet ef database update --context NotificacionesDbContext --project src/SistemaDDJ.Web
 dotnet ef database update --context IntegracionDbContext --project src/SistemaDDJ.Web
+dotnet ef database update --context PersonalizacionDbContext --project src/SistemaDDJ.Web
 ```
+
+La última migración de `PersonalizacionDbContext` elimina una columna que tenía una FK administrada por `IntegracionDbContext`. Por eso, en una base existente aplica primero `IntegracionDbContext` y después `PersonalizacionDbContext`; en una base nueva, deja `PersonalizacionDbContext` en `InitialCreate` hasta que se haya aplicado Integración.
 
 Al ejecutar la aplicación en Development se cargan datos de prueba (solo si la base no tiene usuarios y no hay migraciones pendientes en ningún contexto).
 

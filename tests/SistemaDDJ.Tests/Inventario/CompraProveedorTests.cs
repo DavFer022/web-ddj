@@ -196,7 +196,7 @@ public sealed class CompraProveedorTests(BaseDatosPruebaInventario bd) : IAsyncL
 
     private async Task<int> CrearArticuloAsync(ArticuloTipo tipo, string nombre, decimal costoUnitario = 4.50m)
     {
-        var categoria = new CategoriaArticulo { Nombre = $"Categoría {Guid.NewGuid():N}" };
+        var categoria = new CategoriaArticulo { Nombre = $"Categoría {Guid.NewGuid():N}", Tipo = tipo };
         _db.CategoriasArticulo.Add(categoria);
         await _db.SaveChangesAsync();
 
@@ -205,7 +205,6 @@ public sealed class CompraProveedorTests(BaseDatosPruebaInventario bd) : IAsyncL
             Codigo = $"ART-{Guid.NewGuid():N}"[..12],
             Nombre = nombre,
             Unidad = UnidadMedida.UNIDAD,
-            Tipo = tipo,
             CostoUnitario = costoUnitario,
             CategoriaId = categoria.Id
         };

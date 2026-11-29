@@ -36,6 +36,17 @@
                 </MudAvatar>
                 <MudText Typo="Typo.h6">Nueva categoría</MudText>
             </MudStack>
+            <MudTextField T="string" @bind-Value="_categoria.Nombre" Label="Nombre" Placeholder="Ej. Ropa infantil"
+                          Variant="Variant.Outlined" ShrinkLabel="true" Class="mb-3" />
+            <MudTextField T="string" @bind-Value="_categoria.Descripcion" Label="Descripción" Placeholder="Describe qué artículos agrupa"
+                          Variant="Variant.Outlined" ShrinkLabel="true" Class="mb-3" />
+            <MudSelect T="ArticuloTipo" @bind-Value="_categoria.Tipo" Label="Tipo de artículos"
+                       Variant="Variant.Outlined" Class="mb-3" Dense="true">
+                <MudSelectItem T="ArticuloTipo" Value="ArticuloTipo.PRODUCTO">Producto de venta</MudSelectItem>
+                <MudSelectItem T="ArticuloTipo" Value="ArticuloTipo.INSUMO">Insumo de personalización</MudSelectItem>
+            </MudSelect>
+            <MudButton OnClick="GuardarCategoriaAsync" Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Save">Guardar categoría</MudButton>
             <MudTextField T="string" @bind-Value="_categoria.Nombre" Label="Nombre" Variant="Variant.Outlined" Class="mb-3" />
             <MudTextField T="string" @bind-Value="_categoria.Descripcion" Label="Descripción" Variant="Variant.Outlined" Class="mb-3" />
             <MudStack Row="true" Spacing="2">
@@ -66,7 +77,8 @@
             </MudStack>
             <MudGrid>
                 <MudItem xs="12" sm="6">
-                    <MudSelect T="ArticuloTipo" @bind-Value="_articulo.Tipo" Label="Tipo" Variant="Variant.Outlined" Dense="true">
+                    <MudSelect T="ArticuloTipo" @bind-Value="_articulo.Tipo" @bind-Value:after="CambiarTipoArticulo"
+                               Label="Tipo" Variant="Variant.Outlined" Dense="true">
                         <MudSelectItem T="ArticuloTipo" Value="ArticuloTipo.PRODUCTO">Producto de venta</MudSelectItem>
                         <MudSelectItem T="ArticuloTipo" Value="ArticuloTipo.INSUMO">Insumo de personalización</MudSelectItem>
                     </MudSelect>
@@ -75,7 +87,7 @@
                     <MudAutocomplete T="CategoriaOpcion"
                                      @bind-Value="_articulo.Categoria"
                                      Label="Categoría"
-                                     Placeholder="Escriba para buscar categoría..."
+                                     Placeholder="@($"Escriba una categoría de {(_articulo.Tipo == ArticuloTipo.PRODUCTO ? "productos" : "insumos")}")"
                                      SearchFunc="BuscarCategoriasAsync"
                                      ToStringFunc="@(c => c?.Categoria.Nombre ?? string.Empty)"
                                      Variant="Variant.Outlined"
@@ -88,10 +100,12 @@
                                      MaxItems="50" />
                 </MudItem>
                 <MudItem xs="12" sm="6">
-                    <MudTextField T="string" @bind-Value="_articulo.Codigo" Label="Código" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudTextField T="string" @bind-Value="_articulo.Codigo" Label="Código" Placeholder="Ej. PRD-001"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" />
                 </MudItem>
                 <MudItem xs="12" sm="6">
-                    <MudTextField T="string" @bind-Value="_articulo.Nombre" Label="Nombre" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudTextField T="string" @bind-Value="_articulo.Nombre" Label="Nombre" Placeholder="Ej. Franela blanca M"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" />
                 </MudItem>
                 <MudItem xs="12" sm="4">
                     <MudSelect T="UnidadMedida" @bind-Value="_articulo.Unidad" Label="Unidad" Variant="Variant.Outlined" Dense="true">
@@ -102,19 +116,24 @@
                     </MudSelect>
                 </MudItem>
                 <MudItem xs="12" sm="4">
+                    <MudNumericField T="decimal" @bind-Value="_articulo.CostoUnitario" Label="Costo unitario" Placeholder="0,00"
+                                     Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" />
                     <MudNumericField T="decimal" @bind-Value="_articulo.CostoUnitario" Label="Costo unitario (USD)"
                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
                 <MudItem xs="12" sm="4">
-                    <MudNumericField T="decimal" @bind-Value="_articulo.StockMinimo" Label="Stock mínimo"
-                                     Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudNumericField T="decimal" @bind-Value="_articulo.StockMinimo" Label="Stock mínimo" Placeholder="0"
+                                     Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" />
                 </MudItem>
                 @if (_articulo.Tipo == ArticuloTipo.PRODUCTO)
                 {
                     <MudItem xs="12" sm="6">
-                        <MudTextField T="string" @bind-Value="_articulo.Sku" Label="SKU" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                        <MudTextField T="string" @bind-Value="_articulo.Sku" Label="SKU" Placeholder="Ej. FRN-BLA-M"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" />
                     </MudItem>
                     <MudItem xs="12" sm="6">
+                        <MudNumericField T="decimal?" @bind-Value="_articulo.PrecioVenta" Label="Precio de venta" Placeholder="0,00"
+                                         Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" />
                         <MudNumericField T="decimal?" @bind-Value="_articulo.PrecioVenta" Label="Precio de venta (USD)"
                                          Variant="Variant.Outlined" Margin="Margin.Dense" />
                     </MudItem>
@@ -123,7 +142,8 @@
                 {
                     <MudItem xs="12">
                         <MudTextField T="string" @bind-Value="_articulo.Descripcion" Label="Descripción del insumo"
-                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
+                                      Placeholder="Ej. Película para transferencia DTF"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" />
                     </MudItem>
                 }
             </MudGrid>
@@ -147,6 +167,7 @@
     {
         public string Nombre { get; set; } = string.Empty;
         public string? Descripcion { get; set; }
+        public ArticuloTipo Tipo { get; set; } = ArticuloTipo.PRODUCTO;
     }
 
     private sealed class FormularioArticulo
@@ -180,17 +201,29 @@
     private Task<IEnumerable<CategoriaOpcion>> BuscarCategoriasAsync(string? texto, CancellationToken _)
     {
         var filtro = texto?.Trim();
+        var delTipo = _categorias.Where(c => c.Tipo == _articulo.Tipo);
         var resultado = string.IsNullOrWhiteSpace(filtro)
+            ? delTipo
+            : delTipo.Where(c => c.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase));
+        return Task.FromResult<IEnumerable<CategoriaArticulo>>(resultado);
             ? _categorias
             : _categorias.Where(c => c.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase));
         return Task.FromResult<IEnumerable<CategoriaOpcion>>(resultado.Select(c => new CategoriaOpcion(c)));
+    }
+
+    private void CambiarTipoArticulo()
+    {
+        if (_articulo.Categoria?.Tipo != _articulo.Tipo)
+        {
+            _articulo.Categoria = null;
+        }
     }
 
     private async Task GuardarCategoriaAsync()
     {
         _mensaje = null;
         var resultado = await RegistrarCategoriaHandler.HandleAsync(
-            new RegistrarCategoria.Command(_categoria.Nombre, _categoria.Descripcion));
+            new RegistrarCategoria.Command(_categoria.Nombre, _categoria.Descripcion, _categoria.Tipo));
         _erroresCategoria = resultado.Errores;
         if (resultado.Exitoso)
         {
