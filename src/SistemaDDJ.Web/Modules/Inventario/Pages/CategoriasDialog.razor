@@ -1,0 +1,158 @@
+@using Microsoft.EntityFrameworkCore
+@using SistemaDDJ.Web.Modules.Inventario.Data
+@using SistemaDDJ.Web.Modules.Inventario.Entities
+@using SistemaDDJ.Web.Modules.Inventario.Features.ActualizarCategoria
+@using SistemaDDJ.Web.Modules.Inventario.Features.CambiarEstadoCategoria
+@inject InventarioDbContext Db
+@inject ActualizarCategoria.Handler ActualizarCategoriaHandler
+@inject CambiarEstadoCategoria.Handler CambiarEstadoCategoriaHandler
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Categorías de inventario</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (!string.IsNullOrWhiteSpace(_mensaje))
+        {
+            <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+        }
+        @if (_errores.Count > 0)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+                @foreach (var error in _errores)
+                {
+                    <div>@error</div>
+                }
+            </MudAlert>
+        }
+
+            <MudTable T="CategoriaArticulo" Items="_categorias" Dense="true" Hover="true" Breakpoint="Breakpoint.Sm">
+            <HeaderContent>
+                <MudTh>Nombre</MudTh>
+                <MudTh>Descripción</MudTh>
+                <MudTh>Tipo</MudTh>
+                <MudTh>Estado</MudTh>
+                <MudTh Style="text-align: right;">Acciones</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                @if (_categoriaEditandoId == context.Id)
+                {
+                    <MudTd DataLabel="Nombre">
+                        <MudTextField T="string" @bind-Value="_nombreEditando" Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" MaxLength="100" />
+                    </MudTd>
+                    <MudTd DataLabel="Descripción">
+                        <MudTextField T="string" @bind-Value="_descripcionEditando" Variant="Variant.Outlined"
+                                      Margin="Margin.Dense" />
+                    </MudTd>
+                    <MudTd DataLabel="Tipo">
+                        <MudSelect T="ArticuloTipo" @bind-Value="_tipoEditando" Variant="Variant.Outlined" Dense="true">
+                            <MudSelectItem T="ArticuloTipo" Value="ArticuloTipo.PRODUCTO">Producto</MudSelectItem>
+                            <MudSelectItem T="ArticuloTipo" Value="ArticuloTipo.INSUMO">Insumo</MudSelectItem>
+                        </MudSelect>
+                    </MudTd>
+                    <MudTd DataLabel="Estado">
+                        <MudChip T="string" Size="Size.Small" Color="@(context.Activo ? Color.Success : Color.Default)">
+                            @(context.Activo ? "Activa" : "Inactiva")
+                        </MudChip>
+                    </MudTd>
+                    <MudTd DataLabel="Acciones" Style="text-align: right;">
+                        <MudIconButton Icon="@Icons.Material.Filled.Check" Color="Color.Success" Size="Size.Small"
+                                       OnClick="GuardarEdicionAsync" aria-label="Guardar categoría" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default" Size="Size.Small"
+                                       OnClick="CancelarEdicion" aria-label="Cancelar edición" />
+                    </MudTd>
+                }
+                else
+                {
+                    <MudTd DataLabel="Nombre"><strong>@context.Nombre</strong></MudTd>
+                    <MudTd DataLabel="Descripción">@(context.Descripcion ?? "—")</MudTd>
+                    <MudTd DataLabel="Tipo">@context.Tipo</MudTd>
+                    <MudTd DataLabel="Estado">
+                        <MudChip T="string" Size="Size.Small" Color="@(context.Activo ? Color.Success : Color.Default)">
+                            @(context.Activo ? "Activa" : "Inactiva")
+                        </MudChip>
+                    </MudTd>
+                    <MudTd DataLabel="Acciones" Style="text-align: right;">
+                        <MudTooltip Text="Editar categoría">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small"
+                                           OnClick="() => Editar(context)" aria-label="Editar categoría" />
+                        </MudTooltip>
+                        <MudTooltip Text="@(context.Activo ? "Desactivar categoría" : "Reactivar categoría")">
+                            <MudIconButton Icon="@(context.Activo ? Icons.Material.Filled.Delete : Icons.Material.Filled.Restore)"
+                                           Color="@(context.Activo ? Color.Error : Color.Success)" Size="Size.Small"
+                                           OnClick="() => CambiarEstadoAsync(context)"
+                                           aria-label="@(context.Activo ? "Desactivar categoría" : "Reactivar categoría")" />
+                        </MudTooltip>
+                    </MudTd>
+                }
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">No hay categorías registradas.</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cerrar" Variant="Variant.Text" Color="Color.Default">Cerrar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    private List<CategoriaArticulo> _categorias = [];
+    private int? _categoriaEditandoId;
+    private string _nombreEditando = string.Empty;
+    private string? _descripcionEditando;
+    private ArticuloTipo _tipoEditando;
+    private IReadOnlyList<string> _errores = [];
+    private string? _mensaje;
+
+    protected override async Task OnInitializedAsync() => await CargarCategoriasAsync();
+
+    private async Task CargarCategoriasAsync() =>
+        _categorias = await Db.CategoriasArticulo.AsNoTracking().OrderBy(c => c.Nombre).ToListAsync();
+
+    private void Editar(CategoriaArticulo categoria)
+    {
+        _categoriaEditandoId = categoria.Id;
+        _nombreEditando = categoria.Nombre;
+        _descripcionEditando = categoria.Descripcion;
+        _tipoEditando = categoria.Tipo;
+        _errores = [];
+        _mensaje = null;
+    }
+
+    private void CancelarEdicion()
+    {
+        _categoriaEditandoId = null;
+        _errores = [];
+    }
+
+    private async Task GuardarEdicionAsync()
+    {
+        if (_categoriaEditandoId is not { } categoriaId) return;
+
+        var resultado = await ActualizarCategoriaHandler.HandleAsync(
+            new ActualizarCategoria.Command(categoriaId, _nombreEditando, _descripcionEditando, _tipoEditando));
+        _errores = resultado.Errores;
+        if (!resultado.Exitoso) return;
+
+        _categoriaEditandoId = null;
+        _mensaje = "Categoría actualizada.";
+        await CargarCategoriasAsync();
+    }
+
+    private async Task CambiarEstadoAsync(CategoriaArticulo categoria)
+    {
+        var resultado = await CambiarEstadoCategoriaHandler.HandleAsync(
+            new CambiarEstadoCategoria.Command(categoria.Id, !categoria.Activo));
+        _errores = resultado.Errores;
+        if (!resultado.Exitoso) return;
+
+        _mensaje = categoria.Activo ? "Categoría desactivada." : "Categoría reactivada.";
+        await CargarCategoriasAsync();
+    }
+
+    private void Cerrar() => Dialog.Close(DialogResult.Ok(true));
+}

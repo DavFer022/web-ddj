@@ -7,10 +7,10 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 
 ## Estado actual
 
-- Rama `feature/personalizacion`: HU-11, HU-13, HU-14, HU-15 y HU-16 completadas; se agregó impresión de órdenes y artículo por línea para las pruebas manuales.
-- La suite completa anterior tenía 84 pruebas. En esta iteración compilan Web y Tests; no se ejecutó PostgreSQL porque falta `DDJ_TEST_CONNECTION`.
-- Inventario (HU-04 a HU-10) sigue completado en `feature/inventario`; quedan los cambios manuales de compras, categorías, select y moneda para otra iteración.
-- Pendiente: preparar el PR/cierre de las épicas. `Acceso` y `Clientes` siguen con páginas placeholder y sin lógica de negocio propia.
+- Rama `feature/inventario`: HU-04 a HU-10 completadas; se añadieron PDF de compras, referencias FAC, gestión de categorías y formatos USD.
+- Pruebas: 92 pasan con PostgreSQL aislado en una base `*_tests`; el build de la solución completa.
+- UI migrada a **MudBlazor 9.12.0** con layout, tema propio y selectores con autocompletado (`MudAutocomplete`). Rutas: `/inventario` (solo dashboard y catálogo con botón FAB sticky), `/inventario/catalogo` (alta de categorías y artículos), `/inventario/proveedores`, `/inventario/compras` (con historial de compras), `/inventario/ventas`, `/inventario/consumos` y `/inventario/ajustes`.
+- Pendiente: preparar el PR/cierre de las dos épicas de Inventario. Los demás módulos siguen con páginas placeholder y sin lógica de negocio.
 
 ## Decisiones y por qué
 
@@ -19,7 +19,12 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 - La colaboración entre módulos usa `PublicApi` (`IAccesoPublicApi`, `IClientesPublicApi`, `IPersonalizacionPublicApi`); nunca se inyecta otro `DbContext`. El usuario actual sigue siendo temporal hasta HU-01.
 - Stock calculado desde `detalle_movimiento_inventario`; las categorías definen el tipo de artículo y `stock_minimo` define bajo stock (0 es agotado).
 - Proveedores usan `telefono_proveedor` (varios teléfonos, único por proveedor, máximo un principal); `proveedor.telefono` fue eliminado copiando los datos existentes.
-- Compras consolidan líneas repetidas y actualizan el costo de referencia con el último costo pagado. Ventas guardan el precio aplicado como snapshot.
+- Compras: líneas repetidas del mismo artículo se consolidan sumando cantidades; el costo de referencia se actualiza por línea con el último costo pagado.
+- Referencias de compras se generan con `compra_proveedor_referencia_seq` y formato `FAC-00001`; la migración adelanta la secuencia según referencias FAC preexistentes.
+- El PDF de compra usa `window.print()` y el diálogo del navegador; no requiere una librería PDF.
+- Las categorías se editan desde un diálogo; eliminar es baja lógica (`activo = false`) y se pueden reactivar.
+- Los `MudAutocomplete` con entidades EF usan wrappers `record` al configurar `Strict="false"`, para reabrir opciones sin depender de igualdad por referencia.
+- `AppSmokeTests` inyectan `DDJ_TEST_CONNECTION` mediante `ConfigureHostConfiguration` antes de que `Program` valide `DefaultConnection`; `InventarioModule` registra `IInventarioPublicApi` que consume Personalización.
 - Ventas: precio fijo desde `producto.precio_venta`; la venta a crédito solo exige `cliente_id` (el cargo en cuenta se hará en HU-19).
 - Consumo de insumos: solo órdenes `PENDIENTE` o `EN_PROCESO`; descuenta stock y guarda el costo vigente del insumo.
 - Ajustes/mermas: notas obligatorias, roles `Admin`/`Trabajador`, merma solo para insumos y nunca deja stock negativo. Las devoluciones quedan fuera de alcance.
@@ -45,5 +50,6 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 
 ## Próximos pasos
 
-- Completar los cambios manuales restantes de Inventario en `feature/inventario`; después revisar y subir los PRs de Inventario y Personalización.
-- Completar CRM/clientes (HU-18 a HU-22) e implementar autenticación (HU-01) para retirar el usuario actual temporal.
+- Revisar y subir el PR de Inventario con HU-04 a HU-10 y las correcciones manuales.
+- Integrar por separado los cambios de Personalización en su rama de módulo.
+- Implementar autenticación (HU-01) para retirar el usuario actual temporal de `IAccesoPublicApi`.

@@ -1,8 +1,9 @@
 using SistemaDDJ.Web.Infrastructure.Persistence;
 using SistemaDDJ.Web.Modules.Inventario.Data;
 using SistemaDDJ.Web.Modules.Inventario.Features;
-using SistemaDDJ.Web.Modules.Inventario.PublicApi;
+using SistemaDDJ.Web.Modules.Inventario.Features.ActualizarCategoria;
 using SistemaDDJ.Web.Modules.Inventario.Features.ActualizarProveedor;
+using SistemaDDJ.Web.Modules.Inventario.Features.CambiarEstadoCategoria;
 using SistemaDDJ.Web.Modules.Inventario.Features.CambiarEstadoProveedor;
 using SistemaDDJ.Web.Modules.Inventario.Features.ConsultarDashboardInventario;
 using SistemaDDJ.Web.Modules.Inventario.Features.ListarProveedores;
@@ -13,6 +14,7 @@ using SistemaDDJ.Web.Modules.Inventario.Features.RegistrarCompraProveedor;
 using SistemaDDJ.Web.Modules.Inventario.Features.RegistrarConsumoInsumos;
 using SistemaDDJ.Web.Modules.Inventario.Features.RegistrarProveedor;
 using SistemaDDJ.Web.Modules.Inventario.Features.RegistrarVentaProductos;
+using SistemaDDJ.Web.Modules.Inventario.PublicApi;
 
 namespace SistemaDDJ.Web.Modules.Inventario;
 
@@ -22,6 +24,8 @@ public static class InventarioModule
         services
             .AddModuleDbContext<InventarioDbContext>(connectionString, InventarioDbContext.Schema)
             .AddScoped<IInventarioPublicApi, InventarioPublicApi>()
+            .AddScoped<ActualizarCategoria.Handler>()
+            .AddScoped<CambiarEstadoCategoria.Handler>()
             .AddScoped<RegistrarArticulo.Handler>()
             .AddScoped<RegistrarCategoria.Handler>()
             .AddScoped<RegistrarProveedor.Handler>()

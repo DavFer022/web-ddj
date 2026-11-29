@@ -1,22 +1,20 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using SistemaDDJ.Tests.Infrastructure;
+using SistemaDDJ.Tests.Inventario;
 using SistemaDDJ.Web.Components;
 
 namespace SistemaDDJ.Tests;
 
-public sealed class AppSmokeTests
+[Collection(ColeccionInventario.Nombre)]
+public sealed class AppSmokeTests(BaseDatosPruebaInventario bd)
 {
     [Fact]
     public async Task HomePage_ReturnsApplicationShell()
     {
-        await using var factory = new WebApplicationFactory<App>()
-            .WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
-                configuration.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:DefaultConnection"] =
-                        "Host=localhost;Port=5432;Database=unused;Username=test;Password=test"
-                })));
+        await using var factory = CrearFactory();
 
         using var client = factory.CreateClient();
         using var response = await client.GetAsync("/");
@@ -30,13 +28,7 @@ public sealed class AppSmokeTests
     [Fact]
     public async Task InventarioPage_ReturnsCatalogForm()
     {
-        await using var factory = new WebApplicationFactory<App>()
-            .WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
-                configuration.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:DefaultConnection"] =
-                        "Host=localhost;Port=5432;Database=unused;Username=test;Password=test"
-                })));
+        await using var factory = CrearFactory();
 
         using var client = factory.CreateClient();
         using var response = await client.GetAsync("/inventario");
@@ -60,13 +52,7 @@ public sealed class AppSmokeTests
     [InlineData("/login", "Acceso al sistema")]
     public async Task MudPages_ReturnApplicationShell(string path, string marker)
     {
-        await using var factory = new WebApplicationFactory<App>()
-            .WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
-                configuration.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:DefaultConnection"] =
-                        "Host=localhost;Port=5432;Database=unused;Username=test;Password=test"
-                })));
+        await using var factory = CrearFactory();
 
         using var client = factory.CreateClient();
         using var response = await client.GetAsync(path);
@@ -76,5 +62,21 @@ public sealed class AppSmokeTests
 
         Assert.Contains("mud-layout", html);
         Assert.Contains(marker, html);
+    }
+
+    private WebApplicationFactory<App> CrearFactory() => new TestApplicationFactory(bd.CadenaConexion);
+
+    private sealed class TestApplicationFactory(string connectionString) : WebApplicationFactory<App>
+    {
+        protected override IHost CreateHost(IHostBuilder builder)
+        {
+            builder.ConfigureHostConfiguration(configuration =>
+                configuration.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["ConnectionStrings:DefaultConnection"] = connectionString
+                }));
+
+            return base.CreateHost(builder);
+        }
     }
 }

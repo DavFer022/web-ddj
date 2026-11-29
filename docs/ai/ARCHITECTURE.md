@@ -147,6 +147,8 @@ src/SistemaDDJ.Web/
 | detalle_movimiento_inventario | costo_unitario | numeric(18,2) | Costo de la operación (opcional, mayor o igual que 0) | |
 | detalle_movimiento_inventario | precio_unitario | numeric(18,2) | Precio aplicado en venta (opcional, mayor o igual que 0) | |
 
+Las compras generan referencias `FAC-00001`, `FAC-00002`, etc. con la secuencia `inventario.compra_proveedor_referencia_seq`.
+
 ## Módulo Personalizacion (esquema `personalizacion`)
 
 | Tabla | Columna | Tipo | Descripción | Relaciones |

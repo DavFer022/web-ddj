@@ -1,4 +1,5 @@
 @page "/inventario"
+@using System.Globalization
 @using SistemaDDJ.Web.Modules.Inventario.Entities
 @using SistemaDDJ.Web.Modules.Inventario.Features.ConsultarDashboardInventario
 @inject ConsultarDashboardInventario.Handler DashboardHandler
@@ -129,7 +130,7 @@
             <MudTd DataLabel="Detalle">
                 @if (context.Tipo == ArticuloTipo.PRODUCTO)
                 {
-                    <span>@context.Sku · @(context.PrecioVenta?.ToString("C") ?? "—")</span>
+                    <span>@context.Sku · @FormatearUsd(context.PrecioVenta)</span>
                 }
                 else
                 {
@@ -158,6 +159,8 @@
     private string? _busqueda;
     private bool _soloAlertas;
 
+    private static readonly CultureInfo CulturaUsd = CultureInfo.GetCultureInfo("en-US");
+
     private IReadOnlyList<ConsultarDashboardInventario.ArticuloStockDto> ArticulosDashboard =>
         _dashboard?.Articulos ?? [];
 
@@ -172,6 +175,9 @@
         _tipoFiltro = tipo;
         await CargarDashboardAsync();
     }
+
+    private static string FormatearUsd(decimal? monto) =>
+        monto is { } valor ? valor.ToString("C2", CulturaUsd) : "—";
 
     private static Color ColorEstado(EstadoStock estado) => estado switch
     {

@@ -3,25 +3,16 @@ descripcion: Archivo para fix rapidos como elementos visuales, correcciones lige
 regla: Priorizar el arreglo rapido sin tanto protocolo. En caso de ser algo que impacte demasiado notificarlo para darle un tratamiento mas serio
 ---
 
-#### General
+- El catalogo de inventario donde esta `Nueva categoría` y `Nuevo artículo` ponlo en otra pestaña como `Proveedores` por ejemplo, con un boton sticky en la esquina de la vista `Inventario` que lleve a esa vista. Dejemos la vista `Inventario` unicamente para ver un resumen y el catalogo.
+- vista `Proveedores` que el listado se vea en bloque debajo de la Card de agregar un nuevo proveedor y distribuir el contenido de esa card para ocupar la fila.
+- vista `Compra a proveedor`, mostrar listas de compras realizadas.
 
-- Los munues select tienen un bug, cuando seleccionas un contenido se desactiva la flecha y no permite seleccionar otro, hay que borrar el contenido y volver a seleccionar
-- Las referencias de precios debe ser en dolares
+- Generales: campos Seleccione proveedor, Articulo, Cliente, Producto, que son dropdown hacerlos capaces de escribir y que traigan los resultados
 
-#### Compra a proveedor:
+#### Correcciones manuales recientes
 
-- Una opcion para ver exportar la orden de compra realizada en formato PDF. (si hay que instalar librerias me dices)
-- Que la referencia se llene automaticamente con un formato autoincremental (FAC-00001)
-- Con el problema de los select, si quitas un articulo que elegiste en Lineas de compra, los datos de ese articulo queden en los otros campos hasta que eliges otro, deberian quitarse cuando quitas la seleccion
-
-#### Orden de servicio:
-
-- [x] Eliminar la columna Asignado_a en la bbdd
-- [x] Adaptar el formato de la orden a `docs/ai/Diagrams/Orden de servicio-1` y `Orden de servicio-2`
-  - [x] Imprimir o guardar como PDF la orden de servicio con sus datos.
-  - [x] Guardar el artículo/categoría trabajado en cada línea de detalle, no en una sección aparte.
-  - [x] Usar la descripción para el trabajo solicitado y conservar notas adicionales.
-
-#### Catalogo inventario:
-
-- En categotia, un boton que diga "Ver categorias" y abra un menu modal con todas las categorias registradas para eliminar una o editarla
+- [x] Los autocompletados de Inventario permiten reabrir las opciones después de seleccionar.
+- [x] Las referencias de precio de Inventario se muestran en USD.
+- [x] Las compras se pueden imprimir o guardar como PDF y reciben una referencia FAC autoincremental.
+- [x] Al limpiar el artículo de una línea de compra también se limpian cantidad y costo.
+- [x] El catálogo permite ver, editar, desactivar y reactivar categorías desde un modal.

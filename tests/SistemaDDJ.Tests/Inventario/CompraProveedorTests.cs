@@ -40,7 +40,6 @@ public sealed class CompraProveedorTests(BaseDatosPruebaInventario bd) : IAsyncL
         var resultado = await CrearHandler().HandleAsync(new RegistrarCompraProveedor.Command(
             proveedorId,
             usuarioId,
-            "FAC-0001",
             "Compra mixta",
             [
                 new RegistrarCompraProveedor.Linea(productoId, 10, 4.50m, ActualizarCostoReferencia: true),
@@ -48,6 +47,7 @@ public sealed class CompraProveedorTests(BaseDatosPruebaInventario bd) : IAsyncL
             ]));
 
         Assert.True(resultado.Exitoso, string.Join(" ", resultado.Errores));
+        Assert.Matches("^FAC-[0-9]{5}$", resultado.Referencia!);
         await using var verificacion = bd.CrearContexto();
         var movimiento = await verificacion.MovimientosInventario
             .Include(m => m.Detalles)
@@ -66,6 +66,24 @@ public sealed class CompraProveedorTests(BaseDatosPruebaInventario bd) : IAsyncL
     }
 
     [Fact]
+    public async Task RegistrarCompra_GeneraReferenciasFacConsecutivas()
+    {
+        var usuarioId = await bd.CrearUsuarioAsync();
+        var proveedorId = await CrearProveedorAsync();
+        var articuloId = await CrearArticuloAsync(ArticuloTipo.PRODUCTO, "Franela blanca");
+        var handler = CrearHandler();
+
+        var primera = await handler.HandleAsync(Command(proveedorId, usuarioId, articuloId));
+        var segunda = await handler.HandleAsync(Command(proveedorId, usuarioId, articuloId));
+
+        Assert.True(primera.Exitoso, string.Join(" ", primera.Errores));
+        Assert.True(segunda.Exitoso, string.Join(" ", segunda.Errores));
+        Assert.Matches("^FAC-[0-9]{5}$", primera.Referencia!);
+        Assert.Matches("^FAC-[0-9]{5}$", segunda.Referencia!);
+        Assert.Equal(int.Parse(primera.Referencia![4..]) + 1, int.Parse(segunda.Referencia![4..]));
+    }
+
+    [Fact]
     public async Task RegistrarCompra_ConActualizarCostoReferencia_ActualizaArticuloSinAlterarHistorico()
     {
         var usuarioId = await bd.CrearUsuarioAsync();
@@ -75,7 +93,6 @@ public sealed class CompraProveedorTests(BaseDatosPruebaInventario bd) : IAsyncL
         var resultado = await CrearHandler().HandleAsync(new RegistrarCompraProveedor.Command(
             proveedorId,
             usuarioId,
-            null,
             null,
             [new RegistrarCompraProveedor.Linea(productoId, 5, 6.00m, ActualizarCostoReferencia: true)]));
 
@@ -96,7 +113,6 @@ public sealed class CompraProveedorTests(BaseDatosPruebaInventario bd) : IAsyncL
         var resultado = await CrearHandler().HandleAsync(new RegistrarCompraProveedor.Command(
             proveedorId,
             usuarioId,
-            null,
             null,
             [new RegistrarCompraProveedor.Linea(productoId, 5, 6.00m, ActualizarCostoReferencia: false)]));
 
@@ -131,10 +147,10 @@ public sealed class CompraProveedorTests(BaseDatosPruebaInventario bd) : IAsyncL
         var productoId = await CrearArticuloAsync(ArticuloTipo.PRODUCTO, "Franela blanca");
 
         var cantidad = await CrearHandler().HandleAsync(new RegistrarCompraProveedor.Command(
-            proveedorId, usuarioId, null, null,
+            proveedorId, usuarioId, null,
             [new RegistrarCompraProveedor.Linea(productoId, 0, 4.50m, false)]));
         var costo = await CrearHandler().HandleAsync(new RegistrarCompraProveedor.Command(
-            proveedorId, usuarioId, null, null,
+            proveedorId, usuarioId, null,
             [new RegistrarCompraProveedor.Linea(productoId, 1, -1m, false)]));
 
         Assert.False(cantidad.Exitoso);
@@ -153,7 +169,6 @@ public sealed class CompraProveedorTests(BaseDatosPruebaInventario bd) : IAsyncL
             proveedorId,
             usuarioId,
             null,
-            null,
             [
                 new RegistrarCompraProveedor.Linea(productoId, 2, 4.50m, false),
                 new RegistrarCompraProveedor.Linea(productoId, 3, 4.50m, false)
@@ -168,7 +183,7 @@ public sealed class CompraProveedorTests(BaseDatosPruebaInventario bd) : IAsyncL
     private RegistrarCompraProveedor.Handler CrearHandler() => new(_db, new AccesoPublicApi(_acceso));
 
     private static RegistrarCompraProveedor.Command Command(int proveedorId, int usuarioId, int articuloId) =>
-        new(proveedorId, usuarioId, null, null,
+        new(proveedorId, usuarioId, null,
             [new RegistrarCompraProveedor.Linea(articuloId, 1, 4.50m, false)]);
 
     private async Task<int> CrearProveedorAsync(bool activo = true)

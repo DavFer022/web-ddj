@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using SistemaDDJ.Tests.Infrastructure;
+using SistemaDDJ.Web.Modules.Inventario.Data;
 using SistemaDDJ.Web.Modules.Inventario.Entities;
+using SistemaDDJ.Web.Modules.Inventario.Features.ActualizarCategoria;
+using SistemaDDJ.Web.Modules.Inventario.Features.CambiarEstadoCategoria;
 using SistemaDDJ.Web.Modules.Inventario.Features.RegistrarArticulo;
 using SistemaDDJ.Web.Modules.Inventario.Features.RegistrarCategoria;
-using SistemaDDJ.Web.Modules.Inventario.Data;
 
 namespace SistemaDDJ.Tests.Inventario;
 
@@ -155,6 +157,62 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
         Assert.False(resultado.Exitoso);
         Assert.Contains(resultado.Errores, e => e.Contains("nombre"));
         Assert.Equal(1, await _db.CategoriasArticulo.CountAsync());
+    }
+
+    [Fact]
+    public async Task ActualizarCategoria_ModificaNombreYDescripcion()
+    {
+        var categoriaId = await CrearCategoriaAsync("Ropa");
+
+        var resultado = await new ActualizarCategoria.Handler(_db).HandleAsync(
+            new ActualizarCategoria.Command(categoriaId, "Textiles", "Prendas para personalizar", ArticuloTipo.PRODUCTO));
+
+        Assert.True(resultado.Exitoso, string.Join(" | ", resultado.Errores));
+        var categoria = await _db.CategoriasArticulo.SingleAsync();
+        Assert.Equal("Textiles", categoria.Nombre);
+        Assert.Equal("Prendas para personalizar", categoria.Descripcion);
+    }
+
+    [Fact]
+    public async Task ActualizarCategoria_RechazaNombreDuplicado()
+    {
+        var categoriaId = await CrearCategoriaAsync("Ropa");
+        await CrearCategoriaAsync("Tazas");
+
+        var resultado = await new ActualizarCategoria.Handler(_db).HandleAsync(
+            new ActualizarCategoria.Command(categoriaId, "Tazas", null, ArticuloTipo.PRODUCTO));
+
+        Assert.False(resultado.Exitoso);
+        Assert.Contains(resultado.Errores, e => e.Contains("nombre", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task ActualizarCategoria_NoPermiteCambiarTipoSiTieneArticulos()
+    {
+        var categoriaId = await CrearCategoriaAsync("Ropa", ArticuloTipo.PRODUCTO);
+        var registrado = await new RegistrarArticulo.Handler(_db).HandleAsync(ComandoProducto(categoriaId));
+        Assert.True(registrado.Exitoso, string.Join(" | ", registrado.Errores));
+
+        var resultado = await new ActualizarCategoria.Handler(_db).HandleAsync(
+            new ActualizarCategoria.Command(categoriaId, "Ropa", null, ArticuloTipo.INSUMO));
+
+        Assert.False(resultado.Exitoso);
+        Assert.Contains(resultado.Errores, e => e.Contains("artículos", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(ArticuloTipo.PRODUCTO, (await _db.CategoriasArticulo.SingleAsync()).Tipo);
+    }
+
+    [Fact]
+    public async Task CambiarEstadoCategoria_DesactivaSinEliminarLaCategoria()
+    {
+        var categoriaId = await CrearCategoriaAsync("Ropa");
+
+        var resultado = await new CambiarEstadoCategoria.Handler(_db).HandleAsync(
+            new CambiarEstadoCategoria.Command(categoriaId, Activa: false));
+
+        Assert.True(resultado.Exitoso, string.Join(" | ", resultado.Errores));
+        var categoria = await _db.CategoriasArticulo.SingleAsync();
+        Assert.Equal(categoriaId, categoria.Id);
+        Assert.False(categoria.Activo);
     }
 
     private async Task<int> CrearCategoriaAsync(string nombre, ArticuloTipo tipo = ArticuloTipo.PRODUCTO)

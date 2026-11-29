@@ -1,4 +1,6 @@
 @page "/inventario/compras"
+@using System.Globalization
+@using Microsoft.AspNetCore.Components
 @using Microsoft.EntityFrameworkCore
 @using SistemaDDJ.Web.Modules.Acceso.PublicApi
 @using SistemaDDJ.Web.Modules.Inventario.Data
@@ -10,6 +12,7 @@
 @inject IAccesoPublicApi Acceso
 @inject ListarProveedores.Handler ListarProveedoresHandler
 @inject RegistrarCompraProveedor.Handler RegistrarCompraHandler
+@inject NavigationManager Navigation
 
 <PageTitle>Compra a proveedor | Sistema DD&amp;J</PageTitle>
 
@@ -65,16 +68,16 @@ else
                              Dense="true"
                              Clearable="true"
                              ResetValueOnEmptyText="true"
-                             CoerceText="true"
-                             MaxItems="50" />
+                              CoerceText="true"
+                              Strict="false"
+                              MaxItems="50" />
         </MudItem>
         <MudItem xs="12" md="4">
-            <MudTextField T="string" @bind-Value="_referencia" Label="Referencia (factura)" Placeholder="Ej. FAC-0001" ShrinkLabel="true"
+            <MudTextField T="string" @bind-Value="_notas" Label="Notas"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
-        <MudItem xs="12" md="3">
-            <MudTextField T="string" @bind-Value="_notas" Label="Notas" Placeholder="Observaciones de la compra" ShrinkLabel="true"
-                          Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudItem xs="12" md="3" Class="d-flex align-center">
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">Referencia automática al registrar: FAC-00001</MudText>
         </MudItem>
     </MudGrid>
 </MudPaper>
@@ -85,32 +88,33 @@ else
         <HeaderContent>
             <MudTh>Artículo</MudTh>
             <MudTh>Cantidad</MudTh>
-            <MudTh>Costo unitario</MudTh>
+            <MudTh>Costo unitario (USD)</MudTh>
             <MudTh>Actualizar costo</MudTh>
             <MudTh></MudTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="Artículo">
-                <MudAutocomplete T="Articulo"
-                                 @bind-Value="context.Articulo"
+                <MudAutocomplete T="ArticuloOpcion"
+                                 @bind-Value="context.ArticuloSeleccionado"
                                  @bind-Value:after="() => ActualizarCosto(context)"
                                  Placeholder="Escriba código o nombre del artículo..."
                                  SearchFunc="BuscarArticulosAsync"
-                                 ToStringFunc="@(a => a is null ? string.Empty : $"{a.Codigo} — {a.Nombre}")"
+                                  ToStringFunc="@(a => a is null ? string.Empty : $"{a.Articulo.Codigo} — {a.Articulo.Nombre}")"
                                  Variant="Variant.Outlined"
                                  Margin="Margin.Dense"
                                  Dense="true"
                                  Clearable="true"
-                                 ResetValueOnEmptyText="true"
-                                 CoerceText="true"
-                                 MaxItems="50" />
+                                  ResetValueOnEmptyText="true"
+                                  CoerceText="true"
+                                  Strict="false"
+                                  MaxItems="50" />
             </MudTd>
             <MudTd DataLabel="Cantidad" Placeholder="0" ShrinkLabel="true">
                 <MudNumericField T="decimal" @bind-Value="context.Cantidad" Variant="Variant.Outlined"
                                  Margin="Margin.Dense" Min="0" />
             </MudTd>
-            <MudTd DataLabel="Costo unitario" Placeholder="0,00" ShrinkLabel="true">
-                <MudNumericField T="decimal" @bind-Value="context.CostoUnitario" Variant="Variant.Outlined"
+            <MudTd DataLabel="Costo unitario">
+                <MudNumericField T="decimal" @bind-Value="context.CostoUnitario" Label="USD" Variant="Variant.Outlined"
                                  Margin="Margin.Dense" Min="0" />
             </MudTd>
             <MudTd DataLabel="Actualizar costo">
@@ -143,13 +147,20 @@ else
             <MudTh>Referencia</MudTh>
             <MudTh>Artículos</MudTh>
             <MudTh Style="text-align: right;">Total</MudTh>
+            <MudTh>PDF</MudTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="Fecha">@context.OcurridoEn.LocalDateTime.ToString("g")</MudTd>
             <MudTd DataLabel="Proveedor"><strong>@context.Proveedor</strong></MudTd>
             <MudTd DataLabel="Referencia">@(context.Referencia ?? "—")</MudTd>
             <MudTd DataLabel="Artículos">@context.ResumenArticulos</MudTd>
-            <MudTd DataLabel="Total" Style="text-align: right;"><strong>@context.Total.ToString("C")</strong></MudTd>
+            <MudTd DataLabel="Total" Style="text-align: right;"><strong>@FormatearUsd(context.Total)</strong></MudTd>
+            <MudTd DataLabel="PDF">
+                <MudTooltip Text="Ver e imprimir compra / guardar como PDF">
+                    <MudIconButton Icon="@Icons.Material.Filled.PictureAsPdf" Color="Color.Tertiary" Size="Size.Small"
+                                   OnClick="() => AbrirImpresion(context)" aria-label="Ver e imprimir compra" />
+                </MudTooltip>
+            </MudTd>
         </RowTemplate>
         <NoRecordsContent>
             <MudText Typo="Typo.body2" Class="mud-text-secondary">Aún no hay compras registradas.</MudText>
@@ -160,12 +171,15 @@ else
 @code {
     private sealed class LineaCompra
     {
-        public Articulo? Articulo { get; set; }
+        public ArticuloOpcion? ArticuloSeleccionado { get; set; }
+        public Articulo? Articulo => ArticuloSeleccionado?.Articulo;
         public int ArticuloId => Articulo?.Id ?? 0;
         public decimal Cantidad { get; set; }
         public decimal CostoUnitario { get; set; }
         public bool ActualizarCostoReferencia { get; set; }
     }
+
+    private sealed record ArticuloOpcion(Articulo Articulo);
 
     private sealed record CompraResumen(
         Guid Id,
@@ -181,10 +195,11 @@ else
     private List<CompraResumen> _compras = [];
     private List<LineaCompra> _lineas = [new()];
     private ProveedorDto? _proveedor;
-    private string? _referencia;
     private string? _notas;
     private IReadOnlyList<string> _errores = [];
     private string? _mensaje;
+
+    private static readonly CultureInfo CulturaUsd = CultureInfo.GetCultureInfo("en-US");
 
     protected override async Task OnInitializedAsync()
     {
@@ -205,7 +220,7 @@ else
         return Task.FromResult<IEnumerable<ProveedorDto>>(resultado);
     }
 
-    private Task<IEnumerable<Articulo>> BuscarArticulosAsync(string? texto, CancellationToken _)
+    private Task<IEnumerable<ArticuloOpcion>> BuscarArticulosAsync(string? texto, CancellationToken _)
     {
         var filtro = texto?.Trim();
         var resultado = string.IsNullOrWhiteSpace(filtro)
@@ -213,7 +228,7 @@ else
             : _articulos.Where(a =>
                 a.Codigo.Contains(filtro, StringComparison.OrdinalIgnoreCase)
                 || a.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase));
-        return Task.FromResult<IEnumerable<Articulo>>(resultado);
+        return Task.FromResult<IEnumerable<ArticuloOpcion>>(resultado.Select(a => new ArticuloOpcion(a)));
     }
 
     private async Task CargarComprasAsync()
@@ -270,7 +285,16 @@ else
 
     private void ActualizarCosto(LineaCompra linea)
     {
-        if (linea.Articulo is not null) linea.CostoUnitario = linea.Articulo.CostoUnitario;
+        if (linea.Articulo is null)
+        {
+            linea.Cantidad = 0;
+            linea.CostoUnitario = 0;
+            linea.ActualizarCostoReferencia = false;
+            return;
+        }
+
+        linea.CostoUnitario = linea.Articulo.CostoUnitario;
+        linea.ActualizarCostoReferencia = false;
     }
 
     private async Task GuardarAsync()
@@ -287,16 +311,20 @@ else
 
         var resultado = await RegistrarCompraHandler.HandleAsync(
             new RegistrarCompraProveedor.Command(
-                _proveedor?.Id ?? 0, _usuarioActual.Id, _referencia, _notas, lineas));
+                _proveedor?.Id ?? 0, _usuarioActual.Id, _notas, lineas));
 
         _errores = resultado.Errores;
         if (!resultado.Exitoso) return;
 
-        _mensaje = $"Compra registrada con {lineas.Count} línea(s).";
+        _mensaje = $"Compra {resultado.Referencia} registrada con {lineas.Count} línea(s).";
         _lineas = [new()];
-        _referencia = null;
         _notas = null;
         _articulos = await Db.Articulos.Where(a => a.Activo).OrderBy(a => a.Nombre).ToListAsync();
         await CargarComprasAsync();
     }
+
+    private void AbrirImpresion(CompraResumen compra) =>
+        Navigation.NavigateTo($"/inventario/compras/{compra.Id}/imprimir");
+
+    private static string FormatearUsd(decimal monto) => monto.ToString("C2", CulturaUsd);
 }

@@ -23,6 +23,8 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("compra_proveedor_referencia_seq", "inventario");
+
             modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.Articulo", b =>
                 {
                     b.Property<int>("Id")

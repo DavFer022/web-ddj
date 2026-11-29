@@ -1,4 +1,5 @@
 @page "/inventario/ventas"
+@using System.Globalization
 @using Microsoft.EntityFrameworkCore
 @using SistemaDDJ.Web.Modules.Acceso.PublicApi
 @using SistemaDDJ.Web.Modules.Clientes.PublicApi
@@ -63,10 +64,11 @@ else
                              Variant="Variant.Outlined"
                              Margin="Margin.Dense"
                              Dense="true"
-                             Clearable="true"
-                             ResetValueOnEmptyText="true"
-                             CoerceText="true"
-                             MaxItems="50" />
+                              Clearable="true"
+                              ResetValueOnEmptyText="true"
+                              CoerceText="true"
+                              Strict="false"
+                              MaxItems="50" />
         </MudItem>
         <MudItem xs="12" md="4">
             <MudTextField T="string" @bind-Value="_referencia" Label="Referencia" Placeholder="Ej. VTA-0001" ShrinkLabel="true"
@@ -84,7 +86,7 @@ else
     <MudTable T="LineaVenta" Items="_lineas" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm">
         <HeaderContent>
             <MudTh>Producto</MudTh>
-            <MudTh Style="text-align: right;">Precio</MudTh>
+            <MudTh Style="text-align: right;">Precio (USD)</MudTh>
             <MudTh Style="text-align: right;">Stock</MudTh>
             <MudTh>Cantidad</MudTh>
             <MudTh></MudTh>
@@ -99,10 +101,11 @@ else
                                  Variant="Variant.Outlined"
                                  Margin="Margin.Dense"
                                  Dense="true"
-                                 Clearable="true"
-                                 ResetValueOnEmptyText="true"
-                                 CoerceText="true"
-                                 MaxItems="50" />
+                                  Clearable="true"
+                                  ResetValueOnEmptyText="true"
+                                  CoerceText="true"
+                                  Strict="false"
+                                  MaxItems="50" />
             </MudTd>
             <MudTd DataLabel="Precio" Style="text-align: right;">@Precio(context.ArticuloId)</MudTd>
             <MudTd DataLabel="Stock" Style="text-align: right;">@Stock(context.ArticuloId)</MudTd>
@@ -153,6 +156,8 @@ else
     private IReadOnlyList<string> _errores = [];
     private string? _mensaje;
 
+    private static readonly CultureInfo CulturaUsd = CultureInfo.GetCultureInfo("en-US");
+
     protected override async Task OnInitializedAsync()
     {
         _usuarioActual = await Acceso.ObtenerUsuarioActualAsync();
@@ -191,7 +196,7 @@ else
     }
 
     private string Precio(int articuloId) =>
-        _productos.FirstOrDefault(p => p.ArticuloId == articuloId)?.PrecioVenta.ToString("C") ?? "—";
+        _productos.FirstOrDefault(p => p.ArticuloId == articuloId)?.PrecioVenta.ToString("C2", CulturaUsd) ?? "—";
 
     private string Stock(int articuloId) =>
         _productos.FirstOrDefault(p => p.ArticuloId == articuloId)?.Stock.ToString("0.###") ?? "—";
