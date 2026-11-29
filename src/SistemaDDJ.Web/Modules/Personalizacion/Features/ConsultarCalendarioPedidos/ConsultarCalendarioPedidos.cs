@@ -20,7 +20,6 @@ public static class ConsultarCalendarioPedidos
         string NumeroOrden,
         EstadoOrdenServicio Estado,
         DateTimeOffset VenceEn,
-        int? AsignadoAUsuarioId,
         NivelAlerta Alerta);
 
     public sealed record ResumenDto(int Total, int Vencidas, int ProximasAVencer, int EnProceso);
@@ -47,7 +46,7 @@ public static class ConsultarCalendarioPedidos
                         : o.VenceEn.Date <= limite
                             ? NivelAlerta.PROXIMA_A_VENCER
                             : NivelAlerta.EN_TIEMPO;
-                    return new PedidoDto(o.Id, o.NumeroOrden, o.Estado, o.VenceEn, o.AsignadoAUsuarioId, nivel);
+                    return new PedidoDto(o.Id, o.NumeroOrden, o.Estado, o.VenceEn, nivel);
                 })
                 .ToList();
 

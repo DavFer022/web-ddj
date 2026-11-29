@@ -132,7 +132,7 @@ public static class DevelopmentDataSeeder
         {
             Estado = EstadoOrdenServicio.EN_PROCESO, SolicitadoEn = ahora.AddDays(-5), VenceEn = ahora.AddDays(3),
             TotalCotizado = 60.00m, Notas = "Franelas personalizadas para evento", ClienteId = maria.Id,
-            CreadoPorUsuarioId = admin.Id, AsignadoAUsuarioId = trabajador.Id
+            CreadoPorUsuarioId = admin.Id
         };
         var orden2 = new OrdenServicio
         {
@@ -142,9 +142,22 @@ public static class DevelopmentDataSeeder
         personalizacion.OrdenesServicio.AddRange(orden1, orden2);
         await personalizacion.SaveChangesAsync(cancellationToken);
 
-        var detalleVinil = new DetalleOrdenServicio { OrdenServicioId = orden1.Id, InsumoId = vinilNegro.Id, Descripcion = "Estampado vinil en pecho", Cantidad = 2, PrecioUnitario = 15.00m };
-        var detalleDtf = new DetalleOrdenServicio { OrdenServicioId = orden1.Id, InsumoId = peliculaDtf.Id, Descripcion = "Estampado DTF en espalda", Cantidad = 2, PrecioUnitario = 15.00m, Notas = "Prenda recibida del cliente" };
-        var detalleTaza = new DetalleOrdenServicio { OrdenServicioId = orden2.Id, InsumoId = papelSublimacion.Id, Descripcion = "Sublimación en taza 11 oz", Cantidad = 5, PrecioUnitario = 5.00m };
+        var detalleVinil = new DetalleOrdenServicio
+        {
+            OrdenServicioId = orden1.Id, InsumoId = vinilNegro.Id, Articulo = "Franela", EsAportadoPorCliente = true,
+            Descripcion = "Estampado vinil en pecho", Cantidad = 2, PrecioUnitario = 15.00m
+        };
+        var detalleDtf = new DetalleOrdenServicio
+        {
+            OrdenServicioId = orden1.Id, InsumoId = peliculaDtf.Id, Articulo = "Franela", EsAportadoPorCliente = true,
+            Descripcion = "Estampado DTF en espalda", Cantidad = 2, PrecioUnitario = 15.00m,
+            Notas = "Prenda recibida del cliente"
+        };
+        var detalleTaza = new DetalleOrdenServicio
+        {
+            OrdenServicioId = orden2.Id, InsumoId = papelSublimacion.Id, Articulo = "Taza", EsAportadoPorCliente = false,
+            Descripcion = "Sublimación en taza 11 oz", Cantidad = 5, PrecioUnitario = 5.00m
+        };
         personalizacion.DetallesOrdenServicio.AddRange(detalleVinil, detalleDtf, detalleTaza);
         await personalizacion.SaveChangesAsync(cancellationToken);
         personalizacion.LineasOrdenTecnica.AddRange(

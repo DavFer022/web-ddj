@@ -165,14 +165,15 @@ src/SistemaDDJ.Web/
 | orden_servicio | notas | text | Observaciones | |
 | orden_servicio | cliente_id | uuid FK | Cliente de la orden | → clientes.cliente (integración) |
 | orden_servicio | creado_por_usuario_id | int FK | Usuario que creó la orden | → acceso.usuario (integración) |
-| orden_servicio | asignado_a_usuario_id | int FK | Usuario asignado (opcional) | → acceso.usuario (integración) |
 | detalle_orden_servicio | id | int PK | Identificador de la línea | ← linea_orden_tecnica |
 | detalle_orden_servicio | orden_servicio_id | uuid FK | Orden a la que pertenece | → orden_servicio |
-| detalle_orden_servicio | insumo_id | int FK | Insumo previsto (opcional, por ejemplo prendas del cliente) | → inventario.insumo (integración) |
-| detalle_orden_servicio | descripcion | varchar(200) | Descripción de la línea | |
+| detalle_orden_servicio | insumo_id | int FK | Insumo previsto para el consumo de materiales (opcional) | → inventario.insumo (integración) |
+| detalle_orden_servicio | articulo | varchar(150) | Artículo o categoría sobre la que se trabaja; opcional solo para datos históricos | |
+| detalle_orden_servicio | es_aportado_por_cliente | boolean | Indica si el cliente aportó el artículo; puede ser nulo en datos históricos | |
+| detalle_orden_servicio | descripcion | varchar(200) | Trabajo solicitado para la línea | |
 | detalle_orden_servicio | cantidad | numeric(18,3) | Cantidad positiva | |
 | detalle_orden_servicio | precio_unitario | numeric(18,2) | Precio unitario, mayor o igual que 0 | |
-| detalle_orden_servicio | notas | text | Observaciones de la prenda o del trabajo | |
+| detalle_orden_servicio | notas | text | Notas adicionales de la prenda o del trabajo | |
 | linea_orden_tecnica | detalle_orden_servicio_id | int PK, FK | Línea de la orden | → detalle_orden_servicio |
 | linea_orden_tecnica | tecnica_id | int PK, FK | Técnica aplicada | → tecnica_personalizacion |
 
@@ -200,7 +201,6 @@ src/SistemaDDJ.Web/
 | inventario.movimiento_inventario | registrado_por_usuario_id | acceso.usuario |
 | personalizacion.orden_servicio | cliente_id | clientes.cliente |
 | personalizacion.orden_servicio | creado_por_usuario_id | acceso.usuario |
-| personalizacion.orden_servicio | asignado_a_usuario_id | acceso.usuario |
 | personalizacion.detalle_orden_servicio | insumo_id | inventario.insumo |
 | clientes.movimiento_cuenta_cliente | orden_servicio_id | personalizacion.orden_servicio |
 | clientes.movimiento_cuenta_cliente | movimiento_inventario_id | inventario.movimiento_inventario |
@@ -210,3 +210,5 @@ src/SistemaDDJ.Web/
 | notificaciones.notificacion | cliente_id | clientes.cliente |
 
 Todas usan `ON DELETE RESTRICT`.
+
+La migración que elimina `asignado_a_usuario_id` debe aplicarse en dos pasos: primero `IntegracionDbContext` retira la FK y luego `PersonalizacionDbContext` elimina la columna. Para bases nuevas, aplica primero la migración inicial de Personalización, después Integración y finalmente las migraciones pendientes de Personalización.

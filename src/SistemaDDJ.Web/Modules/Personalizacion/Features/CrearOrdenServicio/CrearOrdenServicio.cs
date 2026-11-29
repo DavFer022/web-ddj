@@ -10,6 +10,8 @@ namespace SistemaDDJ.Web.Modules.Personalizacion.Features.CrearOrdenServicio;
 public static class CrearOrdenServicio
 {
     public sealed record Linea(
+        string Articulo,
+        bool? EsAportadoPorCliente,
         string Descripcion,
         decimal Cantidad,
         decimal PrecioUnitario,
@@ -20,7 +22,6 @@ public static class CrearOrdenServicio
     public sealed record Command(
         Guid ClienteId,
         int CreadoPorUsuarioId,
-        int? AsignadoAUsuarioId,
         DateTimeOffset? SolicitadoEn,
         DateTimeOffset VenceEn,
         string? Notas,
@@ -67,6 +68,8 @@ public static class CrearOrdenServicio
             var lineas = comando.Lineas ?? [];
             foreach (var linea in lineas)
             {
+                if (string.IsNullOrWhiteSpace(linea.Articulo)) errores.Add("Cada línea requiere indicar el artículo o producto.");
+                else if (linea.Articulo.Length > 150) errores.Add("El artículo o producto no puede superar 150 caracteres.");
                 if (string.IsNullOrWhiteSpace(linea.Descripcion)) errores.Add("Cada línea requiere una descripción.");
                 if (linea.Cantidad <= 0) errores.Add("La cantidad de cada línea debe ser mayor que 0.");
                 if (linea.PrecioUnitario < 0) errores.Add("El precio unitario no puede ser negativo.");
@@ -111,10 +114,11 @@ public static class CrearOrdenServicio
                 Notas = string.IsNullOrWhiteSpace(comando.Notas) ? null : comando.Notas.Trim(),
                 ClienteId = comando.ClienteId,
                 CreadoPorUsuarioId = comando.CreadoPorUsuarioId,
-                AsignadoAUsuarioId = comando.AsignadoAUsuarioId,
                 Detalles = lineas.Select(l => new DetalleOrdenServicio
                 {
                     InsumoId = l.InsumoId,
+                    Articulo = l.Articulo.Trim(),
+                    EsAportadoPorCliente = l.EsAportadoPorCliente,
                     Descripcion = l.Descripcion.Trim(),
                     Cantidad = l.Cantidad,
                     PrecioUnitario = l.PrecioUnitario,

@@ -137,3 +137,243 @@ h1:focus {
 .calendario-pedido-estado {
     opacity: 0.85;
 }
+
+.print-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.print-document {
+    max-width: 210mm;
+    margin: 1rem auto;
+    padding: 14mm;
+    background: #fff;
+    color: #111;
+    font-size: 11pt;
+    line-height: 1.4;
+    box-shadow: 0 2px 12px rgb(0 0 0 / 12%);
+}
+
+.print-document-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: flex-start;
+    border-bottom: 2px solid #222;
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+}
+
+.print-company-name {
+    font-size: 1.8rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.print-company-tagline {
+    font-weight: 700;
+    margin: 0.25rem 0;
+}
+
+.print-order-meta {
+    text-align: right;
+}
+
+.print-document-section {
+    margin: 1rem 0;
+}
+
+.print-document-section h2 {
+    margin: 0 0 0.5rem;
+    padding: 0.5rem;
+    background: #eaf2fb;
+    border: 1px solid #aab5c2;
+    font-size: 1rem;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.print-customer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid #aab5c2;
+}
+
+.print-customer-grid > div {
+    display: grid;
+    grid-template-columns: minmax(7rem, 0.6fr) 1fr;
+    border-bottom: 1px solid #aab5c2;
+}
+
+.print-customer-grid > div:nth-child(odd) {
+    border-right: 1px solid #aab5c2;
+}
+
+.print-customer-grid > div:nth-last-child(-n + 2) {
+    border-bottom: 0;
+}
+
+.print-customer-grid strong,
+.print-customer-grid span {
+    padding: 0.45rem;
+}
+
+.print-customer-grid strong {
+    background: #eaf2fb;
+}
+
+.print-order-lines {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.print-order-lines th,
+.print-order-lines td {
+    border: 1px solid #aab5c2;
+    padding: 0.45rem;
+    vertical-align: top;
+}
+
+.print-order-lines th {
+    background: #eaf2fb;
+    text-align: left;
+}
+
+.print-order-lines .print-number {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.print-line-note {
+    margin-top: 0.25rem;
+    color: #444;
+    font-size: 0.9em;
+}
+
+.print-design-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 0.65rem;
+    border: 1px solid #aab5c2;
+}
+
+.print-design-notes .print-notes-box {
+    min-height: 7rem;
+    padding: 0.65rem;
+    border: 1px solid #aab5c2;
+    white-space: pre-wrap;
+}
+
+.print-summary {
+    width: min(100%, 23rem);
+    margin: 1rem 0 1rem auto;
+    border: 1px solid #aab5c2;
+}
+
+.print-summary > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem;
+    border-bottom: 1px solid #aab5c2;
+}
+
+.print-summary > div:last-child {
+    border-bottom: 0;
+}
+
+.print-summary-total {
+    background: #eaf2fb;
+}
+
+.print-conditions {
+    margin-top: 2rem;
+    font-size: 0.85rem;
+}
+
+.print-conditions ol {
+    margin: 0.35rem 0 0;
+    padding-left: 1.4rem;
+}
+
+.print-signatures {
+    display: flex;
+    justify-content: space-between;
+    gap: 3rem;
+    margin: 3rem 1rem 0;
+    text-align: center;
+}
+
+.print-signatures > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.print-signatures span {
+    width: 100%;
+    border-top: 1px solid #111;
+}
+
+@page {
+    size: A4 portrait;
+    margin: 12mm;
+}
+
+@media print {
+    html,
+    body,
+    #app {
+        height: auto !important;
+        min-height: 0 !important;
+        background: #fff !important;
+    }
+
+    .print-hide,
+    .mud-overlay,
+    #blazor-error-ui {
+        display: none !important;
+    }
+
+    .mud-layout {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+    }
+
+    .mud-main-content {
+        position: static !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    .print-document {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        color: #111 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .print-document-section,
+    .print-summary,
+    .print-conditions,
+    .print-signatures,
+    .print-order-lines tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+}

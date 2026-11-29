@@ -18,6 +18,7 @@ public sealed class BaseDatosPruebaInventario : IAsyncLifetime
 {
     private const string Variable = "DDJ_TEST_CONNECTION";
     private const string NombrePermitidoSufijo = "_tests";
+    private const string MigracionInicialPersonalizacion = "20261109043421_InitialCreate";
 
     private readonly string _cadenaConexion = ObtenerCadenaConexion();
 
@@ -132,10 +133,18 @@ public sealed class BaseDatosPruebaInventario : IAsyncLifetime
     {
         await using (var db = CrearContextoAcceso()) await db.Database.MigrateAsync();
         await using (var db = CrearContexto()) await db.Database.MigrateAsync();
-        await using (var db = CrearContextoPersonalizacion()) await db.Database.MigrateAsync();
+        await using (var db = CrearContextoPersonalizacion())
+        {
+            var aplicadas = await db.Database.GetAppliedMigrationsAsync();
+            if (!aplicadas.Contains(MigracionInicialPersonalizacion, StringComparer.Ordinal))
+            {
+                await db.Database.MigrateAsync(MigracionInicialPersonalizacion);
+            }
+        }
         await using (var db = CrearContextoClientes()) await db.Database.MigrateAsync();
         await using (var db = CrearContextoNotificaciones()) await db.Database.MigrateAsync();
         await using (var db = CrearContextoIntegracion()) await db.Database.MigrateAsync();
+        await using (var db = CrearContextoPersonalizacion()) await db.Database.MigrateAsync();
     }
 
     private static string ObtenerCadenaConexion() =>

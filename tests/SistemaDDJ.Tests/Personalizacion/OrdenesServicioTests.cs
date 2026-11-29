@@ -10,6 +10,7 @@ using SistemaDDJ.Web.Modules.Personalizacion.Data;
 using SistemaDDJ.Web.Modules.Personalizacion.Entities;
 using SistemaDDJ.Web.Modules.Personalizacion.Features.ActualizarOrdenServicio;
 using SistemaDDJ.Web.Modules.Personalizacion.Features.CambiarEstadoOrdenServicio;
+using SistemaDDJ.Web.Modules.Personalizacion.Features.ConsultarOrdenesServicio;
 using SistemaDDJ.Web.Modules.Personalizacion.Features.CrearOrdenServicio;
 
 namespace SistemaDDJ.Tests.Personalizacion;
@@ -76,6 +77,64 @@ public sealed class OrdenesServicioTests(BaseDatosPruebaInventario bd) : IAsyncL
     }
 
     [Fact]
+    public async Task MigracionPersonalizacion_EliminaColumnaDeUsuarioAsignado()
+    {
+        var columnas = await _db.Database.SqlQueryRaw<int>(
+                "SELECT count(*)::int AS \"Value\" FROM information_schema.columns " +
+                "WHERE table_schema = 'personalizacion' AND table_name = 'orden_servicio' " +
+                "AND column_name = 'asignado_a_usuario_id'")
+            .SingleAsync();
+
+        Assert.Equal(0, columnas);
+    }
+
+    [Fact]
+    public async Task CrearOrden_PersisteArticuloYOrigenDelArticuloEnLaLinea()
+    {
+        var comando = Comando(pagoInicial: 50m) with
+        {
+            Lineas =
+            [
+                new CrearOrdenServicio.Linea(
+                    "Franela", true, "Estampado en el pecho", 1, 100m, _insumoId, [_tecnicaId], "Talla M")
+            ]
+        };
+
+        var resultado = await _crear.HandleAsync(comando);
+
+        Assert.True(resultado.Exitoso, string.Join(" | ", resultado.Errores));
+        await using var verificacion = bd.CrearContextoPersonalizacion();
+        var orden = await verificacion.OrdenesServicio.Include(o => o.Detalles).SingleAsync();
+        var detalle = Assert.Single(orden.Detalles);
+        Assert.Equal("Franela", detalle.Articulo);
+        Assert.True(detalle.EsAportadoPorCliente);
+
+        var consultadas = await new ConsultarOrdenesServicio.Handler(verificacion)
+            .HandleAsync(new ConsultarOrdenesServicio.Consulta(null, null, resultado.OrdenId));
+        var linea = Assert.Single(Assert.Single(consultadas).Lineas);
+        Assert.Equal("Franela", linea.Articulo);
+        Assert.True(linea.EsAportadoPorCliente);
+    }
+
+    [Fact]
+    public async Task CrearOrden_SinArticuloEnUnaLinea_EsRechazada()
+    {
+        var comando = Comando(pagoInicial: 50m) with
+        {
+            Lineas =
+            [
+                new CrearOrdenServicio.Linea(
+                    "", false, "Estampado en el pecho", 1, 100m, _insumoId, [_tecnicaId], null)
+            ]
+        };
+
+        var resultado = await _crear.HandleAsync(comando);
+
+        Assert.False(resultado.Exitoso);
+        Assert.Contains(resultado.Errores, e => e.Contains("artículo", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task CrearOrden_ConPagoInicialMenorAl50Porciento_EsRechazada()
     {
         var resultado = await _crear.HandleAsync(Comando(pagoInicial: 49.99m));
@@ -138,8 +197,7 @@ public sealed class OrdenesServicioTests(BaseDatosPruebaInventario bd) : IAsyncL
             _usuarioId,
             DateTimeOffset.UtcNow.AddDays(10),
             "Notas actualizadas",
-            null,
-            [new ActualizarOrdenServicio.Linea("Estampado único", 1, 80m, _insumoId, [_tecnicaId], null)]));
+            [new ActualizarOrdenServicio.Linea("Taza", false, "Estampado único", 1, 80m, _insumoId, [_tecnicaId], null)]));
 
         Assert.True(resultado.Exitoso, string.Join(" | ", resultado.Errores));
         await using var verificacion = bd.CrearContextoPersonalizacion();
@@ -147,6 +205,8 @@ public sealed class OrdenesServicioTests(BaseDatosPruebaInventario bd) : IAsyncL
         Assert.Equal(80m, orden.TotalCotizado);
         Assert.Single(orden.Detalles);
         Assert.Equal("Notas actualizadas", orden.Notas);
+        Assert.Equal("Taza", orden.Detalles[0].Articulo);
+        Assert.False(orden.Detalles[0].EsAportadoPorCliente);
 
         await using var cuentas = bd.CrearContextoClientes();
         var cargo = await cuentas.MovimientosCuentaCliente.SingleAsync(m => m.TipoMovimiento == TipoMovimientoCuenta.CARGO);
@@ -161,8 +221,8 @@ public sealed class OrdenesServicioTests(BaseDatosPruebaInventario bd) : IAsyncL
         await _cambiarEstado.HandleAsync(new CambiarEstadoOrdenServicio.Command(creada.OrdenId!.Value, EstadoOrdenServicio.LISTO, null));
 
         var resultado = await _actualizar.HandleAsync(new ActualizarOrdenServicio.Command(
-            creada.OrdenId!.Value, _usuarioId, DateTimeOffset.UtcNow.AddDays(5), null, null,
-            [new ActualizarOrdenServicio.Linea("Otra", 1, 10m, null, [_tecnicaId], null)]));
+            creada.OrdenId!.Value, _usuarioId, DateTimeOffset.UtcNow.AddDays(5), null,
+            [new ActualizarOrdenServicio.Linea("Gorra", false, "Otra", 1, 10m, null, [_tecnicaId], null)]));
 
         Assert.False(resultado.Exitoso);
         Assert.Contains(resultado.Errores, e => e.Contains("abierta") || e.Contains("PENDIENTE") || e.Contains("EN_PROCESO"));
@@ -202,7 +262,6 @@ public sealed class OrdenesServicioTests(BaseDatosPruebaInventario bd) : IAsyncL
     private CrearOrdenServicio.Command Comando(decimal pagoInicial) => new(
         ClienteId: _clienteId,
         CreadoPorUsuarioId: _usuarioId,
-        AsignadoAUsuarioId: null,
         SolicitadoEn: null,
         VenceEn: DateTimeOffset.UtcNow.AddDays(7),
         Notas: null,
@@ -211,8 +270,8 @@ public sealed class OrdenesServicioTests(BaseDatosPruebaInventario bd) : IAsyncL
         ReferenciaPago: null,
         Lineas:
         [
-            new CrearOrdenServicio.Linea("Estampado DTF pecho", 2, 20m, _insumoId, [_tecnicaId], "Prenda del cliente"),
-            new CrearOrdenServicio.Linea("Estampado DTF espalda", 2, 30m, _insumoId, [_tecnicaId], null)
+            new CrearOrdenServicio.Linea("Franela", true, "Estampado DTF pecho", 2, 20m, _insumoId, [_tecnicaId], "Prenda del cliente"),
+            new CrearOrdenServicio.Linea("Franela", true, "Estampado DTF espalda", 2, 30m, _insumoId, [_tecnicaId], null)
         ]);
 
     private async Task<int> CrearTecnicaAsync(string nombre)

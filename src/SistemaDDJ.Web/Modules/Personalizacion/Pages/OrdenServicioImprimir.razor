@@ -1,0 +1,163 @@
+@page "/personalizacion/ordenes/{OrdenId:guid}/imprimir"
+@using System.Globalization
+@using Microsoft.AspNetCore.Components
+@using Microsoft.JSInterop
+@using SistemaDDJ.Web.Modules.Clientes.PublicApi
+@using SistemaDDJ.Web.Modules.Personalizacion.Features.ConsultarOrdenesServicio
+@inject IClientesPublicApi Clientes
+@inject ConsultarOrdenesServicio.Handler ConsultarHandler
+@inject IJSRuntime JavaScript
+@inject NavigationManager Navigation
+
+<PageTitle>@(_orden is null ? "Imprimir orden" : $"Orden {_orden.NumeroOrden}") | Sistema DD&amp;J</PageTitle>
+
+<div class="print-toolbar print-hide">
+    <MudButton OnClick="Volver" Variant="Variant.Text" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.ArrowBack">Volver a órdenes</MudButton>
+    <MudButton OnClick="ImprimirAsync" Variant="Variant.Filled" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.PictureAsPdf" Disabled="@(_orden is null)">
+        Imprimir / guardar PDF
+    </MudButton>
+</div>
+
+@if (_cargando)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_orden is null)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">No se encontró la orden de servicio.</MudAlert>
+}
+else
+{
+    var orden = _orden;
+    <article class="print-document">
+        <header class="print-document-header">
+            <div>
+                <div class="print-company-name">DD&amp;J</div>
+                <div class="print-company-tagline">Moda a tu estilo</div>
+                <div>Orden de servicio</div>
+            </div>
+            <div class="print-order-meta">
+                <div><strong>N.º de orden:</strong> @orden.NumeroOrden</div>
+                <div><strong>Fecha de recepción:</strong> @orden.SolicitadoEn.LocalDateTime.ToString("dd/MM/yyyy")</div>
+                <div><strong>Fecha de entrega:</strong> @orden.VenceEn.LocalDateTime.ToString("dd/MM/yyyy")</div>
+            </div>
+        </header>
+
+        <section class="print-document-section">
+            <h2>Datos del cliente</h2>
+            <div class="print-customer-grid">
+                <div><strong>Cliente</strong><span>@NombreCliente</span></div>
+                <div><strong>C.I. / RIF</strong><span>No registrado</span></div>
+                <div><strong>Teléfono</strong><span>@(_cliente?.Telefono ?? "—")</span></div>
+                <div><strong>Email</strong><span>@(_cliente?.Correo ?? "—")</span></div>
+            </div>
+        </section>
+
+        <section class="print-document-section">
+            <h2>Detalle de productos y trabajos solicitados</h2>
+            <table class="print-order-lines">
+                <thead>
+                    <tr>
+                        <th>Aportado por cliente</th>
+                        <th>Artículo / categoría</th>
+                        <th>Trabajo solicitado</th>
+                        <th class="print-number">Cant.</th>
+                        <th class="print-number">P. unitario</th>
+                        <th class="print-number">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var linea in orden.Lineas)
+                    {
+                        <tr>
+                            <td>@(linea.EsAportadoPorCliente is null ? "—" : linea.EsAportadoPorCliente.Value ? "Sí" : "No")</td>
+                            <td>@(string.IsNullOrWhiteSpace(linea.Articulo) ? "No especificado" : linea.Articulo)</td>
+                            <td>
+                                @linea.Descripcion
+                                @if (!string.IsNullOrWhiteSpace(linea.Notas))
+                                {
+                                    <div class="print-line-note">Notas: @linea.Notas</div>
+                                }
+                            </td>
+                            <td class="print-number">@linea.Cantidad.ToString("0.###")</td>
+                            <td class="print-number">@FormatearUsd(linea.PrecioUnitario)</td>
+                            <td class="print-number">@FormatearUsd(linea.Cantidad * linea.PrecioUnitario)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+
+        <section class="print-design-status">
+            <strong>Estado del diseño:</strong>
+            <span>☐ Listo para imprimir</span>
+            <span>☐ Requiere montaje</span>
+        </section>
+
+        <section class="print-document-section print-design-notes">
+            <h2>Instrucciones de diseño</h2>
+            <div class="print-notes-box">@orden.Notas</div>
+        </section>
+
+        <section class="print-summary">
+            <div><strong>Subtotal</strong><span>@FormatearUsd(orden.Lineas.Sum(l => l.Cantidad * l.PrecioUnitario))</span></div>
+            <div class="print-summary-total"><strong>Total de la orden</strong><span>@FormatearUsd(orden.TotalCotizado)</span></div>
+            @if (orden.TotalFinal is { } totalFinal)
+            {
+                <div><strong>Total final</strong><span>@FormatearUsd(totalFinal)</span></div>
+            }
+            <div><strong>Abono</strong><span>@FormatearUsd(_estadoCuenta?.TotalPagado ?? 0m)</span></div>
+            <div><strong>Saldo restante</strong><span>@FormatearUsd(_estadoCuenta?.SaldoPendiente ?? 0m)</span></div>
+        </section>
+
+        <section class="print-conditions">
+            <strong>Condiciones del servicio:</strong>
+            <ol>
+                <li>Todo trabajo requiere un anticipo mínimo del 50% para iniciar producción.</li>
+                <li>Cuando el cliente suministra las prendas o artículos, el taller no responde por fallas de resistencia térmica del material ajeno.</li>
+                <li>Pasados 30 días de la fecha de entrega sin retirar el pedido, no nos hacemos responsables por su resguardo.</li>
+            </ol>
+        </section>
+
+        <footer class="print-signatures">
+            <div><span></span><strong>Firma</strong></div>
+            <div><span></span><strong>Firma del cliente</strong></div>
+        </footer>
+    </article>
+}
+
+@code {
+    [Parameter] public Guid OrdenId { get; set; }
+
+    private static readonly CultureInfo CulturaUsd = CultureInfo.GetCultureInfo("en-US");
+    private ConsultarOrdenesServicio.OrdenDto? _orden;
+    private ClienteResumenDto? _cliente;
+    private EstadoCuentaOrdenDto? _estadoCuenta;
+    private bool _cargando = true;
+
+    private string NombreCliente => _cliente is null
+        ? "Cliente no disponible"
+        : $"{_cliente.Nombre} {_cliente.Apellido}".Trim();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _cargando = true;
+        var ordenes = await ConsultarHandler.HandleAsync(new ConsultarOrdenesServicio.Consulta(null, null, OrdenId));
+        _orden = ordenes.FirstOrDefault(o => o.Id == OrdenId);
+        if (_orden is not null)
+        {
+            _cliente = await Clientes.ObtenerActivoAsync(_orden.ClienteId);
+            _estadoCuenta = await Clientes.ObtenerEstadoCuentaOrdenAsync(_orden.Id);
+        }
+
+        _cargando = false;
+    }
+
+    private async Task ImprimirAsync() => await JavaScript.InvokeVoidAsync("window.print");
+
+    private void Volver() => Navigation.NavigateTo("/personalizacion/ordenes");
+
+    private static string FormatearUsd(decimal monto) => monto.ToString("C2", CulturaUsd);
+}

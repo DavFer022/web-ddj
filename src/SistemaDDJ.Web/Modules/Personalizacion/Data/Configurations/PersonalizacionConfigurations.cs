@@ -36,6 +36,7 @@ public sealed class DetalleOrdenServicioConfiguration : IEntityTypeConfiguration
     {
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Descripcion).HasMaxLength(200).IsRequired();
+        builder.Property(x => x.Articulo).HasMaxLength(150);
         builder.Property(x => x.Cantidad).HasPrecision(18, 3);
         builder.Property(x => x.PrecioUnitario).HasPrecision(18, 2);
         builder.HasOne<OrdenServicio>().WithMany(o => o.Detalles).HasForeignKey(x => x.OrdenServicioId);

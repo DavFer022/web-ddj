@@ -16,7 +16,7 @@
 - Los contratos de `PublicApi/` son DTOs o records; nunca se exponen entidades de EF.
 - No se permiten dependencias circulares entre módulos. Un flujo que abarque varios módulos (por ejemplo, venta + cargo en cuenta) lo orquesta un único caso de uso que llama a las APIs públicas dentro de una transacción.
 - Cada módulo tiene su esquema PostgreSQL (`acceso`, `inventario`, `personalizacion`, `clientes`, `notificaciones`), su `DbContext` y su tabla de historial de migraciones dentro de su esquema.
-- Las claves foráneas entre esquemas viven solo en `Infrastructure/Persistence/Integracion/Migrations` (`IntegracionDbContext`), que se aplica después de los módulos. No agregues FK entre esquemas en las migraciones de un módulo.
+- Las claves foráneas entre esquemas viven solo en `Infrastructure/Persistence/Integracion/Migrations` (`IntegracionDbContext`). Normalmente se aplica después de los módulos; si una migración de módulo elimina una columna referenciada, aplica primero la migración de Integración que retira esa FK y luego la del módulo. No agregues FK entre esquemas en las migraciones de un módulo.
 - `Infrastructure/Persistence` contiene solo helpers técnicos compartidos (convenciones de nombres, registro de contextos, integración). No pongas lógica de negocio allí ni crees carpetas `Shared` de negocio.
 - Identificadores: `int` autoincremental para catálogos y tablas de relación. `uuid` (UUIDv7 con `Guid.CreateVersion7()`) solo para `MOVIMIENTO_INVENTARIO`, `CLIENTE`, `ORDEN_SERVICIO`, `MOVIMIENTO_CUENTA_CLIENTE`, `NOTIFICACION` y `MOVIMIENTO_FIDELIDAD_CLIENTE`. Cada FK usa el tipo de la clave que referencia.
 - Las bajas son lógicas (`activo = false`). No borres filas con historial; las FK usan `ON DELETE RESTRICT`.
@@ -39,7 +39,7 @@
 - Restaurar la herramienta EF local: `dotnet tool restore`.
 - Crear migración de un módulo: `dotnet ef migrations add <Nombre> --context <Modulo>DbContext --project src/SistemaDDJ.Web --output-dir Modules/<Modulo>/Data/Migrations`.
 - Crear migración de integración: `dotnet ef migrations add <Nombre> --context IntegracionDbContext --project src/SistemaDDJ.Web --output-dir Infrastructure/Persistence/Integracion/Migrations`.
-- Aplicar migraciones: primero los contextos de los módulos y al final `IntegracionDbContext`, con `dotnet ef database update --context <Contexto> --project src/SistemaDDJ.Web`.
+- Aplicar migraciones: normalmente primero los contextos de los módulos y al final `IntegracionDbContext`, con `dotnet ef database update --context <Contexto> --project src/SistemaDDJ.Web`; respeta cualquier orden especial documentado cuando una migración depende de otra.
 - No edites migraciones ya aplicadas; crea una nueva.
 
 ## Flujo de trabajo para implementación

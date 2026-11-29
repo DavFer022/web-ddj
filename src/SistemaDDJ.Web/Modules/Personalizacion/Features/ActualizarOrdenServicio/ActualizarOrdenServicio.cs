@@ -10,6 +10,8 @@ namespace SistemaDDJ.Web.Modules.Personalizacion.Features.ActualizarOrdenServici
 public static class ActualizarOrdenServicio
 {
     public sealed record Linea(
+        string Articulo,
+        bool? EsAportadoPorCliente,
         string Descripcion,
         decimal Cantidad,
         decimal PrecioUnitario,
@@ -22,7 +24,6 @@ public static class ActualizarOrdenServicio
         int UsuarioId,
         DateTimeOffset VenceEn,
         string? Notas,
-        int? AsignadoAUsuarioId,
         IReadOnlyList<Linea> Lineas);
 
     public sealed record Resultado(IReadOnlyList<string> Errores)
@@ -65,6 +66,8 @@ public static class ActualizarOrdenServicio
             var lineas = comando.Lineas ?? [];
             foreach (var linea in lineas)
             {
+                if (string.IsNullOrWhiteSpace(linea.Articulo)) errores.Add("Cada línea requiere indicar el artículo o producto.");
+                else if (linea.Articulo.Length > 150) errores.Add("El artículo o producto no puede superar 150 caracteres.");
                 if (string.IsNullOrWhiteSpace(linea.Descripcion)) errores.Add("Cada línea requiere una descripción.");
                 if (linea.Cantidad <= 0) errores.Add("La cantidad de cada línea debe ser mayor que 0.");
                 if (linea.PrecioUnitario < 0) errores.Add("El precio unitario no puede ser negativo.");
@@ -101,6 +104,8 @@ public static class ActualizarOrdenServicio
             {
                 OrdenServicioId = orden.Id,
                 InsumoId = l.InsumoId,
+                Articulo = l.Articulo.Trim(),
+                EsAportadoPorCliente = l.EsAportadoPorCliente,
                 Descripcion = l.Descripcion.Trim(),
                 Cantidad = l.Cantidad,
                 PrecioUnitario = l.PrecioUnitario,
@@ -109,7 +114,6 @@ public static class ActualizarOrdenServicio
             orden.TotalCotizado = totalCotizado;
             orden.VenceEn = comando.VenceEn;
             orden.Notas = string.IsNullOrWhiteSpace(comando.Notas) ? null : comando.Notas.Trim();
-            orden.AsignadoAUsuarioId = comando.AsignadoAUsuarioId;
             db.DetallesOrdenServicio.AddRange(orden.Detalles);
             await db.SaveChangesAsync(cancellationToken);
 

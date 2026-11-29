@@ -111,14 +111,13 @@ public sealed class PrendaClienteYConsumosTests(BaseDatosPruebaInventario bd) : 
     private CrearOrdenServicio.Command Comando(int? insumoId, string? notas) => new(
         ClienteId: _clienteId,
         CreadoPorUsuarioId: _usuarioId,
-        AsignadoAUsuarioId: null,
         SolicitadoEn: null,
         VenceEn: DateTimeOffset.UtcNow.AddDays(5),
         Notas: "Orden con prenda del cliente",
         PagoInicial: 50m,
         MetodoPago: "efectivo",
         ReferenciaPago: null,
-        Lineas: [new CrearOrdenServicio.Linea("Estampado en prenda del cliente", 1, 100m, insumoId, [_tecnicaId], notas)]);
+        Lineas: [new CrearOrdenServicio.Linea("Prenda del cliente", true, "Estampado en prenda del cliente", 1, 100m, insumoId, [_tecnicaId], notas)]);
 
     private async Task RegistrarMovimientoAsync(Guid ordenId, MotivoMovimientoInventario motivo, decimal cantidad)
     {

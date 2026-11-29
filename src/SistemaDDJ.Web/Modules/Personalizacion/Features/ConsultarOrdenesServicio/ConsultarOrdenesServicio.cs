@@ -6,10 +6,12 @@ namespace SistemaDDJ.Web.Modules.Personalizacion.Features.ConsultarOrdenesServic
 
 public static class ConsultarOrdenesServicio
 {
-    public sealed record Consulta(EstadoOrdenServicio? Estado, string? Busqueda);
+    public sealed record Consulta(EstadoOrdenServicio? Estado, string? Busqueda, Guid? OrdenId = null);
 
     public sealed record LineaDto(
         int DetalleId,
+        string? Articulo,
+        bool? EsAportadoPorCliente,
         string Descripcion,
         decimal Cantidad,
         decimal PrecioUnitario,
@@ -27,7 +29,6 @@ public static class ConsultarOrdenesServicio
         decimal? TotalFinal,
         string? Notas,
         Guid ClienteId,
-        int? AsignadoAUsuarioId,
         IReadOnlyList<LineaDto> Lineas);
 
     public sealed class Handler(PersonalizacionDbContext db)
@@ -38,6 +39,7 @@ public static class ConsultarOrdenesServicio
         {
             var query = db.OrdenesServicio.AsNoTracking().Include(o => o.Detalles).AsQueryable();
             if (consulta.Estado.HasValue) query = query.Where(o => o.Estado == consulta.Estado);
+            if (consulta.OrdenId.HasValue) query = query.Where(o => o.Id == consulta.OrdenId.Value);
             if (!string.IsNullOrWhiteSpace(consulta.Busqueda))
             {
                 var filtro = consulta.Busqueda.Trim();
@@ -60,9 +62,10 @@ public static class ConsultarOrdenesServicio
                     o.TotalFinal,
                     o.Notas,
                     o.ClienteId,
-                    o.AsignadoAUsuarioId,
                     o.Detalles.Select(d => new LineaDto(
                         d.Id,
+                        d.Articulo,
+                        d.EsAportadoPorCliente,
                         d.Descripcion,
                         d.Cantidad,
                         d.PrecioUnitario,

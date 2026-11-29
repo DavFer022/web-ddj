@@ -155,14 +155,13 @@ public sealed class CancelacionOrdenTests(BaseDatosPruebaInventario bd) : IAsync
     private CrearOrdenServicio.Command Comando() => new(
         ClienteId: _clienteId,
         CreadoPorUsuarioId: _usuarioId,
-        AsignadoAUsuarioId: null,
         SolicitadoEn: null,
         VenceEn: DateTimeOffset.UtcNow.AddDays(5),
         Notas: null,
         PagoInicial: 50m,
         MetodoPago: "efectivo",
         ReferenciaPago: null,
-        Lineas: [new CrearOrdenServicio.Linea("Estampado", 1, 100m, _insumoId, [_tecnicaId], null)]);
+        Lineas: [new CrearOrdenServicio.Linea("Prenda", true, "Estampado", 1, 100m, _insumoId, [_tecnicaId], null)]);
 
     private async Task<Guid> RegistrarConsumoAsync(Guid ordenId)
     {
