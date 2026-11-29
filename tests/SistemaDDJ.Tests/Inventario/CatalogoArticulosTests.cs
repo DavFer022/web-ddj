@@ -165,7 +165,7 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
         var categoriaId = await CrearCategoriaAsync("Ropa");
 
         var resultado = await new ActualizarCategoria.Handler(_db).HandleAsync(
-            new ActualizarCategoria.Command(categoriaId, "Textiles", "Prendas para personalizar"));
+            new ActualizarCategoria.Command(categoriaId, "Textiles", "Prendas para personalizar", ArticuloTipo.PRODUCTO));
 
         Assert.True(resultado.Exitoso, string.Join(" | ", resultado.Errores));
         var categoria = await _db.CategoriasArticulo.SingleAsync();
@@ -180,51 +180,25 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
         await CrearCategoriaAsync("Tazas");
 
         var resultado = await new ActualizarCategoria.Handler(_db).HandleAsync(
-            new ActualizarCategoria.Command(categoriaId, "Tazas", null));
+            new ActualizarCategoria.Command(categoriaId, "Tazas", null, ArticuloTipo.PRODUCTO));
 
         Assert.False(resultado.Exitoso);
         Assert.Contains(resultado.Errores, e => e.Contains("nombre", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
-    public async Task CambiarEstadoCategoria_DesactivaSinEliminarLaCategoria()
+    public async Task ActualizarCategoria_NoPermiteCambiarTipoSiTieneArticulos()
     {
-        var categoriaId = await CrearCategoriaAsync("Ropa");
-
-        var resultado = await new CambiarEstadoCategoria.Handler(_db).HandleAsync(
-            new CambiarEstadoCategoria.Command(categoriaId, Activa: false));
-
-        Assert.True(resultado.Exitoso, string.Join(" | ", resultado.Errores));
-        var categoria = await _db.CategoriasArticulo.SingleAsync();
-        Assert.Equal(categoriaId, categoria.Id);
-        Assert.False(categoria.Activo);
-    }
-
-    [Fact]
-    public async Task ActualizarCategoria_ModificaNombreYDescripcion()
-    {
-        var categoriaId = await CrearCategoriaAsync("Ropa");
+        var categoriaId = await CrearCategoriaAsync("Ropa", ArticuloTipo.PRODUCTO);
+        var registrado = await new RegistrarArticulo.Handler(_db).HandleAsync(ComandoProducto(categoriaId));
+        Assert.True(registrado.Exitoso, string.Join(" | ", registrado.Errores));
 
         var resultado = await new ActualizarCategoria.Handler(_db).HandleAsync(
-            new ActualizarCategoria.Command(categoriaId, "Textiles", "Prendas para personalizar"));
-
-        Assert.True(resultado.Exitoso, string.Join(" | ", resultado.Errores));
-        var categoria = await _db.CategoriasArticulo.SingleAsync();
-        Assert.Equal("Textiles", categoria.Nombre);
-        Assert.Equal("Prendas para personalizar", categoria.Descripcion);
-    }
-
-    [Fact]
-    public async Task ActualizarCategoria_RechazaNombreDuplicado()
-    {
-        var categoriaId = await CrearCategoriaAsync("Ropa");
-        await CrearCategoriaAsync("Tazas");
-
-        var resultado = await new ActualizarCategoria.Handler(_db).HandleAsync(
-            new ActualizarCategoria.Command(categoriaId, "Tazas", null));
+            new ActualizarCategoria.Command(categoriaId, "Ropa", null, ArticuloTipo.INSUMO));
 
         Assert.False(resultado.Exitoso);
-        Assert.Contains(resultado.Errores, e => e.Contains("nombre", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(resultado.Errores, e => e.Contains("artículos", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(ArticuloTipo.PRODUCTO, (await _db.CategoriasArticulo.SingleAsync()).Tipo);
     }
 
     [Fact]

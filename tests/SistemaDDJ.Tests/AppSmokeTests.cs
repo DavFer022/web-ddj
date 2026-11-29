@@ -70,7 +70,6 @@ public sealed class AppSmokeTests(BaseDatosPruebaInventario bd)
     {
         protected override IHost CreateHost(IHostBuilder builder)
         {
-            builder.UseEnvironment("Testing");
             builder.ConfigureHostConfiguration(configuration =>
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {

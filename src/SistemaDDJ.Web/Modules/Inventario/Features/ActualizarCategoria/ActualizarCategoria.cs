@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using SistemaDDJ.Web.Modules.Inventario.Data;
+using SistemaDDJ.Web.Modules.Inventario.Entities;
 
 namespace SistemaDDJ.Web.Modules.Inventario.Features.ActualizarCategoria;
 
 public static class ActualizarCategoria
 {
-    public sealed record Command(int CategoriaId, string Nombre, string? Descripcion);
+    public sealed record Command(int CategoriaId, string Nombre, string? Descripcion, ArticuloTipo Tipo);
 
     public sealed record Resultado(IReadOnlyList<string> Errores)
     {
@@ -28,6 +29,11 @@ public static class ActualizarCategoria
             {
                 errores.Add("Ya existe una categoría con ese nombre.");
             }
+            if (categoria.Tipo != comando.Tipo &&
+                await db.Articulos.AnyAsync(a => a.CategoriaId == categoria.Id, cancellationToken))
+            {
+                errores.Add("No se puede cambiar el tipo de una categoría que ya tiene artículos.");
+            }
 
             if (errores.Count > 0) return new Resultado(errores);
 
@@ -35,6 +41,7 @@ public static class ActualizarCategoria
             categoria.Descripcion = string.IsNullOrWhiteSpace(comando.Descripcion)
                 ? null
                 : comando.Descripcion.Trim();
+            categoria.Tipo = comando.Tipo;
             await db.SaveChangesAsync(cancellationToken);
             return new Resultado([]);
         }

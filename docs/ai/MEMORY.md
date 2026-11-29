@@ -8,7 +8,7 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 ## Estado actual
 
 - Rama `feature/inventario`: HU-04 a HU-10 completadas; se añadieron PDF de compras, referencias FAC, gestión de categorías y formatos USD.
-- Pruebas: 59 pasan con PostgreSQL aislado en una base `*_tests`.
+- Pruebas: 92 pasan con PostgreSQL aislado en una base `*_tests`; el build de la solución completa.
 - UI migrada a **MudBlazor 9.12.0** con layout, tema propio y selectores con autocompletado (`MudAutocomplete`). Rutas: `/inventario` (solo dashboard y catálogo con botón FAB sticky), `/inventario/catalogo` (alta de categorías y artículos), `/inventario/proveedores`, `/inventario/compras` (con historial de compras), `/inventario/ventas`, `/inventario/consumos` y `/inventario/ajustes`.
 - Pendiente: preparar el PR/cierre de las dos épicas de Inventario. Los demás módulos siguen con páginas placeholder y sin lógica de negocio.
 
@@ -24,7 +24,7 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 - El PDF de compra usa `window.print()` y el diálogo del navegador; no requiere una librería PDF.
 - Las categorías se editan desde un diálogo; eliminar es baja lógica (`activo = false`) y se pueden reactivar.
 - Los `MudAutocomplete` con entidades EF usan wrappers `record` al configurar `Strict="false"`, para reabrir opciones sin depender de igualdad por referencia.
-- `AppSmokeTests` deben reutilizar la conexión de la fixture en entorno `Testing`; no deben depender de `DefaultConnection` ni de User Secrets.
+- `AppSmokeTests` inyectan `DDJ_TEST_CONNECTION` mediante `ConfigureHostConfiguration` antes de que `Program` valide `DefaultConnection`; `InventarioModule` registra `IInventarioPublicApi` que consume Personalización.
 - Ventas: precio fijo desde `producto.precio_venta`; la venta a crédito solo exige `cliente_id` (el cargo en cuenta se hará en HU-19).
 - Consumo de insumos: solo órdenes `PENDIENTE` o `EN_PROCESO`; descuenta stock y guarda el costo vigente del insumo.
 - Ajustes/mermas: notas obligatorias, roles `Admin`/`Trabajador`, merma solo para insumos y nunca deja stock negativo. Las devoluciones quedan fuera de alcance.

@@ -23,6 +23,7 @@ public static class InventarioModule
     public static IServiceCollection AddInventarioModule(this IServiceCollection services, string connectionString) =>
         services
             .AddModuleDbContext<InventarioDbContext>(connectionString, InventarioDbContext.Schema)
+            .AddScoped<IInventarioPublicApi, InventarioPublicApi>()
             .AddScoped<ActualizarCategoria.Handler>()
             .AddScoped<CambiarEstadoCategoria.Handler>()
             .AddScoped<RegistrarArticulo.Handler>()

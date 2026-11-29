@@ -26,10 +26,11 @@
             </MudAlert>
         }
 
-        <MudTable T="CategoriaArticulo" Items="_categorias" Dense="true" Hover="true" Breakpoint="Breakpoint.Sm">
+            <MudTable T="CategoriaArticulo" Items="_categorias" Dense="true" Hover="true" Breakpoint="Breakpoint.Sm">
             <HeaderContent>
                 <MudTh>Nombre</MudTh>
                 <MudTh>Descripción</MudTh>
+                <MudTh>Tipo</MudTh>
                 <MudTh>Estado</MudTh>
                 <MudTh Style="text-align: right;">Acciones</MudTh>
             </HeaderContent>
@@ -43,6 +44,12 @@
                     <MudTd DataLabel="Descripción">
                         <MudTextField T="string" @bind-Value="_descripcionEditando" Variant="Variant.Outlined"
                                       Margin="Margin.Dense" />
+                    </MudTd>
+                    <MudTd DataLabel="Tipo">
+                        <MudSelect T="ArticuloTipo" @bind-Value="_tipoEditando" Variant="Variant.Outlined" Dense="true">
+                            <MudSelectItem T="ArticuloTipo" Value="ArticuloTipo.PRODUCTO">Producto</MudSelectItem>
+                            <MudSelectItem T="ArticuloTipo" Value="ArticuloTipo.INSUMO">Insumo</MudSelectItem>
+                        </MudSelect>
                     </MudTd>
                     <MudTd DataLabel="Estado">
                         <MudChip T="string" Size="Size.Small" Color="@(context.Activo ? Color.Success : Color.Default)">
@@ -60,6 +67,7 @@
                 {
                     <MudTd DataLabel="Nombre"><strong>@context.Nombre</strong></MudTd>
                     <MudTd DataLabel="Descripción">@(context.Descripcion ?? "—")</MudTd>
+                    <MudTd DataLabel="Tipo">@context.Tipo</MudTd>
                     <MudTd DataLabel="Estado">
                         <MudChip T="string" Size="Size.Small" Color="@(context.Activo ? Color.Success : Color.Default)">
                             @(context.Activo ? "Activa" : "Inactiva")
@@ -96,6 +104,7 @@
     private int? _categoriaEditandoId;
     private string _nombreEditando = string.Empty;
     private string? _descripcionEditando;
+    private ArticuloTipo _tipoEditando;
     private IReadOnlyList<string> _errores = [];
     private string? _mensaje;
 
@@ -109,6 +118,7 @@
         _categoriaEditandoId = categoria.Id;
         _nombreEditando = categoria.Nombre;
         _descripcionEditando = categoria.Descripcion;
+        _tipoEditando = categoria.Tipo;
         _errores = [];
         _mensaje = null;
     }
@@ -124,7 +134,7 @@
         if (_categoriaEditandoId is not { } categoriaId) return;
 
         var resultado = await ActualizarCategoriaHandler.HandleAsync(
-            new ActualizarCategoria.Command(categoriaId, _nombreEditando, _descripcionEditando));
+            new ActualizarCategoria.Command(categoriaId, _nombreEditando, _descripcionEditando, _tipoEditando));
         _errores = resultado.Errores;
         if (!resultado.Exitoso) return;
 

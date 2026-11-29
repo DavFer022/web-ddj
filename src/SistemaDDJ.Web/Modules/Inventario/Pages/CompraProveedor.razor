@@ -99,7 +99,7 @@ else
                                  @bind-Value:after="() => ActualizarCosto(context)"
                                  Placeholder="Escriba código o nombre del artículo..."
                                  SearchFunc="BuscarArticulosAsync"
-                                 ToStringFunc="@(a => a is null ? string.Empty : $"{a.Articulo.Codigo} — {a.Articulo.Nombre} ({a.Articulo.Tipo})")"
+                                  ToStringFunc="@(a => a is null ? string.Empty : $"{a.Articulo.Codigo} — {a.Articulo.Nombre}")"
                                  Variant="Variant.Outlined"
                                  Margin="Margin.Dense"
                                  Dense="true"

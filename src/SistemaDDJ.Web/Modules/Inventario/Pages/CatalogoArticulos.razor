@@ -36,19 +36,13 @@
                 </MudAvatar>
                 <MudText Typo="Typo.h6">Nueva categoría</MudText>
             </MudStack>
-            <MudTextField T="string" @bind-Value="_categoria.Nombre" Label="Nombre" Placeholder="Ej. Ropa infantil"
-                          Variant="Variant.Outlined" ShrinkLabel="true" Class="mb-3" />
-            <MudTextField T="string" @bind-Value="_categoria.Descripcion" Label="Descripción" Placeholder="Describe qué artículos agrupa"
-                          Variant="Variant.Outlined" ShrinkLabel="true" Class="mb-3" />
+            <MudTextField T="string" @bind-Value="_categoria.Nombre" Label="Nombre" Variant="Variant.Outlined" Class="mb-3" />
+            <MudTextField T="string" @bind-Value="_categoria.Descripcion" Label="Descripción" Variant="Variant.Outlined" Class="mb-3" />
             <MudSelect T="ArticuloTipo" @bind-Value="_categoria.Tipo" Label="Tipo de artículos"
                        Variant="Variant.Outlined" Class="mb-3" Dense="true">
                 <MudSelectItem T="ArticuloTipo" Value="ArticuloTipo.PRODUCTO">Producto de venta</MudSelectItem>
                 <MudSelectItem T="ArticuloTipo" Value="ArticuloTipo.INSUMO">Insumo de personalización</MudSelectItem>
             </MudSelect>
-            <MudButton OnClick="GuardarCategoriaAsync" Variant="Variant.Filled" Color="Color.Primary"
-                       StartIcon="@Icons.Material.Filled.Save">Guardar categoría</MudButton>
-            <MudTextField T="string" @bind-Value="_categoria.Nombre" Label="Nombre" Variant="Variant.Outlined" Class="mb-3" />
-            <MudTextField T="string" @bind-Value="_categoria.Descripcion" Label="Descripción" Variant="Variant.Outlined" Class="mb-3" />
             <MudStack Row="true" Spacing="2">
                 <MudButton OnClick="GuardarCategoriaAsync" Variant="Variant.Filled" Color="Color.Primary"
                            StartIcon="@Icons.Material.Filled.Save">Guardar categoría</MudButton>
@@ -116,10 +110,8 @@
                     </MudSelect>
                 </MudItem>
                 <MudItem xs="12" sm="4">
-                    <MudNumericField T="decimal" @bind-Value="_articulo.CostoUnitario" Label="Costo unitario" Placeholder="0,00"
-                                     Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" />
                     <MudNumericField T="decimal" @bind-Value="_articulo.CostoUnitario" Label="Costo unitario (USD)"
-                                     Variant="Variant.Outlined" Margin="Margin.Dense" />
+                                     Placeholder="0.00" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
                 <MudItem xs="12" sm="4">
                     <MudNumericField T="decimal" @bind-Value="_articulo.StockMinimo" Label="Stock mínimo" Placeholder="0"
@@ -132,10 +124,8 @@
                                       Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" />
                     </MudItem>
                     <MudItem xs="12" sm="6">
-                        <MudNumericField T="decimal?" @bind-Value="_articulo.PrecioVenta" Label="Precio de venta" Placeholder="0,00"
-                                         Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" />
                         <MudNumericField T="decimal?" @bind-Value="_articulo.PrecioVenta" Label="Precio de venta (USD)"
-                                         Variant="Variant.Outlined" Margin="Margin.Dense" />
+                                         Placeholder="0.00" Variant="Variant.Outlined" Margin="Margin.Dense" />
                     </MudItem>
                 }
                 else
@@ -205,15 +195,12 @@
         var resultado = string.IsNullOrWhiteSpace(filtro)
             ? delTipo
             : delTipo.Where(c => c.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase));
-        return Task.FromResult<IEnumerable<CategoriaArticulo>>(resultado);
-            ? _categorias
-            : _categorias.Where(c => c.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase));
         return Task.FromResult<IEnumerable<CategoriaOpcion>>(resultado.Select(c => new CategoriaOpcion(c)));
     }
 
     private void CambiarTipoArticulo()
     {
-        if (_articulo.Categoria?.Tipo != _articulo.Tipo)
+        if (_articulo.Categoria?.Categoria.Tipo != _articulo.Tipo)
         {
             _articulo.Categoria = null;
         }
@@ -231,7 +218,9 @@
             _categoria.Descripcion = null;
             await CargarCategoriasAsync();
             var categoriaSeleccionada = _categorias.FirstOrDefault(c => c.Id == resultado.CategoriaId);
+            _articulo.Tipo = _categoria.Tipo;
             _articulo.Categoria = categoriaSeleccionada is null ? null : new CategoriaOpcion(categoriaSeleccionada);
+            _categoria.Tipo = ArticuloTipo.PRODUCTO;
             _mensaje = "Categoría registrada.";
         }
     }
@@ -246,7 +235,8 @@
         await CargarCategoriasAsync();
         if (_articulo.Categoria is { } categoriaSeleccionada)
         {
-            var categoria = _categorias.FirstOrDefault(c => c.Id == categoriaSeleccionada.Categoria.Id);
+            var categoria = _categorias.FirstOrDefault(c =>
+                c.Id == categoriaSeleccionada.Categoria.Id && c.Tipo == _articulo.Tipo);
             _articulo.Categoria = categoria is null ? null : new CategoriaOpcion(categoria);
         }
     }
