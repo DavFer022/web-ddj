@@ -23,6 +23,8 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("compra_proveedor_referencia_seq", "inventario");
+
             modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.Articulo", b =>
                 {
                     b.Property<int>("Id")
@@ -394,7 +396,7 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
                         .IsRequired();
 
                     b.HasOne("SistemaDDJ.Web.Modules.Inventario.Entities.MovimientoInventario", null)
-                        .WithMany()
+                        .WithMany("Detalles")
                         .HasForeignKey("MovimientoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -433,6 +435,11 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
                         .HasForeignKey("ProveedorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.MovimientoInventario", b =>
+                {
+                    b.Navigation("Detalles");
                 });
 
             modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.Proveedor", b =>

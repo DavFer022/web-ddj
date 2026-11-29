@@ -8,6 +8,7 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data;
 public sealed class InventarioDbContext(DbContextOptions<InventarioDbContext> options) : DbContext(options)
 {
     public const string Schema = "inventario";
+    public const string ReferenciaCompraSequence = "compra_proveedor_referencia_seq";
 
     public DbSet<CategoriaArticulo> CategoriasArticulo => Set<CategoriaArticulo>();
     public DbSet<Articulo> Articulos => Set<Articulo>();
@@ -20,6 +21,7 @@ public sealed class InventarioDbContext(DbContextOptions<InventarioDbContext> op
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasSequence<long>(ReferenciaCompraSequence, Schema).StartsAt(1);
         modelBuilder.ApplyConfiguration(new CategoriaArticuloConfiguration());
         modelBuilder.ApplyConfiguration(new ArticuloConfiguration());
         modelBuilder.ApplyConfiguration(new ProductoConfiguration());

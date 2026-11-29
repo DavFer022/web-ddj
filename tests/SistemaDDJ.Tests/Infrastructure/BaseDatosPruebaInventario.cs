@@ -21,6 +21,8 @@ public sealed class BaseDatosPruebaInventario : IAsyncLifetime
 
     private readonly string _cadenaConexion = ObtenerCadenaConexion();
 
+    public string CadenaConexion => _cadenaConexion;
+
     public async Task InitializeAsync()
     {
         var nombre = new NpgsqlConnectionStringBuilder(_cadenaConexion).Database ?? string.Empty;

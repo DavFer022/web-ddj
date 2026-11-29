@@ -16,11 +16,10 @@ public static class RegistrarCompraProveedor
     public sealed record Command(
         int ProveedorId,
         int RegistradoPorUsuarioId,
-        string? Referencia,
         string? Notas,
         IReadOnlyList<Linea> Lineas);
 
-    public sealed record Resultado(Guid? MovimientoId, IReadOnlyList<string> Errores)
+    public sealed record Resultado(Guid? MovimientoId, string? Referencia, IReadOnlyList<string> Errores)
     {
         public bool Exitoso => Errores.Count == 0;
     }
@@ -32,7 +31,7 @@ public static class RegistrarCompraProveedor
             var errores = new List<string>();
             if (comando.Lineas is null || comando.Lineas.Count == 0)
             {
-                return new Resultado(null, ["La compra debe tener al menos una línea."]);
+                return new Resultado(null, null, ["La compra debe tener al menos una línea."]);
             }
 
             foreach (var linea in comando.Lineas)
@@ -77,16 +76,20 @@ public static class RegistrarCompraProveedor
                 }
             }
 
-            if (errores.Count > 0) return new Resultado(null, errores);
+            if (errores.Count > 0) return new Resultado(null, null, errores);
 
             await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
+            var consecutivo = await db.Database.SqlQueryRaw<long>(
+                    $"SELECT nextval('{InventarioDbContext.Schema}.{InventarioDbContext.ReferenciaCompraSequence}') AS \"Value\"")
+                .SingleAsync(cancellationToken);
+            var referencia = $"FAC-{consecutivo:D5}";
 
             var movimiento = new MovimientoInventario
             {
                 TipoMovimiento = TipoMovimientoInventario.ENTRADA,
                 Motivo = MotivoMovimientoInventario.COMPRA,
                 OcurridoEn = DateTimeOffset.UtcNow,
-                Referencia = string.IsNullOrWhiteSpace(comando.Referencia) ? null : comando.Referencia.Trim(),
+                Referencia = referencia,
                 Notas = string.IsNullOrWhiteSpace(comando.Notas) ? null : comando.Notas.Trim(),
                 ProveedorId = comando.ProveedorId,
                 ClienteId = null,
@@ -110,7 +113,7 @@ public static class RegistrarCompraProveedor
             await db.SaveChangesAsync(cancellationToken);
             await transaccion.CommitAsync(cancellationToken);
 
-            return new Resultado(movimiento.Id, []);
+            return new Resultado(movimiento.Id, referencia, []);
         }
     }
 }

@@ -7,8 +7,8 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 
 ## Estado actual
 
-- Rama `feature/inventario`: HU-04 a HU-10 completadas. Inventario tiene catálogo, proveedores con teléfonos, dashboard de stock, compras, ventas, consumo de insumos y ajustes/mermas.
-- Pruebas: 54 pasan con PostgreSQL aislado (`web_ddj_tests`); las migraciones nuevas también están aplicadas en `web_ddj`.
+- Rama `feature/inventario`: HU-04 a HU-10 completadas; se añadieron PDF de compras, referencias FAC, gestión de categorías y formatos USD.
+- Pruebas: 59 pasan con PostgreSQL aislado en una base `*_tests`.
 - UI migrada a **MudBlazor 9.12.0** con layout, tema propio y selectores con autocompletado (`MudAutocomplete`). Rutas: `/inventario` (solo dashboard y catálogo con botón FAB sticky), `/inventario/catalogo` (alta de categorías y artículos), `/inventario/proveedores`, `/inventario/compras` (con historial de compras), `/inventario/ventas`, `/inventario/consumos` y `/inventario/ajustes`.
 - Pendiente: preparar el PR/cierre de las dos épicas de Inventario. Los demás módulos siguen con páginas placeholder y sin lógica de negocio.
 
@@ -21,6 +21,11 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 - Stock calculado desde `detalle_movimiento_inventario`: entradas suman, salidas restan; `stock_minimo` en `articulo` define bajo stock y 0 es agotado.
 - Proveedores usan `telefono_proveedor` (varios teléfonos, único por proveedor, máximo un principal); `proveedor.telefono` fue eliminado copiando los datos existentes.
 - Compras: líneas repetidas del mismo artículo se consolidan sumando cantidades; el costo de referencia se actualiza por línea con el último costo pagado.
+- Referencias de compras se generan con `compra_proveedor_referencia_seq` y formato `FAC-00001`; la migración adelanta la secuencia según referencias FAC preexistentes.
+- El PDF de compra usa `window.print()` y el diálogo del navegador; no requiere una librería PDF.
+- Las categorías se editan desde un diálogo; eliminar es baja lógica (`activo = false`) y se pueden reactivar.
+- Los `MudAutocomplete` con entidades EF usan wrappers `record` al configurar `Strict="false"`, para reabrir opciones sin depender de igualdad por referencia.
+- `AppSmokeTests` deben reutilizar la conexión de la fixture en entorno `Testing`; no deben depender de `DefaultConnection` ni de User Secrets.
 - Ventas: precio fijo desde `producto.precio_venta`; la venta a crédito solo exige `cliente_id` (el cargo en cuenta se hará en HU-19).
 - Consumo de insumos: solo órdenes `PENDIENTE` o `EN_PROCESO`; descuenta stock y guarda el costo vigente del insumo.
 - Ajustes/mermas: notas obligatorias, roles `Admin`/`Trabajador`, merma solo para insumos y nunca deja stock negativo. Las devoluciones quedan fuera de alcance.
@@ -37,6 +42,6 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 
 ## Próximos pasos
 
-- Revisar y subir el PR de Inventario con el resumen de HU-04 a HU-10.
-- Continuar con las HU de Personalización (HU-11 en adelante) en su propia rama de módulo.
+- Revisar y subir el PR de Inventario con HU-04 a HU-10 y las correcciones manuales.
+- Integrar por separado los cambios de Personalización en su rama de módulo.
 - Implementar autenticación (HU-01) para retirar el usuario actual temporal de `IAccesoPublicApi`.

@@ -4,9 +4,11 @@
 @using SistemaDDJ.Web.Modules.Inventario.Entities
 @using SistemaDDJ.Web.Modules.Inventario.Features.RegistrarArticulo
 @using SistemaDDJ.Web.Modules.Inventario.Features.RegistrarCategoria
+@using Microsoft.AspNetCore.Components
 @inject InventarioDbContext Db
 @inject RegistrarCategoria.Handler RegistrarCategoriaHandler
 @inject RegistrarArticulo.Handler RegistrarArticuloHandler
+@inject IDialogService DialogService
 
 <PageTitle>Catálogo de inventario | Sistema DD&amp;J</PageTitle>
 
@@ -36,8 +38,12 @@
             </MudStack>
             <MudTextField T="string" @bind-Value="_categoria.Nombre" Label="Nombre" Variant="Variant.Outlined" Class="mb-3" />
             <MudTextField T="string" @bind-Value="_categoria.Descripcion" Label="Descripción" Variant="Variant.Outlined" Class="mb-3" />
-            <MudButton OnClick="GuardarCategoriaAsync" Variant="Variant.Filled" Color="Color.Primary"
-                       StartIcon="@Icons.Material.Filled.Save">Guardar categoría</MudButton>
+            <MudStack Row="true" Spacing="2">
+                <MudButton OnClick="GuardarCategoriaAsync" Variant="Variant.Filled" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Save">Guardar categoría</MudButton>
+                <MudButton OnClick="VerCategoriasAsync" Variant="Variant.Outlined" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.List">Ver categorías</MudButton>
+            </MudStack>
             @if (_erroresCategoria.Count > 0)
             {
                 <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mt-3">
@@ -66,18 +72,19 @@
                     </MudSelect>
                 </MudItem>
                 <MudItem xs="12" sm="6">
-                    <MudAutocomplete T="CategoriaArticulo"
+                    <MudAutocomplete T="CategoriaOpcion"
                                      @bind-Value="_articulo.Categoria"
                                      Label="Categoría"
                                      Placeholder="Escriba para buscar categoría..."
                                      SearchFunc="BuscarCategoriasAsync"
-                                     ToStringFunc="@(c => c?.Nombre ?? string.Empty)"
+                                     ToStringFunc="@(c => c?.Categoria.Nombre ?? string.Empty)"
                                      Variant="Variant.Outlined"
                                      Margin="Margin.Dense"
                                      Dense="true"
                                      Clearable="true"
                                      ResetValueOnEmptyText="true"
                                      CoerceText="true"
+                                     Strict="false"
                                      MaxItems="50" />
                 </MudItem>
                 <MudItem xs="12" sm="6">
@@ -95,7 +102,7 @@
                     </MudSelect>
                 </MudItem>
                 <MudItem xs="12" sm="4">
-                    <MudNumericField T="decimal" @bind-Value="_articulo.CostoUnitario" Label="Costo unitario"
+                    <MudNumericField T="decimal" @bind-Value="_articulo.CostoUnitario" Label="Costo unitario (USD)"
                                      Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
                 <MudItem xs="12" sm="4">
@@ -108,7 +115,7 @@
                         <MudTextField T="string" @bind-Value="_articulo.Sku" Label="SKU" Variant="Variant.Outlined" Margin="Margin.Dense" />
                     </MudItem>
                     <MudItem xs="12" sm="6">
-                        <MudNumericField T="decimal?" @bind-Value="_articulo.PrecioVenta" Label="Precio de venta"
+                        <MudNumericField T="decimal?" @bind-Value="_articulo.PrecioVenta" Label="Precio de venta (USD)"
                                          Variant="Variant.Outlined" Margin="Margin.Dense" />
                     </MudItem>
                 }
@@ -145,7 +152,7 @@
     private sealed class FormularioArticulo
     {
         public ArticuloTipo Tipo { get; set; } = ArticuloTipo.PRODUCTO;
-        public CategoriaArticulo? Categoria { get; set; }
+        public CategoriaOpcion? Categoria { get; set; }
         public string Codigo { get; set; } = string.Empty;
         public string Nombre { get; set; } = string.Empty;
         public UnidadMedida Unidad { get; set; } = UnidadMedida.UNIDAD;
@@ -155,6 +162,8 @@
         public decimal? PrecioVenta { get; set; }
         public string? Descripcion { get; set; }
     }
+
+    private sealed record CategoriaOpcion(CategoriaArticulo Categoria);
 
     private readonly FormularioCategoria _categoria = new();
     private readonly FormularioArticulo _articulo = new();
@@ -168,13 +177,13 @@
     private async Task CargarCategoriasAsync() =>
         _categorias = await Db.CategoriasArticulo.Where(c => c.Activo).OrderBy(c => c.Nombre).ToListAsync();
 
-    private Task<IEnumerable<CategoriaArticulo>> BuscarCategoriasAsync(string? texto, CancellationToken _)
+    private Task<IEnumerable<CategoriaOpcion>> BuscarCategoriasAsync(string? texto, CancellationToken _)
     {
         var filtro = texto?.Trim();
         var resultado = string.IsNullOrWhiteSpace(filtro)
             ? _categorias
             : _categorias.Where(c => c.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase));
-        return Task.FromResult<IEnumerable<CategoriaArticulo>>(resultado);
+        return Task.FromResult<IEnumerable<CategoriaOpcion>>(resultado.Select(c => new CategoriaOpcion(c)));
     }
 
     private async Task GuardarCategoriaAsync()
@@ -188,8 +197,24 @@
             _categoria.Nombre = string.Empty;
             _categoria.Descripcion = null;
             await CargarCategoriasAsync();
-            _articulo.Categoria = _categorias.FirstOrDefault(c => c.Id == resultado.CategoriaId);
+            var categoriaSeleccionada = _categorias.FirstOrDefault(c => c.Id == resultado.CategoriaId);
+            _articulo.Categoria = categoriaSeleccionada is null ? null : new CategoriaOpcion(categoriaSeleccionada);
             _mensaje = "Categoría registrada.";
+        }
+    }
+
+    private async Task VerCategoriasAsync()
+    {
+        var dialog = await DialogService.ShowAsync<CategoriasDialog>(
+            null,
+            new DialogParameters(),
+            new DialogOptions { CloseOnEscapeKey = true, FullWidth = true, MaxWidth = MaxWidth.Medium });
+        await dialog.Result;
+        await CargarCategoriasAsync();
+        if (_articulo.Categoria is { } categoriaSeleccionada)
+        {
+            var categoria = _categorias.FirstOrDefault(c => c.Id == categoriaSeleccionada.Categoria.Id);
+            _articulo.Categoria = categoria is null ? null : new CategoriaOpcion(categoria);
         }
     }
 
@@ -198,7 +223,7 @@
         _mensaje = null;
         var comando = new RegistrarArticulo.Command(
             _articulo.Codigo, _articulo.Nombre, _articulo.Unidad, _articulo.CostoUnitario,
-            _articulo.Categoria?.Id ?? 0, _articulo.Tipo, _articulo.PrecioVenta,
+            _articulo.Categoria?.Categoria.Id ?? 0, _articulo.Tipo, _articulo.PrecioVenta,
             _articulo.Sku, _articulo.Descripcion, _articulo.StockMinimo);
         var resultado = await RegistrarArticuloHandler.HandleAsync(comando);
         _erroresArticulo = resultado.Errores;

@@ -63,10 +63,11 @@ else
                              Variant="Variant.Outlined"
                              Margin="Margin.Dense"
                              Dense="true"
-                             Clearable="true"
-                             ResetValueOnEmptyText="true"
-                             CoerceText="true"
-                             MaxItems="50" />
+                              Clearable="true"
+                              ResetValueOnEmptyText="true"
+                              CoerceText="true"
+                              Strict="false"
+                              MaxItems="50" />
         </MudItem>
         <MudItem xs="12" md="3">
             <MudTextField T="string" @bind-Value="_referencia" Label="Referencia"
@@ -98,10 +99,11 @@ else
                                  Variant="Variant.Outlined"
                                  Margin="Margin.Dense"
                                  Dense="true"
-                                 Clearable="true"
-                                 ResetValueOnEmptyText="true"
-                                 CoerceText="true"
-                                 MaxItems="50" />
+                                  Clearable="true"
+                                  ResetValueOnEmptyText="true"
+                                  CoerceText="true"
+                                  Strict="false"
+                                  MaxItems="50" />
             </MudTd>
             <MudTd DataLabel="Stock" Style="text-align: right;">@Stock(context.ArticuloId)</MudTd>
             <MudTd DataLabel="Cantidad">

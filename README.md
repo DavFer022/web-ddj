@@ -31,10 +31,19 @@ Ejecuta la suite con:
 dotnet test SistemaDDJ.sln
 ```
 
-Las pruebas están en `tests/SistemaDDJ.Tests`. Las pruebas de integración que requieren PostgreSQL usan la variable de entorno `DDJ_TEST_CONNECTION` con una base que termine en `_tests` (por ejemplo `web_ddj_tests`). La base se crea si no existe; nunca se usa la base de desarrollo. Ejemplo en PowerShell:
+Las pruebas están en `tests/SistemaDDJ.Tests`. Las pruebas de integración que requieren PostgreSQL usan la variable de entorno `DDJ_TEST_CONNECTION` con una base que termine en `_tests` (por ejemplo `web_ddj_tests`). La base se crea si no existe; nunca se usa la base de desarrollo. Configura la variable y ejecuta las pruebas en la misma terminal.
+
+PowerShell:
+
+```powershell
+$env:DDJ_TEST_CONNECTION = "Host=127.0.0.1;Port=5433;Database=web_ddj_tests;Username=postgres;Password=<tu-contraseña>"
+dotnet test SistemaDDJ.sln
+```
+
+Bash:
 
 ```sh
-export DDJ_TEST_CONNECTION="Host=127.0.0.1;Port=5433;Database=web_ddj_tests;Username=postgres;Password=<tu-contraseña>"
+export DDJ_TEST_CONNECTION='Host=127.0.0.1;Port=5433;Database=web_ddj_tests;Username=postgres;Password=<tu-contraseña>'
 dotnet test SistemaDDJ.sln
 ```
 

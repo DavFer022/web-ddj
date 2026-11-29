@@ -1,4 +1,6 @@
 using SistemaDDJ.Web.Infrastructure.Persistence;
+using SistemaDDJ.Web.Modules.Inventario.Features.ActualizarCategoria;
+using SistemaDDJ.Web.Modules.Inventario.Features.CambiarEstadoCategoria;
 using SistemaDDJ.Web.Modules.Inventario.Data;
 using SistemaDDJ.Web.Modules.Inventario.Features.ActualizarProveedor;
 using SistemaDDJ.Web.Modules.Inventario.Features.CambiarEstadoProveedor;
@@ -19,6 +21,8 @@ public static class InventarioModule
     public static IServiceCollection AddInventarioModule(this IServiceCollection services, string connectionString) =>
         services
             .AddModuleDbContext<InventarioDbContext>(connectionString, InventarioDbContext.Schema)
+            .AddScoped<ActualizarCategoria.Handler>()
+            .AddScoped<CambiarEstadoCategoria.Handler>()
             .AddScoped<RegistrarArticulo.Handler>()
             .AddScoped<RegistrarCategoria.Handler>()
             .AddScoped<RegistrarProveedor.Handler>()

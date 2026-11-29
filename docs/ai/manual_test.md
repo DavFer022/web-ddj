@@ -8,3 +8,11 @@ regla: Priorizar el arreglo rapido sin tanto protocolo. En caso de ser algo que 
 - vista `Compra a proveedor`, mostrar listas de compras realizadas.
 
 - Generales: campos Seleccione proveedor, Articulo, Cliente, Producto, que son dropdown hacerlos capaces de escribir y que traigan los resultados
+
+#### Correcciones manuales recientes
+
+- [x] Los autocompletados de Inventario permiten reabrir las opciones después de seleccionar.
+- [x] Las referencias de precio de Inventario se muestran en USD.
+- [x] Las compras se pueden imprimir o guardar como PDF y reciben una referencia FAC autoincremental.
+- [x] Al limpiar el artículo de una línea de compra también se limpian cantidad y costo.
+- [x] El catálogo permite ver, editar, desactivar y reactivar categorías desde un modal.
