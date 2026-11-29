@@ -1,0 +1,170 @@
+@page "/personalizacion/tecnicas"
+@using SistemaDDJ.Web.Modules.Personalizacion.Features.ActualizarTecnica
+@using SistemaDDJ.Web.Modules.Personalizacion.Features.CambiarEstadoTecnica
+@using SistemaDDJ.Web.Modules.Personalizacion.Features.ListarTecnicas
+@using SistemaDDJ.Web.Modules.Personalizacion.Features.RegistrarTecnica
+@inject ListarTecnicas.Handler ListarHandler
+@inject RegistrarTecnica.Handler RegistrarHandler
+@inject ActualizarTecnica.Handler ActualizarHandler
+@inject CambiarEstadoTecnica.Handler CambiarEstadoHandler
+
+<PageTitle>Técnicas de personalización | Sistema DD&amp;J</PageTitle>
+
+<MudButton Href="/personalizacion" Variant="Variant.Text" Color="Color.Primary"
+           StartIcon="@Icons.Material.Filled.ArrowBack" Class="mb-2">
+    Volver a personalización
+</MudButton>
+
+<MudText Typo="Typo.h3" Class="font-weight-bold">Técnicas de personalización</MudText>
+<MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+    Administra los servicios disponibles (sublimación, DTF, vinil textil, etc.) con nombre único.
+</MudText>
+
+@if (!string.IsNullOrWhiteSpace(_mensaje))
+{
+    <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+}
+@if (_errores.Count > 0)
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+        @foreach (var error in _errores)
+        {
+            <div>@error</div>
+        }
+    </MudAlert>
+}
+
+<MudPaper Class="pa-5 mb-4" Elevation="1">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-4">
+        <MudAvatar Color="Color.Tertiary" Variant="Variant.Filled">
+            <MudIcon Icon="@(_form.TecnicaId is null ? Icons.Material.Filled.Add : Icons.Material.Filled.Edit)" />
+        </MudAvatar>
+        <MudText Typo="Typo.h6">@(_form.TecnicaId is null ? "Nueva técnica" : "Editar técnica")</MudText>
+    </MudStack>
+
+    <MudGrid>
+        <MudItem xs="12" md="4">
+            <MudTextField T="string" @bind-Value="_form.Nombre" Label="Nombre" Placeholder="Ej. Sublimación" ShrinkLabel="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="8">
+            <MudTextField T="string" @bind-Value="_form.Descripcion" Label="Descripción" Placeholder="Describe la técnica" ShrinkLabel="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+    </MudGrid>
+
+    <MudStack Row="true" Spacing="2" Class="mt-4">
+        <MudButton OnClick="GuardarAsync" Variant="Variant.Filled" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Save">Guardar</MudButton>
+        @if (_form.TecnicaId is not null)
+        {
+            <MudButton OnClick="LimpiarFormulario" Variant="Variant.Outlined" Color="Color.Default">
+                Cancelar edición
+            </MudButton>
+        }
+    </MudStack>
+</MudPaper>
+
+<MudPaper Elevation="1">
+    <MudTable T="ListarTecnicas.TecnicaDto" Items="_tecnicas" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm">
+        <HeaderContent>
+            <MudTh>Nombre</MudTh>
+            <MudTh>Descripción</MudTh>
+            <MudTh>Estado</MudTh>
+            <MudTh Style="text-align: right;">Acciones</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Nombre" Placeholder="Ej. Sublimación" ShrinkLabel="true"><strong>@context.Nombre</strong></MudTd>
+            <MudTd DataLabel="Descripción" Placeholder="Describe la técnica" ShrinkLabel="true">@(context.Descripcion ?? "—")</MudTd>
+            <MudTd DataLabel="Estado">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Color="@(context.Activo ? Color.Success : Color.Default)">
+                    @(context.Activo ? "Activa" : "Inactiva")
+                </MudChip>
+            </MudTd>
+            <MudTd DataLabel="Acciones" Style="text-align: right;">
+                <MudTooltip Text="Editar">
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small"
+                                   OnClick="() => Editar(context)" />
+                </MudTooltip>
+                <MudTooltip Text="@(context.Activo ? "Desactivar" : "Activar")">
+                    <MudIconButton Icon="@(context.Activo ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
+                                   Color="@(context.Activo ? Color.Error : Color.Success)" Size="Size.Small"
+                                   OnClick="() => CambiarEstadoAsync(context)" />
+                </MudTooltip>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">Aún no hay técnicas registradas.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private sealed class FormularioTecnica
+    {
+        public int? TecnicaId { get; set; }
+        public string Nombre { get; set; } = string.Empty;
+        public string? Descripcion { get; set; }
+    }
+
+    private FormularioTecnica _form = new();
+    private IReadOnlyList<ListarTecnicas.TecnicaDto> _tecnicas = [];
+    private IReadOnlyList<string> _errores = [];
+    private string? _mensaje;
+
+    protected override async Task OnInitializedAsync() => await CargarAsync();
+
+    private async Task CargarAsync() =>
+        _tecnicas = await ListarHandler.HandleAsync(new ListarTecnicas.Consulta(SoloActivas: false));
+
+    private void Editar(ListarTecnicas.TecnicaDto tecnica)
+    {
+        _form = new FormularioTecnica { TecnicaId = tecnica.Id, Nombre = tecnica.Nombre, Descripcion = tecnica.Descripcion };
+        _errores = [];
+        _mensaje = null;
+    }
+
+    private async Task GuardarAsync()
+    {
+        _errores = [];
+        _mensaje = null;
+
+        if (_form.TecnicaId is null)
+        {
+            var resultado = await RegistrarHandler.HandleAsync(new RegistrarTecnica.Command(_form.Nombre, _form.Descripcion));
+            _errores = resultado.Errores;
+            if (!resultado.Exitoso) return;
+            _mensaje = "Técnica registrada.";
+        }
+        else
+        {
+            var resultado = await ActualizarHandler.HandleAsync(
+                new ActualizarTecnica.Command(_form.TecnicaId.Value, _form.Nombre, _form.Descripcion));
+            _errores = resultado.Errores;
+            if (!resultado.Exitoso) return;
+            _mensaje = "Técnica actualizada.";
+        }
+
+        LimpiarFormulario();
+        await CargarAsync();
+    }
+
+    private async Task CambiarEstadoAsync(ListarTecnicas.TecnicaDto tecnica)
+    {
+        _errores = [];
+        _mensaje = null;
+        var resultado = await CambiarEstadoHandler.HandleAsync(
+            new CambiarEstadoTecnica.Command(tecnica.Id, !tecnica.Activo));
+        _errores = resultado.Errores;
+        if (!resultado.Exitoso) return;
+        _mensaje = tecnica.Activo ? "Técnica desactivada." : "Técnica activada.";
+        await CargarAsync();
+    }
+
+    private void LimpiarFormulario()
+    {
+        _form = new FormularioTecnica();
+        _errores = [];
+    }
+}

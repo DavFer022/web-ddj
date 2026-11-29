@@ -67,6 +67,8 @@ public static class RegistrarVentaProductos
             var articulos = await db.Articulos
                 .Where(a => articuloIds.Contains(a.Id))
                 .ToDictionaryAsync(a => a.Id, cancellationToken);
+            var tiposCategoria = await db.CategoriasArticulo
+                .ToDictionaryAsync(c => c.Id, c => c.Tipo, cancellationToken);
             var productos = await db.Productos
                 .Where(p => articuloIds.Contains(p.ArticuloId))
                 .ToDictionaryAsync(p => p.ArticuloId, cancellationToken);
@@ -80,7 +82,8 @@ public static class RegistrarVentaProductos
                     continue;
                 }
 
-                if (articulo.Tipo != ArticuloTipo.PRODUCTO || !productos.ContainsKey(articulo.Id))
+                var esProducto = tiposCategoria.GetValueOrDefault(articulo.CategoriaId) == ArticuloTipo.PRODUCTO;
+                if (!esProducto || !productos.ContainsKey(articulo.Id))
                 {
                     errores.Add($"El artículo '{articulo.Nombre}' no es un producto de venta.");
                     continue;

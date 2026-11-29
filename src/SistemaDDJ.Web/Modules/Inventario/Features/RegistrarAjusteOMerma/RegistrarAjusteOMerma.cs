@@ -90,6 +90,8 @@ public static class RegistrarAjusteOMerma
             var articulos = await db.Articulos
                 .Where(a => articuloIds.Contains(a.Id))
                 .ToDictionaryAsync(a => a.Id, cancellationToken);
+            var tiposCategoria = await db.CategoriasArticulo
+                .ToDictionaryAsync(c => c.Id, c => c.Tipo, cancellationToken);
             var saldos = await SaldosInventario.ObtenerSaldosAsync(db, articuloIds, cancellationToken);
 
             foreach (var linea in consolidado)
@@ -100,7 +102,8 @@ public static class RegistrarAjusteOMerma
                     continue;
                 }
 
-                if (comando.Motivo == MotivoMovimientoInventario.MERMA && articulo.Tipo != ArticuloTipo.INSUMO)
+                var esInsumo = tiposCategoria.GetValueOrDefault(articulo.CategoriaId) == ArticuloTipo.INSUMO;
+                if (comando.Motivo == MotivoMovimientoInventario.MERMA && !esInsumo)
                 {
                     errores.Add($"El artículo '{articulo.Nombre}' no es un insumo; una merma solo aplica a insumos.");
                     continue;

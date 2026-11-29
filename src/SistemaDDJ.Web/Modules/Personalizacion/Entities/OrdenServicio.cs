@@ -21,7 +21,8 @@ public sealed class OrdenServicio
     public string? Notas { get; set; }
     public Guid ClienteId { get; set; }
     public int CreadoPorUsuarioId { get; set; }
-    public int? AsignadoAUsuarioId { get; set; }
+
+    public List<DetalleOrdenServicio> Detalles { get; set; } = [];
 }
 
 public sealed class DetalleOrdenServicio
@@ -29,6 +30,8 @@ public sealed class DetalleOrdenServicio
     public int Id { get; set; }
     public Guid OrdenServicioId { get; set; }
     public int? InsumoId { get; set; }
+    public string? Articulo { get; set; }
+    public bool? EsAportadoPorCliente { get; set; }
     public string Descripcion { get; set; } = string.Empty;
     public decimal Cantidad { get; set; }
     public decimal PrecioUnitario { get; set; }

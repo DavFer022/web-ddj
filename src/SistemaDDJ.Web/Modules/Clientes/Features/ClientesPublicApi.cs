@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SistemaDDJ.Web.Modules.Clientes.Data;
+using SistemaDDJ.Web.Modules.Clientes.Entities;
 using SistemaDDJ.Web.Modules.Clientes.PublicApi;
 
 namespace SistemaDDJ.Web.Modules.Clientes.Features;
@@ -24,6 +25,98 @@ public sealed class ClientesPublicApi(ClientesDbContext db) : IClientesPublicApi
             .ThenBy(c => c.Apellido)
             .ToListAsync(cancellationToken);
         return clientes.Select(Mapear).ToList();
+    }
+
+    public async Task<EstadoCuentaOrdenDto> ObtenerEstadoCuentaOrdenAsync(
+        Guid ordenServicioId,
+        CancellationToken cancellationToken = default)
+    {
+        var movimientos = await db.MovimientosCuentaCliente.AsNoTracking()
+            .Where(m => m.OrdenServicioId == ordenServicioId
+                        || (m.TipoMovimiento == TipoMovimientoCuenta.PAGO && m.Notas != null && m.Notas.Contains(ordenServicioId.ToString())))
+            .ToListAsync(cancellationToken);
+
+        var cargo = movimientos.FirstOrDefault(m => m.TipoMovimiento == TipoMovimientoCuenta.CARGO);
+        var totalCargado = movimientos.Where(m => m.TipoMovimiento == TipoMovimientoCuenta.CARGO).Sum(m => m.Monto);
+        var totalPagado = movimientos.Where(m => m.TipoMovimiento == TipoMovimientoCuenta.PAGO).Sum(m => m.Monto);
+        return new EstadoCuentaOrdenDto(totalCargado, totalPagado, totalCargado - totalPagado, cargo?.Id);
+    }
+
+    public async Task<ResultadoCuentaDto> RegistrarCargoYPagoInicialOrdenAsync(
+        Guid clienteId,
+        Guid ordenServicioId,
+        decimal totalCotizado,
+        decimal pagoInicial,
+        string metodoPago,
+        string? referencia,
+        int registradoPorUsuarioId,
+        CancellationToken cancellationToken = default)
+    {
+        var errores = new List<string>();
+        if (totalCotizado <= 0) errores.Add("El total cotizado debe ser mayor que 0.");
+        if (pagoInicial <= 0) errores.Add("El pago inicial debe ser mayor que 0.");
+        if (pagoInicial < Math.Round(totalCotizado * 0.5m, 2))
+        {
+            errores.Add("El pago inicial debe ser al menos el 50% del total cotizado.");
+        }
+        if (string.IsNullOrWhiteSpace(metodoPago)) errores.Add("El método de pago del inicial es obligatorio.");
+
+        var cliente = await db.Clientes.FirstOrDefaultAsync(c => c.Id == clienteId, cancellationToken);
+        if (cliente is null || !cliente.Activo) errores.Add("El cliente no existe o está inactivo.");
+        if (errores.Count > 0) return new ResultadoCuentaDto(errores);
+
+        await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
+        var ahora = DateTimeOffset.UtcNow;
+        db.MovimientosCuentaCliente.Add(new MovimientoCuentaCliente
+        {
+            TipoMovimiento = TipoMovimientoCuenta.CARGO,
+            Monto = totalCotizado,
+            OcurridoEn = ahora,
+            ClienteId = clienteId,
+            OrdenServicioId = ordenServicioId,
+            RegistradoPorUsuarioId = registradoPorUsuarioId
+        });
+        db.MovimientosCuentaCliente.Add(new MovimientoCuentaCliente
+        {
+            TipoMovimiento = TipoMovimientoCuenta.PAGO,
+            Monto = pagoInicial,
+            MetodoPago = metodoPago.Trim(),
+            Referencia = string.IsNullOrWhiteSpace(referencia) ? null : referencia.Trim(),
+            OcurridoEn = ahora,
+            Notas = $"Pago inicial de la orden {ordenServicioId}",
+            ClienteId = clienteId,
+            RegistradoPorUsuarioId = registradoPorUsuarioId
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        await transaccion.CommitAsync(cancellationToken);
+        return new ResultadoCuentaDto([]);
+    }
+
+    public async Task<ResultadoCuentaDto> AjustarCargoOrdenAsync(
+        Guid ordenServicioId,
+        decimal montoRetenido,
+        string notas,
+        CancellationToken cancellationToken = default)
+    {
+        if (montoRetenido < 0) return new ResultadoCuentaDto(["El monto retenido no puede ser negativo."]);
+
+        var cargo = await db.MovimientosCuentaCliente.FirstOrDefaultAsync(
+            m => m.OrdenServicioId == ordenServicioId && m.TipoMovimiento == TipoMovimientoCuenta.CARGO,
+            cancellationToken);
+        if (cargo is null) return new ResultadoCuentaDto(["La orden no tiene un cargo registrado en la cuenta del cliente."]);
+
+        if (montoRetenido == 0)
+        {
+            db.MovimientosCuentaCliente.Remove(cargo);
+        }
+        else
+        {
+            cargo.Monto = montoRetenido;
+            cargo.Notas = string.IsNullOrWhiteSpace(cargo.Notas) ? notas : $"{cargo.Notas} | {notas}";
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return new ResultadoCuentaDto([]);
     }
 
     private static ClienteResumenDto Mapear(Entities.Cliente cliente) =>

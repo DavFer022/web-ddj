@@ -34,6 +34,11 @@ namespace SistemaDDJ.Web.Modules.Personalizacion.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Articulo")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("articulo");
+
                     b.Property<decimal>("Cantidad")
                         .HasPrecision(18, 3)
                         .HasColumnType("numeric(18,3)")
@@ -44,6 +49,10 @@ namespace SistemaDDJ.Web.Modules.Personalizacion.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("descripcion");
+
+                    b.Property<bool?>("EsAportadoPorCliente")
+                        .HasColumnType("boolean")
+                        .HasColumnName("es_aportado_por_cliente");
 
                     b.Property<int?>("InsumoId")
                         .HasColumnType("integer")
@@ -97,10 +106,6 @@ namespace SistemaDDJ.Web.Modules.Personalizacion.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
-
-                    b.Property<int?>("AsignadoAUsuarioId")
-                        .HasColumnType("integer")
-                        .HasColumnName("asignado_a_usuario_id");
 
                     b.Property<Guid>("ClienteId")
                         .HasColumnType("uuid")
@@ -199,7 +204,7 @@ namespace SistemaDDJ.Web.Modules.Personalizacion.Data.Migrations
             modelBuilder.Entity("SistemaDDJ.Web.Modules.Personalizacion.Entities.DetalleOrdenServicio", b =>
                 {
                     b.HasOne("SistemaDDJ.Web.Modules.Personalizacion.Entities.OrdenServicio", null)
-                        .WithMany()
+                        .WithMany("Detalles")
                         .HasForeignKey("OrdenServicioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -218,6 +223,11 @@ namespace SistemaDDJ.Web.Modules.Personalizacion.Data.Migrations
                         .HasForeignKey("TecnicaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SistemaDDJ.Web.Modules.Personalizacion.Entities.OrdenServicio", b =>
+                {
+                    b.Navigation("Detalles");
                 });
 #pragma warning restore 612, 618
         }

@@ -7,7 +7,7 @@
 <MudSnackbarProvider />
 
 <MudLayout>
-    <MudAppBar Elevation="0" Color="Color.Primary" Dense="false">
+    <MudAppBar Elevation="0" Color="Color.Primary" Dense="false" Class="print-hide">
         <MudIconButton Icon="@Icons.Material.Filled.Menu"
                        Color="Color.Inherit"
                        Edge="Edge.Start"
@@ -25,6 +25,7 @@
     </MudAppBar>
 
     <MudDrawer @bind-Open="_menuAbierto"
+               Class="print-hide"
                Elevation="3"
                ClipMode="DrawerClipMode.Always"
                Variant="DrawerVariant.Responsive"

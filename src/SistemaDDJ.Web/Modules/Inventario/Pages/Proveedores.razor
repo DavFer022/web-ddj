@@ -45,15 +45,15 @@
 
     <MudGrid Class="mb-3">
         <MudItem xs="12" md="4">
-            <MudTextField T="string" @bind-Value="_form.RazonSocial" Label="Razón social"
+            <MudTextField T="string" @bind-Value="_form.RazonSocial" Label="Razón social" Placeholder="Ej. Textiles del Centro C.A." ShrinkLabel="true"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="4">
-            <MudTextField T="string" @bind-Value="_form.IdentificacionFiscal" Label="Identificación fiscal"
+            <MudTextField T="string" @bind-Value="_form.IdentificacionFiscal" Label="Identificación fiscal" Placeholder="Ej. J-30111222-1" ShrinkLabel="true"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="4">
-            <MudTextField T="string" @bind-Value="_form.Correo" Label="Correo"
+            <MudTextField T="string" @bind-Value="_form.Correo" Label="Correo" Placeholder="Ej. ventas@proveedor.com" ShrinkLabel="true"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
     </MudGrid>
@@ -71,11 +71,11 @@
         var indice = i;
         <MudGrid Class="mb-2" Spacing="2">
             <MudItem xs="12" sm="5">
-                <MudTextField T="string" @bind-Value="_form.Telefonos[indice].Numero" Label="Número"
+                <MudTextField T="string" @bind-Value="_form.Telefonos[indice].Numero" Label="Número" Placeholder="Ej. 0412-5550101" ShrinkLabel="true"
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="4">
-                <MudTextField T="string" @bind-Value="_form.Telefonos[indice].Etiqueta" Label="Etiqueta"
+                <MudTextField T="string" @bind-Value="_form.Telefonos[indice].Etiqueta" Label="Etiqueta" Placeholder="Ej. Ventas, almacén" ShrinkLabel="true"
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="8" sm="2" Class="d-flex align-center">
@@ -118,7 +118,7 @@
                     <MudText Typo="Typo.caption" Class="mud-text-secondary">@context.Correo</MudText>
                 }
             </MudTd>
-            <MudTd DataLabel="Identificación fiscal">@(context.IdentificacionFiscal ?? "—")</MudTd>
+            <MudTd DataLabel="Identificación fiscal" Placeholder="Ej. J-30111222-1" ShrinkLabel="true">@(context.IdentificacionFiscal ?? "—")</MudTd>
             <MudTd DataLabel="Teléfonos">
                 @(context.Telefonos.Count == 0
                     ? "—"

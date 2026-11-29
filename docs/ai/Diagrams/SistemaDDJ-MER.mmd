@@ -66,6 +66,7 @@ erDiagram
         int id PK
         varchar nombre UK
         text descripcion
+        varchar tipo
         boolean activo
     }
 
@@ -74,7 +75,6 @@ erDiagram
         varchar codigo UK
         varchar nombre
         varchar unidad
-        varchar tipo
         numeric costo_unitario
         numeric stock_minimo
         boolean activo
@@ -226,8 +226,7 @@ erDiagram
 %%
 %% Reglas conceptuales para concretar al implementar:
 %% - USUARIO/ROL se pueden implementar con ASP.NET Core Identity; nunca guardar contraseñas en texto plano.
-%% - ARTICULO contiene los campos comunes y la categoria; PRODUCTO e INSUMO heredan mediante articulo_id PK/FK y agregan solo sus campos propios.
-%% - Cada ARTICULO debe tener exactamente un registro hijo en PRODUCTO o INSUMO, nunca en ambos.
+%% - Cada ARTICULO hereda el tipo (`PRODUCTO` o `INSUMO`) desde su CATEGORIA_ARTICULO; debe tener exactamente un registro hijo en PRODUCTO o INSUMO acorde a ese tipo.
 %% - DETALLE_MOVIMIENTO_INVENTARIO referencia ARTICULO; tipo_movimiento/motivo y el subtipo determinan si se trata de venta o consumo.
 %% - Para motivo COMPRA, proveedor_id es obligatorio; en otros motivos debe ser nulo. El proveedor no se relaciona directamente con articulos.
 %% - Una VENTA solo puede mover articulos cuyo subtipo sea PRODUCTO; un CONSUMO solo articulos cuyo subtipo sea INSUMO.
