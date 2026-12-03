@@ -135,3 +135,21 @@ Las notas marcadas con ❗ son casos especiales que requieren un estudio o decis
   - Agregar un boton flotante desactivado que lleve a realizar una orden de servicio
   - Al hacer click en un dia del calendario se debe de seleccionar y habilitar el boton de crear orden
   - Ver detalle de las Ordenes ya registradas
+
+#### HU: Agregar carga masiva desde una hoja de calculo
+
+**Como** trabajador de la tienda **Quiero** Subir un archivo de hoja de calculo de google con todos las secciones y productos registrados previamente **Para** no tener que llenar la bbdd manualmente con los datos que teniamos registrados.
+
+- **Criterios de aceptación:**
+  - subir el archivo y que distinga las columnas (producto, categoria, sku si tiene etc) y llene la bbdd con los datos correctos
+  - Evitar duplicaciones en datos
+  - Si hay errores de subida guardarlos, reportarlos y decir que cambiar para que funcione
+  - El archivo tiene distintas paginas, buscar que datos se guardan en cada una y extraerlos de ahi
+
+#### HU: Agregar una visualuizacion de qr con la informacion del producto
+
+**Como** trabajador de la tienda **Quiero** Escanear el qr con la informacion de un producto de venta **Para** ver la informacion de manera rapida
+
+- **Criterios de aceptación:**
+  - El sistema debe generar un qr con la info del producto que se pueda imprimir para pegarlo en la etiqueta del producto y consultar su precio (principalmente)
+  - Lo va a escanear con el telefono y se va a mostrar en texto plano, en forma de tabla

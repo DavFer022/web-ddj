@@ -49,8 +49,11 @@
 - Antes de implementar cada HU, crear y ejecutar primero las pruebas de sus reglas y recorridos críticos; seguir Red-Green-Refactor. Priorizar comportamiento de negocio, no una prueba por cada función.
 - Ubicar las pruebas en `tests/SistemaDDJ.Tests`. Las pruebas de integración con PostgreSQL deben usar una base aislada, nunca la base de desarrollo.
 - Trabajar todas las HU solicitadas en la sesión dentro de una única rama del módulo (`feature/<modulo>`, por ejemplo `feature/inventario`), salvo que el usuario pida explícitamente una rama aparte para una HU (en cuyo caso se fusiona a la rama del módulo al completarse y se elimina la rama hija con `git branch -d`).
-- Hacer un commit al completar y validar cada HU (`feat(<modulo>): HU-XX <resumen>`) antes de iniciar la siguiente.
-- Para cada Epica completada y validada, documentar los cambios en el PR y subirlo a github.
+- Antes de cerrar la rama, compilar y ejecutar las pruebas pertinentes; si fallan, corregirlas o informar el bloqueo y no presentar la rama como lista.
+- No crear commits ni hacer push al terminar una implementación sin confirmación explícita del usuario. Primero informar el resumen y la validación, y esperar su decisión.
+- Después de la confirmación, crear commits convencionales (`feat(<modulo>): ...`, `fix(<modulo>): ...`) solo con los archivos de la tarea y hacer push de la rama activa. Preservar cambios locales previos o no relacionados.
+- Si la épica requiere PR, prepararlo/actualizarlo después de la confirmación y el push. Esperar a que el usuario o mantenedor fusione la rama a `develop`; no hacer merge ni borrar ramas automáticamente.
+- Una vez confirmado el merge a `develop`, verificar que no haya cambios pendientes, ejecutar `git switch develop` y `git pull --ff-only origin develop`; crear la siguiente rama `feature/<modulo>` desde esa base actualizada.
 - Actualizar `docs/ai/MEMORY.md`.
 
 ## Cuando actualizar este archivo
