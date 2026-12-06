@@ -119,14 +119,6 @@ Las notas marcadas con ❗ son casos especiales que requieren un estudio o decis
 - **Criterios de aceptación:**
   - No se eliminan filas previas de `MOVIMIENTO_FIDELIDAD_CLIENTE`; toda corrección se registra como un nuevo movimiento compensatorio (`variacion_puntos` positivo o negativo) con `motivo` obligatorio y el `registrado_por_usuario_id`.
 
-#### HU: Imprimir reporte en pdf de compras
-
-**Como** trabajador de la tienda **Quiero** poder imprimir un reporte de las compras de productos e insumos realizadas y almacenadas en la bbdd con un formato facil de leer **Para** controlar cuales han sido las compras.
-
-- **Criterios de aceptación:**
-  - Seguir el formato del reporte.
-  - Permitir filtros por rango de fechas
-
 #### HU: Agendar y ver ordenes de Servicio desde el Calendario
 
 **Como** trabajador de la tienda **Quiero** poder clickear en un dia del calendario y tener la opcion de agendar una orden de servicio y/o ver los que ya estan agendados **Para** agilizar la agenda tanto para ver como para crear otros.
@@ -145,11 +137,3 @@ Las notas marcadas con ❗ son casos especiales que requieren un estudio o decis
   - Evitar duplicaciones en datos
   - Si hay errores de subida guardarlos, reportarlos y decir que cambiar para que funcione
   - El archivo tiene distintas paginas, buscar que datos se guardan en cada una y extraerlos de ahi
-
-#### HU: Agregar una visualuizacion de qr con la informacion del producto
-
-**Como** trabajador de la tienda **Quiero** Escanear el qr con la informacion de un producto de venta **Para** ver la informacion de manera rapida
-
-- **Criterios de aceptación:**
-  - El sistema debe generar un qr con la info del producto que se pueda imprimir para pegarlo en la etiqueta del producto y consultar su precio (principalmente)
-  - Lo va a escanear con el telefono y se va a mostrar en texto plano, en forma de tabla

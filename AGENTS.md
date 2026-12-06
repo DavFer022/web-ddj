@@ -21,7 +21,7 @@
 - Identificadores: `int` autoincremental para catálogos y tablas de relación. `uuid` (UUIDv7 con `Guid.CreateVersion7()`) solo para `MOVIMIENTO_INVENTARIO`, `CLIENTE`, `ORDEN_SERVICIO`, `MOVIMIENTO_CUENTA_CLIENTE`, `NOTIFICACION` y `MOVIMIENTO_FIDELIDAD_CLIENTE`. Cada FK usa el tipo de la clave que referencia.
 - Las bajas son lógicas (`activo = false`). No borres filas con historial; las FK usan `ON DELETE RESTRICT`.
 - Inventario ya tiene UI y lógica funcional; `Acceso`, `Personalizacion` y `Clientes` siguen como placeholders. No asumas que la autenticación está implementada.
-- La UI usa MudBlazor. El tema global vive en `Components/Theme/DdjTheme.cs`; los componentes compartidos van en `Components/Shared`.
+- La UI usa MudBlazor; las etiquetas QR de productos se generan con QRCoder. El tema global vive en `Components/Theme/DdjTheme.cs`; los componentes compartidos van en `Components/Shared`.
 - No guardes contraseñas ni cadenas de conexión reales en archivos versionados; usa .NET User Secrets localmente.
 
 ## Stack y arquitectura
@@ -36,6 +36,8 @@
 - Compilar: `dotnet build SistemaDDJ.sln`.
 - Ejecutar: `dotnet run --project src/SistemaDDJ.Web`.
 - Ejecutar pruebas: `dotnet test SistemaDDJ.sln`.
+- Instalar el navegador de pruebas (una sola vez): `dotnet run --project tools/PlaywrightBrowserInstaller -- install chromium`.
+- Ejecutar pruebas de navegador: `dotnet test tests/SistemaDDJ.Tests/SistemaDDJ.Tests.csproj --filter 'FullyQualifiedName~QrPrintBrowserTests'`.
 - Restaurar la herramienta EF local: `dotnet tool restore`.
 - Crear migración de un módulo: `dotnet ef migrations add <Nombre> --context <Modulo>DbContext --project src/SistemaDDJ.Web --output-dir Modules/<Modulo>/Data/Migrations`.
 - Crear migración de integración: `dotnet ef migrations add <Nombre> --context IntegracionDbContext --project src/SistemaDDJ.Web --output-dir Infrastructure/Persistence/Integracion/Migrations`.
@@ -48,6 +50,7 @@
 - Pasar las HU seleccionas al archivo `docs/ai/HU/HU-IMPLEMENT.md` para formalizar la implementacion e implementar en la siguiente iteración.
 - Antes de implementar cada HU, crear y ejecutar primero las pruebas de sus reglas y recorridos críticos; seguir Red-Green-Refactor. Priorizar comportamiento de negocio, no una prueba por cada función.
 - Ubicar las pruebas en `tests/SistemaDDJ.Tests`. Las pruebas de integración con PostgreSQL deben usar una base aislada, nunca la base de desarrollo.
+- Cuando el cambio afecte interacción real del navegador (impresión, modales, tema, rutas), validar además con las pruebas de Playwright (`QrPrintBrowserTests` u otra equivalente). Requieren Chromium instalado y `DDJ_TEST_CONNECTION`; ejecutarlas con la aplicación detenida para evitar bloqueos del ejecutable.
 - Trabajar todas las HU solicitadas en la sesión dentro de una única rama del módulo (`feature/<modulo>`, por ejemplo `feature/inventario`), salvo que el usuario pida explícitamente una rama aparte para una HU (en cuyo caso se fusiona a la rama del módulo al completarse y se elimina la rama hija con `git branch -d`).
 - Antes de cerrar la rama, compilar y ejecutar las pruebas pertinentes; si fallan, corregirlas o informar el bloqueo y no presentar la rama como lista.
 - No crear commits ni hacer push al terminar una implementación sin confirmación explícita del usuario. Primero informar el resumen y la validación, y esperar su decisión.

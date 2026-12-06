@@ -47,6 +47,24 @@ export DDJ_TEST_CONNECTION='Host=127.0.0.1;Port=5433;Database=web_ddj_tests;User
 dotnet test SistemaDDJ.sln
 ```
 
+### Pruebas de navegador (Playwright)
+
+Las pruebas de navegador usan `Microsoft.Playwright.Xunit`: levantan la aplicación real en un puerto libre con la base de pruebas y verifican interacción (por ejemplo, el modal QR y la vista previa de impresión). Instala Chromium una sola vez:
+
+```sh
+dotnet run --project tools/PlaywrightBrowserInstaller -- install chromium
+```
+
+El instalador usa la misma versión de Playwright que el proyecto de pruebas. Si la política de ejecución de PowerShell lo permite, también puedes usar `pwsh tests/SistemaDDJ.Tests/bin/Debug/net10.0/playwright.ps1 install chromium`.
+
+Ejecuta solo las pruebas de navegador (requieren `DDJ_TEST_CONNECTION` como el resto de integración y, preferiblemente, la aplicación detenida para evitar bloqueos del ejecutable):
+
+```sh
+dotnet test tests/SistemaDDJ.Tests/SistemaDDJ.Tests.csproj --filter 'FullyQualifiedName~QrPrintBrowserTests'
+```
+
+En Linux, si faltan dependencias del sistema para Chromium, ejecuta `dotnet run --project tools/PlaywrightBrowserInstaller -- install --with-deps chromium`.
+
 ## Base de datos
 
 El proyecto usa EF Core con Npgsql. Cada módulo tiene su propio `DbContext` y su esquema PostgreSQL (`acceso`, `inventario`, `personalizacion`, `clientes`, `notificaciones`). Las claves foráneas entre esquemas se crean en un contexto de integración que normalmente se aplica al final, respetando las dependencias de las migraciones.
