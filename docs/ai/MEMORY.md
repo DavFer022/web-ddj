@@ -9,7 +9,7 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 
 - Inventario (HU-04 a HU-10) y Personalización (HU-11, HU-13 a HU-16) están integrados en `develop`.
 - `feature/inventario-extras` ya fusionada en `develop` (`8cfd7b2`, PR #5): reporte de compras (confirmado por el usuario) y QR modal; S4 verificada con Playwright (tema claro tras preview, modal solo QR). Seguimiento en `odd/tasks/extras.md`.
-- `feature/personalizacion-calendario` desde `develop`: S2 implementado y verificado en navegador; sin commit.
+- `feature/personalizacion-calendario` desde `develop`: S2 implementado y verificado en navegador; commit `a1facb9` pusheado a `origin/feature/personalizacion-calendario` (sin PR).
 - Build: 0 errores; suite completa 109/109, incluidas `QrPrintBrowserTests` y `CalendarioBrowserTests` (Playwright + Chromium).
 - UI migrada a **MudBlazor 9.12.0** con layout, tema propio y selectores con autocompletado (`MudAutocomplete`). Rutas: `/inventario` (solo dashboard y catálogo con botón FAB sticky), `/inventario/catalogo` (alta de categorías y artículos), `/inventario/proveedores`, `/inventario/compras` (con historial de compras), `/inventario/ventas`, `/inventario/consumos` y `/inventario/ajustes`.
 - Pendientes de las extras: importar hoja de cálculo (falta archivo de ejemplo) y acciones del calendario en una rama de Personalización posterior al merge. Acceso y Clientes aún tienen funcionalidad pendiente.
