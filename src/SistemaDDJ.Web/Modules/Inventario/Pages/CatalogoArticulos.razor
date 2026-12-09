@@ -19,7 +19,7 @@
 
 <MudText Typo="Typo.h3" Class="font-weight-bold">Catálogo de inventario</MudText>
 <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
-    Registra nuevas categorías y da de alta productos de venta o insumos de personalización.
+    Registra nuevas categorías, productos e insumos.
 </MudText>
 
 @if (!string.IsNullOrWhiteSpace(_mensaje))
@@ -45,7 +45,7 @@
             </MudSelect>
             <MudStack Row="true" Spacing="2">
                 <MudButton OnClick="GuardarCategoriaAsync" Variant="Variant.Filled" Color="Color.Primary"
-                           StartIcon="@Icons.Material.Filled.Save">Guardar categoría</MudButton>
+                           StartIcon="@Icons.Material.Filled.Save">Guardar</MudButton>
                 <MudButton OnClick="VerCategoriasAsync" Variant="Variant.Outlined" Color="Color.Primary"
                            StartIcon="@Icons.Material.Filled.List">Ver categorías</MudButton>
             </MudStack>
