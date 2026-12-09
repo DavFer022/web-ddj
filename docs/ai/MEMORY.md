@@ -7,10 +7,11 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 
 ## Estado actual
 
-- Rama `feature/inventario`: HU-04 a HU-10 completadas; se añadieron PDF de compras, referencias FAC, gestión de categorías y formatos USD.
-- Pruebas: 92 pasan con PostgreSQL aislado en una base `*_tests`; el build de la solución completa.
+- Inventario (HU-04 a HU-10) y Personalización (HU-11, HU-13 a HU-16) están integrados en `develop`.
+- `feature/inventario-extras` desde `develop`: reporte de compras (confirmado por el usuario) y QR modal; S4 verificada con Playwright (tema claro tras preview, modal solo QR). Sin commit; seguimiento en `odd/tasks/extras.md`.
+- Build: 0 errores, 1 advertencia existente; suite completa 105/105, incluida `QrPrintBrowserTests` (Playwright + Chromium).
 - UI migrada a **MudBlazor 9.12.0** con layout, tema propio y selectores con autocompletado (`MudAutocomplete`). Rutas: `/inventario` (solo dashboard y catálogo con botón FAB sticky), `/inventario/catalogo` (alta de categorías y artículos), `/inventario/proveedores`, `/inventario/compras` (con historial de compras), `/inventario/ventas`, `/inventario/consumos` y `/inventario/ajustes`.
-- Pendiente: preparar el PR/cierre de las dos épicas de Inventario. Los demás módulos siguen con páginas placeholder y sin lógica de negocio.
+- Pendientes de las extras: importar hoja de cálculo (falta archivo de ejemplo) y acciones del calendario en una rama de Personalización posterior al merge. Acceso y Clientes aún tienen funcionalidad pendiente.
 
 ## Decisiones y por qué
 
@@ -47,5 +48,5 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 
 ## Próximos pasos
 
-- Preparar y subir, con aprobación del usuario, los PRs de Inventario y Personalización; esperar el merge antes de cambiar de rama.
+- Completar las extras de Inventario y mantener el cambio de calendario en una rama de Personalización posterior al merge.
 - Completar CRM/clientes (HU-18 a HU-22) e implementar autenticación (HU-01) para retirar el usuario actual temporal.

@@ -132,6 +132,27 @@
     font-size: 0.85rem;
 }
 
+.qr-print-surface {
+    display: grid;
+    min-height: 12rem;
+    place-items: center;
+    padding: 1rem;
+    background: #fff;
+}
+
+.qr-print-image {
+    display: block;
+    width: min(100%, 280px);
+    height: auto;
+    image-rendering: pixelated;
+}
+
+@media (max-width: 600px) {
+    .qr-product-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
 @page {
     size: A4 portrait;
     margin: 12mm;
@@ -179,6 +200,44 @@
         color: #111 !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
+    }
+
+    body:has(.qr-print-surface) * {
+        visibility: hidden !important;
+    }
+
+    body:has(.qr-print-surface) .mud-overlay {
+        display: block !important;
+        background: transparent !important;
+        backdrop-filter: none !important;
+    }
+
+    body:has(.qr-print-surface) .qr-print-surface,
+    body:has(.qr-print-surface) .qr-print-surface * {
+        visibility: visible !important;
+    }
+
+    body:has(.qr-print-surface) .qr-print-surface {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 99999 !important;
+        display: grid !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        padding: 0 !important;
+        place-items: center !important;
+        background: #fff !important;
+    }
+
+    body:has(.qr-print-surface) .qr-print-image {
+        width: 65mm !important;
+        height: 65mm !important;
+        max-width: 80vw !important;
+        max-height: 80vh !important;
+    }
+
+    body:has(.qr-print-surface) .qr-print-actions {
+        display: none !important;
     }
 
     .purchase-print-section,

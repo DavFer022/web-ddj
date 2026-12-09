@@ -6,6 +6,7 @@ using SistemaDDJ.Web.Modules.Inventario.Features.ActualizarProveedor;
 using SistemaDDJ.Web.Modules.Inventario.Features.CambiarEstadoCategoria;
 using SistemaDDJ.Web.Modules.Inventario.Features.CambiarEstadoProveedor;
 using SistemaDDJ.Web.Modules.Inventario.Features.ConsultarDashboardInventario;
+using SistemaDDJ.Web.Modules.Inventario.Features.ConsultarReporteCompras;
 using SistemaDDJ.Web.Modules.Inventario.Features.ListarProveedores;
 using SistemaDDJ.Web.Modules.Inventario.Features.RegistrarAjusteOMerma;
 using SistemaDDJ.Web.Modules.Inventario.Features.RegistrarArticulo;
@@ -33,6 +34,7 @@ public static class InventarioModule
             .AddScoped<CambiarEstadoProveedor.Handler>()
             .AddScoped<ListarProveedores.Handler>()
             .AddScoped<ConsultarDashboardInventario.Handler>()
+            .AddScoped<ConsultarReporteCompras.Handler>()
             .AddScoped<RegistrarCompraProveedor.Handler>()
             .AddScoped<RegistrarVentaProductos.Handler>()
             .AddScoped<RegistrarConsumoInsumos.Handler>()

@@ -199,3 +199,29 @@ Planes y tasks detallados por HU en `docs/ai/HU/spec/`:
   - Si la orden se cancela antes de iniciar proceso y sin consumo de insumos, permite definir si se retiene parcial/totalmente el inicial o si se anula el cargo dejando el monto abonado a favor/reembolsado.
 
 ## CRM y clientes
+
+## Extras de Inventario
+
+#### HU: Imprimir reporte en PDF de compras
+
+**Estado:** Completada en `feature/inventario-extras`; el usuario confirmó que funciona.
+
+**Como** trabajador de la tienda **Quiero** poder imprimir un reporte de las compras de productos e insumos realizadas y almacenadas en la bbdd con un formato facil de leer **Para** controlar cuales han sido las compras.
+
+- Seguir el formato del reporte.
+- Permitir filtros por rango de fechas.
+
+Desde **Inventario → Compras → Reporte de compras**, selecciona las fechas y pulsa **Aplicar filtro**. El reporte incluye ambos días en la hora local del servidor, empieza con el mes en curso y muestra las líneas de productos e insumos, los costos históricos y el total en USD.
+
+Usa **Imprimir / guardar PDF** para abrir el diálogo del navegador. La vista reutiliza el formato de impresión de compras individuales; no incluye los controles del filtro en el documento impreso.
+
+#### HU: Agregar una visualuizacion de qr con la informacion del producto
+
+**Estado:** Reabierta en `feature/inventario-extras`; cambios implementados, revisión visual pendiente.
+
+**Como** trabajador de la tienda **Quiero** Escanear el qr con la informacion de un producto de venta **Para** ver la informacion de manera rapida.
+
+- El sistema debe generar un qr con la info del producto que se pueda imprimir para pegarlo en la etiqueta del producto y consultar su precio (principalmente).
+- Lo va a escanear con el telefono y se va a mostrar en texto plano, en forma de tabla.
+
+Desde **Inventario → Etiquetas QR**, elige un producto activo y pulsa **Ver etiqueta**. Debe abrirse un modal con solo el código QR y un botón para imprimir; el QR conserva el texto tabular con nombre, código, SKU y precio en USD para mostrarlo al escanearlo. La paleta clara de la aplicación debe mantenerse estable después de cerrar la vista previa de impresión. El reporte de compras queda sin cambios.

@@ -138,7 +138,11 @@ else
     </MudButton>
 </MudStack>
 
-<MudText Typo="Typo.h6" Class="mb-2">Compras realizadas</MudText>
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-2">
+    <MudText Typo="Typo.h6">Compras realizadas</MudText>
+    <MudButton Href="/inventario/compras/reporte" Variant="Variant.Outlined" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.PictureAsPdf">Reporte de compras</MudButton>
+</MudStack>
 <MudPaper Elevation="1">
     <MudTable T="CompraResumen" Items="_compras" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm">
         <HeaderContent>
