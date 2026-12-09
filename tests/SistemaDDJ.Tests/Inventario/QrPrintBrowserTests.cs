@@ -1,7 +1,3 @@
-using System.Diagnostics;
-using System.Net;
-using System.Reflection;
-using System.Net.Sockets;
 using System.Text;
 using Microsoft.Playwright;
 using Microsoft.Playwright.Xunit;
@@ -15,9 +11,7 @@ namespace SistemaDDJ.Tests.Inventario;
 [Collection(ColeccionInventario.Nombre)]
 public sealed class QrPrintBrowserTests(BaseDatosPruebaInventario bd) : PageTest
 {
-    private Process? _application;
-    private Task<string>? _standardOutput;
-    private Task<string>? _standardError;
+    private AppHostBrowser? _host;
     private string _baseUrl = string.Empty;
 
     public override BrowserNewContextOptions ContextOptions() => new()
@@ -28,9 +22,9 @@ public sealed class QrPrintBrowserTests(BaseDatosPruebaInventario bd) : PageTest
     public override async Task InitializeAsync()
     {
         await base.InitializeAsync();
-        _baseUrl = $"http://127.0.0.1:{ObtenerPuertoLibre()}";
-        IniciarAplicacion();
-        await EsperarAplicacionAsync();
+        _host = new AppHostBrowser();
+        await _host.StartAsync(bd.CadenaConexion);
+        _baseUrl = _host.BaseUrl;
         await CrearProductoAsync();
 
         await Page.AddInitScriptAsync("window.__ddjPrintCalls = 0; window.print = () => window.__ddjPrintCalls++;");
@@ -42,15 +36,10 @@ public sealed class QrPrintBrowserTests(BaseDatosPruebaInventario bd) : PageTest
     {
         try
         {
-            if (_application is { HasExited: false })
-            {
-                _application.Kill(entireProcessTree: true);
-                await _application.WaitForExitAsync();
-            }
+            if (_host is not null) await _host.DisposeAsync();
         }
         finally
         {
-            _application?.Dispose();
             await base.DisposeAsync();
         }
     }
@@ -127,107 +116,4 @@ public sealed class QrPrintBrowserTests(BaseDatosPruebaInventario bd) : PageTest
         await db.SaveChangesAsync();
     }
 
-    private void IniciarAplicacion()
-    {
-        var repositoryRoot = EncontrarRaizDelRepositorio();
-        var webProjectDirectory = Path.Combine(repositoryRoot, "src", "SistemaDDJ.Web");
-        var testOutput = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
-        var configuration = testOutput.Parent?.Name;
-        if (configuration is not ("Debug" or "Release")) configuration = "Debug";
-        var webOutputDirectory = Path.Combine(webProjectDirectory, "bin", configuration, "net10.0");
-        var webAssembly = Path.Combine(AppContext.BaseDirectory, "SistemaDDJ.Web.dll");
-        var webRuntimeConfig = Path.Combine(webOutputDirectory, "SistemaDDJ.Web.runtimeconfig.json");
-        var webDependencies = Path.Combine(webOutputDirectory, "SistemaDDJ.Web.deps.json");
-        if (!File.Exists(webAssembly))
-            throw new FileNotFoundException("Build SistemaDDJ.Web before running the browser tests.", webAssembly);
-
-        var startInfo = new ProcessStartInfo("dotnet")
-        {
-            WorkingDirectory = webProjectDirectory,
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true
-        };
-        startInfo.ArgumentList.Add("exec");
-        startInfo.ArgumentList.Add("--runtimeconfig");
-        startInfo.ArgumentList.Add(webRuntimeConfig);
-        startInfo.ArgumentList.Add("--depsfile");
-        startInfo.ArgumentList.Add(webDependencies);
-        startInfo.ArgumentList.Add(webAssembly);
-        startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
-        startInfo.Environment["DOTNET_ENVIRONMENT"] = "Development";
-        startInfo.Environment["ASPNETCORE_URLS"] = _baseUrl;
-        startInfo.Environment["ConnectionStrings__DefaultConnection"] = bd.CadenaConexion;
-
-        _application = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("Could not start the test web application.");
-        _standardOutput = _application.StandardOutput.ReadToEndAsync();
-        _standardError = _application.StandardError.ReadToEndAsync();
-    }
-
-    private async Task EsperarAplicacionAsync()
-    {
-        using var cliente = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
-        var limite = DateTime.UtcNow.AddSeconds(45);
-        while (DateTime.UtcNow < limite)
-        {
-            if (_application is { HasExited: true })
-            {
-                await Task.WhenAll(_standardOutput!, _standardError!);
-                throw new InvalidOperationException(
-                    $"The test web application exited during startup (code {_application.ExitCode}).");
-            }
-
-            try
-            {
-                using var response = await cliente.GetAsync(_baseUrl);
-                if (response.IsSuccessStatusCode) return;
-            }
-            catch (HttpRequestException)
-            {
-                // The local Kestrel process is not listening yet.
-            }
-            catch (TaskCanceledException)
-            {
-                // Retry a slow startup until the bounded readiness timeout expires.
-            }
-
-            await Task.Delay(250);
-        }
-
-        throw new TimeoutException("The test web application did not become ready within 45 seconds.");
-    }
-
-    private static int ObtenerPuertoLibre()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
-    }
-
-    private static string EncontrarRaizDelRepositorio()
-    {
-        var metadata = typeof(QrPrintBrowserTests).Assembly
-            .GetCustomAttributes<AssemblyMetadataAttribute>()
-            .FirstOrDefault(attribute => attribute.Key == "RepositoryRoot")?.Value;
-        if (!string.IsNullOrWhiteSpace(metadata))
-        {
-            var root = Path.GetFullPath(metadata);
-            if (File.Exists(Path.Combine(root, "SistemaDDJ.sln"))) return root;
-        }
-
-        foreach (var inicio in new[] { Environment.CurrentDirectory, AppContext.BaseDirectory })
-        {
-            var directorio = new DirectoryInfo(inicio);
-            while (directorio is not null)
-            {
-                if (File.Exists(Path.Combine(directorio.FullName, "SistemaDDJ.sln")))
-                    return directorio.FullName;
-                directorio = directorio.Parent;
-            }
-        }
-
-        throw new DirectoryNotFoundException("Could not locate SistemaDDJ.sln for the browser test host.");
-    }
 }

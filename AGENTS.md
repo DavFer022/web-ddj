@@ -37,7 +37,7 @@
 - Ejecutar: `dotnet run --project src/SistemaDDJ.Web`.
 - Ejecutar pruebas: `dotnet test SistemaDDJ.sln`.
 - Instalar el navegador de pruebas (una sola vez): `dotnet run --project tools/PlaywrightBrowserInstaller -- install chromium`.
-- Ejecutar pruebas de navegador: `dotnet test tests/SistemaDDJ.Tests/SistemaDDJ.Tests.csproj --filter 'FullyQualifiedName~QrPrintBrowserTests'`.
+- Ejecutar pruebas de navegador: `dotnet test tests/SistemaDDJ.Tests/SistemaDDJ.Tests.csproj --filter 'FullyQualifiedName~BrowserTests'`. Si la app de desarrollo bloquea los binarios, usar `--artifacts-path <ruta>` en build y test.
 - Restaurar la herramienta EF local: `dotnet tool restore`.
 - Crear migración de un módulo: `dotnet ef migrations add <Nombre> --context <Modulo>DbContext --project src/SistemaDDJ.Web --output-dir Modules/<Modulo>/Data/Migrations`.
 - Crear migración de integración: `dotnet ef migrations add <Nombre> --context IntegracionDbContext --project src/SistemaDDJ.Web --output-dir Infrastructure/Persistence/Integracion/Migrations`.
