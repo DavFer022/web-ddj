@@ -1,7 +1,15 @@
 @page "/personalizacion"
+@using System.Globalization
+@using Microsoft.AspNetCore.Components
+@using SistemaDDJ.Web.Modules.Clientes.PublicApi
 @using SistemaDDJ.Web.Modules.Personalizacion.Entities
 @using SistemaDDJ.Web.Modules.Personalizacion.Features.ConsultarCalendarioPedidos
+@using SistemaDDJ.Web.Modules.Personalizacion.Features.ConsultarOrdenesServicio
 @inject ConsultarCalendarioPedidos.Handler CalendarioHandler
+@inject ConsultarOrdenesServicio.Handler OrdenesHandler
+@inject IClientesPublicApi Clientes
+@inject IDialogService DialogService
+@inject NavigationManager Navigation
 
 <PageTitle>Personalización | Sistema DD&amp;J</PageTitle>
 
@@ -68,13 +76,17 @@ else
             }
             @foreach (var celda in CeldasDelMes)
             {
-                <div class="calendario-celda @(celda.EsDelMes ? "" : "calendario-celda-fuera") @(celda.EsHoy ? "calendario-celda-hoy" : "")">
+                <div class="calendario-celda @(celda.EsDelMes ? "" : "calendario-celda-fuera") @(celda.EsHoy ? "calendario-celda-hoy" : "") @(EsSeleccionada(celda.Fecha) ? "calendario-celda-seleccionada" : "")"
+                     role="button" tabindex="0" aria-label="@($"Seleccionar día {celda.Fecha:d}")"
+                     @onclick="() => SeleccionarDia(celda.Fecha)" @onkeydown="e => SeleccionarConTeclado(e, celda.Fecha)">
                     <div class="d-flex justify-space-between align-center mb-1">
                         <MudText Typo="Typo.caption" Class="mud-text-secondary">@celda.Fecha.Day</MudText>
                     </div>
                     @foreach (var pedido in PedidosDe(celda.Fecha))
                     {
-                        <div class="calendario-pedido @ClaseAlerta(pedido.Alerta)">
+                        <div class="calendario-pedido @ClaseAlerta(pedido.Alerta)" role="button" tabindex="0"
+                             @onclick="() => VerDetalleAsync(pedido)" @onclick:stopPropagation="true"
+                             @onkeydown="e => VerDetalleConTecladoAsync(e, pedido)" @onkeydown:stopPropagation="true">
                             <span class="calendario-pedido-numero">@pedido.NumeroOrden</span>
                             <span class="calendario-pedido-estado">@pedido.Estado</span>
                         </div>
@@ -91,6 +103,13 @@ else
     </MudPaper>
 }
 
+<MudFab OnClick="IrACrearOrden"
+        Color="Color.Primary"
+        StartIcon="@Icons.Material.Filled.Add"
+        Label="Crear orden"
+        Disabled="@(_fechaSeleccionada is null)"
+        Class="sticky-fab" />
+
 @code {
     private sealed record Celda(DateTime Fecha, bool EsDelMes, bool EsHoy);
 
@@ -98,6 +117,7 @@ else
 
     private ConsultarCalendarioPedidos.Resultado? _resultado;
     private DateTime _mesActual = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private DateTime? _fechaSeleccionada;
 
     protected override async Task OnInitializedAsync() => await CargarAsync();
 
@@ -108,11 +128,53 @@ else
     private void CambiarMes(int delta)
     {
         _mesActual = _mesActual.AddMonths(delta);
+        _fechaSeleccionada = null;
     }
 
     private void IrAHoy()
     {
         _mesActual = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        _fechaSeleccionada = null;
+    }
+
+    private bool EsSeleccionada(DateTime fecha) => _fechaSeleccionada?.Date == fecha.Date;
+
+    private void SeleccionarDia(DateTime fecha) => _fechaSeleccionada = fecha.Date;
+
+    private void SeleccionarConTeclado(KeyboardEventArgs e, DateTime fecha)
+    {
+        if (e.Key is "Enter" or " ") SeleccionarDia(fecha);
+    }
+
+    private void IrACrearOrden()
+    {
+        if (_fechaSeleccionada is { } fecha)
+            Navigation.NavigateTo($"/personalizacion/ordenes?fecha={fecha:yyyy-MM-dd}");
+    }
+
+    private async Task VerDetalleAsync(ConsultarCalendarioPedidos.PedidoDto pedido)
+    {
+        SeleccionarDia(pedido.VenceEn.LocalDateTime);
+        var ordenes = await OrdenesHandler.HandleAsync(
+            new ConsultarOrdenesServicio.Consulta(null, null, pedido.OrdenId));
+        if (ordenes.Count == 0) return;
+
+        var orden = ordenes[0];
+        var cliente = await Clientes.ObtenerActivoAsync(orden.ClienteId);
+        var parametros = new DialogParameters
+        {
+            [nameof(DetalleOrdenCalendarioDialog.Orden)] = orden,
+            [nameof(DetalleOrdenCalendarioDialog.NombreCliente)] =
+                cliente is null ? "—" : $"{cliente.Nombre} {cliente.Apellido}".Trim()
+        };
+        await DialogService.ShowAsync<DetalleOrdenCalendarioDialog>(
+            $"Orden {orden.NumeroOrden}", parametros,
+            new DialogOptions { CloseOnEscapeKey = true, FullWidth = true, MaxWidth = MaxWidth.Medium });
+    }
+
+    private async Task VerDetalleConTecladoAsync(KeyboardEventArgs e, ConsultarCalendarioPedidos.PedidoDto pedido)
+    {
+        if (e.Key is "Enter" or " ") await VerDetalleAsync(pedido);
     }
 
     private string NombreMes() => _mesActual.ToString("MMMM yyyy");

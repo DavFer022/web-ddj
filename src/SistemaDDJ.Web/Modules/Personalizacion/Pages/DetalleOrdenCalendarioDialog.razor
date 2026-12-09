@@ -1,0 +1,81 @@
+@using System.Globalization
+@using SistemaDDJ.Web.Modules.Personalizacion.Entities
+@using SistemaDDJ.Web.Modules.Personalizacion.Features.ConsultarOrdenesServicio
+
+<MudDialog>
+    <DialogContent>
+        @if (Orden is null)
+        {
+            <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">La orden ya no está disponible.</MudAlert>
+        }
+        else
+        {
+            <MudStack Row="true" Spacing="2" Class="flex-wrap gap-2 mb-3">
+                <MudChip T="string" Size="Size.Small" Color="@ColorEstado(Orden.Estado)" Variant="Variant.Filled">@Orden.Estado</MudChip>
+                <MudText Typo="Typo.body2"><strong>Entrega:</strong> @Orden.VenceEn.LocalDateTime.ToString("d")</MudText>
+            </MudStack>
+
+            <MudGrid Class="mb-3">
+                <MudItem xs="12" sm="6">
+                    <MudText Typo="Typo.body2"><strong>Cliente:</strong> @NombreCliente</MudText>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudText Typo="Typo.body2"><strong>Cotizado:</strong> @FormatearUsd(Orden.TotalCotizado)</MudText>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudText Typo="Typo.body2"><strong>Final:</strong> @(Orden.TotalFinal is { } totalFinal ? FormatearUsd(totalFinal) : "—")</MudText>
+                </MudItem>
+            </MudGrid>
+
+            @if (!string.IsNullOrWhiteSpace(Orden.Notas))
+            {
+                <MudText Typo="Typo.body2" Class="mb-3"><strong>Notas:</strong> @Orden.Notas</MudText>
+            }
+
+            <MudText Typo="Typo.subtitle1" Class="mb-2">Líneas de la orden</MudText>
+            <MudTable T="ConsultarOrdenesServicio.LineaDto" Items="Orden.Lineas" Dense="true" Hover="true" Elevation="0">
+                <HeaderContent>
+                    <MudTh>Artículo</MudTh>
+                    <MudTh>Trabajo</MudTh>
+                    <MudTh Style="text-align: right;">Cantidad</MudTh>
+                    <MudTh Style="text-align: right;">Precio</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Artículo">@context.Articulo</MudTd>
+                    <MudTd DataLabel="Trabajo">@context.Descripcion</MudTd>
+                    <MudTd DataLabel="Cantidad" Style="text-align: right;">@context.Cantidad.ToString("0.###")</MudTd>
+                    <MudTd DataLabel="Precio" Style="text-align: right;">@FormatearUsd(context.PrecioUnitario)</MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">La orden no tiene líneas registradas.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cerrar" Variant="Variant.Filled" Color="Color.Primary">Cerrar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private static readonly CultureInfo CulturaUsd = CultureInfo.GetCultureInfo("en-US");
+
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    [Parameter] public ConsultarOrdenesServicio.OrdenDto? Orden { get; set; }
+
+    [Parameter] public string NombreCliente { get; set; } = "—";
+
+    private void Cerrar() => Dialog.Cancel();
+
+    private static string FormatearUsd(decimal monto) => monto.ToString("C2", CulturaUsd);
+
+    private static Color ColorEstado(EstadoOrdenServicio estado) => estado switch
+    {
+        EstadoOrdenServicio.PENDIENTE => Color.Warning,
+        EstadoOrdenServicio.EN_PROCESO => Color.Info,
+        EstadoOrdenServicio.LISTO => Color.Primary,
+        EstadoOrdenServicio.ENTREGADO => Color.Success,
+        _ => Color.Default
+    };
+}

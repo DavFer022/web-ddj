@@ -328,6 +328,9 @@ else
 
     private static readonly CultureInfo CulturaUsd = CultureInfo.GetCultureInfo("en-US");
 
+    [SupplyParameterFromQuery(Name = "fecha")]
+    public string? FechaEntrega { get; set; }
+
     private decimal TotalCotizado => _form.Lineas.Sum(l => l.Cantidad * l.PrecioUnitario);
 
     protected override async Task OnInitializedAsync()
@@ -337,6 +340,13 @@ else
         _insumos = await Inventario.ListarInsumosActivosAsync();
         _tecnicas = await ListarTecnicasHandler.HandleAsync(new ListarTecnicas.Consulta(SoloActivas: true));
         await CargarOrdenesAsync();
+
+        if (DateTime.TryParseExact(FechaEntrega, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var fecha))
+        {
+            _form = new FormularioOrden { VenceEn = fecha.Date };
+            _mostrarFormulario = true;
+        }
     }
 
     private Task<IEnumerable<ClienteResumenDto>> BuscarClientesAsync(string? texto, CancellationToken _)

@@ -49,7 +49,7 @@ dotnet test SistemaDDJ.sln
 
 ### Pruebas de navegador (Playwright)
 
-Las pruebas de navegador usan `Microsoft.Playwright.Xunit`: levantan la aplicación real en un puerto libre con la base de pruebas y verifican interacción (por ejemplo, el modal QR y la vista previa de impresión). Instala Chromium una sola vez:
+Las pruebas de navegador usan `Microsoft.Playwright.Xunit`: levantan la aplicación real en un puerto libre con la base de pruebas y verifican interacción (modal QR, vista previa de impresión, selección de días y creación de órdenes desde el calendario). Instala Chromium una sola vez:
 
 ```sh
 dotnet run --project tools/PlaywrightBrowserInstaller -- install chromium
@@ -60,8 +60,10 @@ El instalador usa la misma versión de Playwright que el proyecto de pruebas. Si
 Ejecuta solo las pruebas de navegador (requieren `DDJ_TEST_CONNECTION` como el resto de integración y, preferiblemente, la aplicación detenida para evitar bloqueos del ejecutable):
 
 ```sh
-dotnet test tests/SistemaDDJ.Tests/SistemaDDJ.Tests.csproj --filter 'FullyQualifiedName~QrPrintBrowserTests'
+dotnet test tests/SistemaDDJ.Tests/SistemaDDJ.Tests.csproj --filter 'FullyQualifiedName~BrowserTests'
 ```
+
+Si la aplicación de desarrollo está abierta y bloquea los binarios, usa un directorio de salida aparte: `dotnet build SistemaDDJ.sln --artifacts-path <ruta>` y `dotnet test ... --artifacts-path <ruta> --no-build`.
 
 En Linux, si faltan dependencias del sistema para Chromium, ejecuta `dotnet run --project tools/PlaywrightBrowserInstaller -- install --with-deps chromium`.
 

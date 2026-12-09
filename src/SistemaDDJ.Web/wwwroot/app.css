@@ -106,6 +106,16 @@ h1:focus {
   outline: 2px solid var(--mud-palette-primary);
 }
 
+.calendario-celda-seleccionada {
+  outline: 2px solid var(--mud-palette-primary);
+  background: var(--mud-palette-primary-hover);
+  cursor: pointer;
+}
+
+.calendario-pedido[role="button"] {
+  cursor: pointer;
+}
+
 .calendario-pedido {
   display: flex;
   flex-direction: column;

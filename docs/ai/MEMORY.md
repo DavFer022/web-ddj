@@ -8,8 +8,9 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 ## Estado actual
 
 - Inventario (HU-04 a HU-10) y Personalización (HU-11, HU-13 a HU-16) están integrados en `develop`.
-- `feature/inventario-extras` desde `develop`: reporte de compras (confirmado por el usuario) y QR modal; S4 verificada con Playwright (tema claro tras preview, modal solo QR). Sin commit; seguimiento en `odd/tasks/extras.md`.
-- Build: 0 errores, 1 advertencia existente; suite completa 105/105, incluida `QrPrintBrowserTests` (Playwright + Chromium).
+- `feature/inventario-extras` ya fusionada en `develop` (`8cfd7b2`, PR #5): reporte de compras (confirmado por el usuario) y QR modal; S4 verificada con Playwright (tema claro tras preview, modal solo QR). Seguimiento en `odd/tasks/extras.md`.
+- `feature/personalizacion-calendario` desde `develop`: S2 implementado y verificado en navegador; commit `a1facb9` pusheado a `origin/feature/personalizacion-calendario` (sin PR).
+- Build: 0 errores; suite completa 109/109, incluidas `QrPrintBrowserTests` y `CalendarioBrowserTests` (Playwright + Chromium).
 - UI migrada a **MudBlazor 9.12.0** con layout, tema propio y selectores con autocompletado (`MudAutocomplete`). Rutas: `/inventario` (solo dashboard y catálogo con botón FAB sticky), `/inventario/catalogo` (alta de categorías y artículos), `/inventario/proveedores`, `/inventario/compras` (con historial de compras), `/inventario/ventas`, `/inventario/consumos` y `/inventario/ajustes`.
 - Pendientes de las extras: importar hoja de cálculo (falta archivo de ejemplo) y acciones del calendario en una rama de Personalización posterior al merge. Acceso y Clientes aún tienen funcionalidad pendiente.
 
@@ -31,7 +32,7 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 - Los movimientos de compra/venta/consumo/merma guardan snapshots de costo o precio para no alterar el histórico.
 - Órdenes: `numero_orden` por secuencia; el pago inicial >= 50% se registra como CARGO + PAGO vía `IClientesPublicApi` y se compensa si falla. Por el MER, PAGO se vincula en `notas`; `total_final` no ajusta automáticamente el cargo.
 - Cancelación: con consumos se retiene el pago inicial y el CARGO se ajusta; sin consumos se elige el monto retenido (0 anula el CARGO).
-- Calendario: grilla mensual con alertas calculadas (vencida / próximos 7 días) desde `vence_en`.
+- Calendario: grilla mensual con alertas calculadas (vencida / próximos 7 días) desde `vence_en`; al seleccionar un día se habilita el FAB que abre el formulario de orden con esa fecha (`/personalizacion/ordenes?fecha=yyyy-MM-dd`), y al pulsar una orden se muestra su detalle sin salir del calendario.
 - Cada detalle de orden guarda `articulo` y `es_aportado_por_cliente`; son nulos en datos históricos y el formulario exige artículo al crear o editar.
 - Se eliminó `asignado_a_usuario_id`: primero migra Integración y después Personalización; esta última usa `DROP COLUMN IF EXISTS` porque la columna ya faltaba en la base de desarrollo. Las bases nuevas aplican la migración inicial de Personalización antes de Integración.
 - La vista de impresión usa `window.print()` (sin librería PDF), muestra abonos de `IClientesPublicApi` y formatea montos en USD (`en-US`); el cliente aún no tiene C.I./RIF.
@@ -48,5 +49,5 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 
 ## Próximos pasos
 
-- Completar las extras de Inventario y mantener el cambio de calendario en una rama de Personalización posterior al merge.
+- Cerrar S2 con la revisión del usuario (commit/push solo tras confirmación) y completar la carga masiva (S3, pendiente de archivo de ejemplo).
 - Completar CRM/clientes (HU-18 a HU-22) e implementar autenticación (HU-01) para retirar el usuario actual temporal.
