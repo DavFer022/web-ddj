@@ -79,12 +79,13 @@ else
     <MudPaper Class="pa-5 mb-4" Elevation="1">
         <MudText Typo="Typo.h6" Class="mb-4">@(_ordenEditandoId is null ? "Nueva orden de servicio" : $"Editar orden {_numeroEditando}")</MudText>
 
-        <MudGrid>
-            <MudItem xs="12" md="5">
+        <MudGrid Justify="Justify.SpaceBetween">
+            <MudItem xs="12" md="4">
                 <MudAutocomplete T="ClienteResumenDto"
                                  @bind-Value="_form.Cliente"
+                                 Style="width: 75%;"
                                  Label="Cliente"
-                                 Placeholder="Escriba nombre o apellido..."
+                                 Placeholder="Nombre del cliente"
                                  SearchFunc="BuscarClientesAsync"
                                  ToStringFunc="@(c => c is null ? string.Empty : $"{c.Nombre} {c.Apellido}".Trim())"
                                  Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
@@ -105,7 +106,7 @@ else
                     <MudNumericField T="decimal" @bind-Value="_form.PagoInicial" Label="Pago inicial (mín. 50%, USD)" Placeholder="0.00" ShrinkLabel="true"
                                      Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
                 </MudItem>
-                <MudItem xs="12" md="3">
+                <MudItem xs="12" md="3" >
                     <MudSelect T="string" @bind-Value="_form.MetodoPago" Label="Método de pago"
                                Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
                         <MudSelectItem T="string" Value="@("efectivo")">Efectivo</MudSelectItem>
@@ -138,22 +139,28 @@ else
                                       Placeholder="¿Qué se va a hacer?" Required="true"
                                       Variant="Variant.Outlined" Margin="Margin.Dense" />
                     </MudItem>
-                    <MudItem xs="6" md="2">
-                        <MudNumericField T="decimal" @bind-Value="linea.Cantidad" Label="Cantidad" Placeholder="0" ShrinkLabel="true"
-                                         Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
-                    </MudItem>
-                    <MudItem xs="6" md="2">
-                        <MudNumericField T="decimal" @bind-Value="linea.PrecioUnitario" Label="Precio unitario (USD)" Placeholder="0.00" ShrinkLabel="true"
-                                         Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
-                    </MudItem>
-                    <MudItem xs="12" md="1" Class="d-flex align-center justify-end">
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
-                                       OnClick="() => QuitarLinea(indice)" aria-label="Quitar línea" />
+
+                    <MudItem xs="12" md="3">
+                        <MudSelect T="int" MultiSelection="true" @bind-SelectedValues="linea.TecnicaIds" Label="Técnicas"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                            @foreach (var tecnica in _tecnicas)
+                            {
+                                <MudSelectItem T="int" Value="@tecnica.Id">@tecnica.Nombre</MudSelectItem>
+                            }
+                        </MudSelect>
                     </MudItem>
                     <MudItem xs="12" md="2">
                         <MudCheckBox T="bool?" TriState="true" @bind-Value="linea.EsAportadoPorCliente"
                                      Label="@(linea.EsAportadoPorCliente is null ? "Aportado por cliente (sin dato)" : "Aportado por cliente")"
                                      Dense="true" Color="Color.Primary" />
+                    </MudItem>
+                    <MudItem xs="6" md="2">
+                        <MudNumericField T="decimal" @bind-Value="linea.Cantidad" Label="Cantidad" Placeholder="0" ShrinkLabel="true"
+                                         Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" Style="width: 75%;"/>
+                    </MudItem>
+                    <MudItem xs="6" md="2">
+                        <MudNumericField T="decimal" @bind-Value="linea.PrecioUnitario" Label="Precio unitario ($)" Placeholder="0.00" ShrinkLabel="true"
+                                         Variant="Variant.Outlined" Margin="Margin.Dense" Min="0" />
                     </MudItem>
                     <MudItem xs="12" md="4">
                         <MudAutocomplete T="InsumoResumenDto"
@@ -166,17 +173,12 @@ else
                                          Clearable="true" ResetValueOnEmptyText="true" CoerceText="true" Strict="false" MaxItems="50" />
                     </MudItem>
                     <MudItem xs="12" md="3">
-                        <MudSelect T="int" MultiSelection="true" @bind-SelectedValues="linea.TecnicaIds" Label="Técnicas"
-                                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
-                            @foreach (var tecnica in _tecnicas)
-                            {
-                                <MudSelectItem T="int" Value="@tecnica.Id">@tecnica.Nombre</MudSelectItem>
-                            }
-                        </MudSelect>
-                    </MudItem>
-                    <MudItem xs="12" md="3">
                         <MudTextField T="string" @bind-Value="linea.Notas" Label="Notas adicionales" Placeholder="Ej. Talla, color o detalle" ShrinkLabel="true"
                                       Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    </MudItem>
+                    <MudItem xs="12" md="1" Class="d-flex align-center justify-end">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
+                                       OnClick="() => QuitarLinea(indice)" aria-label="Quitar línea" />
                     </MudItem>
                 </MudGrid>
             </MudPaper>

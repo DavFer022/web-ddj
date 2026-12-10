@@ -29,7 +29,7 @@
 
 <MudGrid>
     <MudItem xs="12" lg="4">
-        <MudPaper Class="pa-5" Elevation="1">
+        <MudPaper Class="pa-5" Elevation="3">
             <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-4">
                 <MudAvatar Color="Color.Primary" Variant="Variant.Filled">
                     <MudIcon Icon="@Icons.Material.Filled.Category" />
@@ -43,11 +43,11 @@
                 <MudSelectItem T="ArticuloTipo" Value="ArticuloTipo.PRODUCTO">Producto de venta</MudSelectItem>
                 <MudSelectItem T="ArticuloTipo" Value="ArticuloTipo.INSUMO">Insumo de personalización</MudSelectItem>
             </MudSelect>
-            <MudStack Row="true" Spacing="2">
+            <MudStack Row="true" Spacing="2" Justify="Justify.SpaceBetween">
                 <MudButton OnClick="GuardarCategoriaAsync" Variant="Variant.Filled" Color="Color.Primary"
                            StartIcon="@Icons.Material.Filled.Save">Guardar</MudButton>
                 <MudButton OnClick="VerCategoriasAsync" Variant="Variant.Outlined" Color="Color.Primary"
-                           StartIcon="@Icons.Material.Filled.List">Ver categorías</MudButton>
+                           StartIcon="@Icons.Material.Filled.List">Ver Lista</MudButton>
             </MudStack>
             @if (_erroresCategoria.Count > 0)
             {
@@ -62,7 +62,7 @@
     </MudItem>
 
     <MudItem xs="12" lg="8">
-        <MudPaper Class="pa-5" Elevation="1">
+        <MudPaper Class="pa-5" Elevation="3">
             <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-4">
                 <MudAvatar Color="Color.Tertiary" Variant="Variant.Filled">
                     <MudIcon Icon="@Icons.Material.Filled.AddBox" />
@@ -137,8 +137,8 @@
                     </MudItem>
                 }
             </MudGrid>
-            <MudButton OnClick="GuardarArticuloAsync" Variant="Variant.Filled" Color="Color.Primary"
-                       StartIcon="@Icons.Material.Filled.Save" Class="mt-4">Guardar artículo</MudButton>
+            <MudButton OnClick="GuardarArticuloAsync" Variant="Variant.Filled" Color="Color.Primary" 
+                       StartIcon="@Icons.Material.Filled.Save" Class="mt-4">Guardar</MudButton>
             @if (_erroresArticulo.Count > 0)
             {
                 <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mt-3">

@@ -92,8 +92,8 @@ else
             <MudTh>Actualizar costo</MudTh>
             <MudTh></MudTh>
         </HeaderContent>
-        <RowTemplate>
-            <MudTd DataLabel="Artículo">
+        <RowTemplate >
+            <MudTd DataLabel="Artículo" >
                 <MudAutocomplete T="ArticuloOpcion"
                                  @bind-Value="context.ArticuloSeleccionado"
                                  @bind-Value:after="() => ActualizarCosto(context)"
@@ -111,14 +111,14 @@ else
             </MudTd>
             <MudTd DataLabel="Cantidad" Placeholder="0" ShrinkLabel="true">
                 <MudNumericField T="decimal" @bind-Value="context.Cantidad" Variant="Variant.Outlined"
-                                 Margin="Margin.Dense" Min="0" />
+                                 Margin="Margin.Dense" Min="0" Style="width: 80px;" />
             </MudTd>
             <MudTd DataLabel="Costo unitario">
                 <MudNumericField T="decimal" @bind-Value="context.CostoUnitario" Label="USD" Variant="Variant.Outlined"
-                                 Margin="Margin.Dense" Min="0" />
+                                 Margin="Margin.Dense" Min="0" Style="width: 150px;" />
             </MudTd>
-            <MudTd DataLabel="Actualizar costo">
-                <MudCheckBox T="bool" @bind-Value="context.ActualizarCostoReferencia" Label="Último costo"
+            <MudTd DataLabel="Actualizar costo" Style="justify-items:center;">
+                <MudCheckBox T="bool" @bind-Value="context.ActualizarCostoReferencia"
                              Dense="true" Color="Color.Primary" />
             </MudTd>
             <MudTd>
@@ -134,7 +134,7 @@ else
                StartIcon="@Icons.Material.Filled.Add">Agregar línea</MudButton>
     <MudButton OnClick="GuardarAsync" Variant="Variant.Filled" Color="Color.Primary"
                StartIcon="@Icons.Material.Filled.Save" Disabled="@(_usuarioActual is null)">
-        Registrar compra
+        Guardar
     </MudButton>
 </MudStack>
 
