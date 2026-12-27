@@ -41,6 +41,8 @@ public static class DevelopmentDataSeeder
         {
             if ((await contexto.Database.GetPendingMigrationsAsync(cancellationToken)).Any()) return;
         }
+
+        await AsegurarCatalogoProductoAsync(inventario, cancellationToken);
         if (await acceso.Usuarios.AnyAsync(cancellationToken)) return;
 
         await using var transaccion = await acceso.Database.BeginTransactionAsync(cancellationToken);
@@ -63,16 +65,19 @@ public static class DevelopmentDataSeeder
             new UsuarioRol { UsuarioId = usuarioInactivo.Id, RolId = RolIds.Trabajador });
         await acceso.SaveChangesAsync(cancellationToken);
 
-        // 2. Inventario: catálogo (categorías, artículos, proveedores).
-        var ropa = new CategoriaArticulo { Nombre = "Ropa", Descripcion = "Prendas base para personalizar", Tipo = ArticuloTipo.PRODUCTO };
-        var tazas = new CategoriaArticulo { Nombre = "Tazas y accesorios", Descripcion = "Artículos sublimables", Tipo = ArticuloTipo.PRODUCTO };
+        // 2. Inventario: catálogo (categorías, artículos, proveedores). Las bases de producto
+        // y los complementos ya quedaron asegurados por AsegurarCatalogoProductoAsync.
+        var ropa = await inventario.CategoriasArticulo.SingleAsync(c => c.Nombre == "Ropa", cancellationToken);
+        var accesorios = await inventario.CategoriasArticulo.SingleAsync(c => c.Nombre == "Accesorios", cancellationToken);
+        var franelas = new CategoriaArticulo { Nombre = "Franelas", Descripcion = "Prendas de vestir", Tipo = ArticuloTipo.PRODUCTO, CategoriaPadreId = ropa.Id };
+        var tazas = new CategoriaArticulo { Nombre = "Tazas", Descripcion = "Artículos sublimables", Tipo = ArticuloTipo.PRODUCTO, CategoriaPadreId = accesorios.Id };
         var insumosSublimacion = new CategoriaArticulo { Nombre = "Insumos de sublimación", Descripcion = "Papeles y tintas de transferencia", Tipo = ArticuloTipo.INSUMO };
         var insumosDtfVinil = new CategoriaArticulo { Nombre = "Insumos DTF y vinil", Descripcion = "Películas DTF y vinil textil", Tipo = ArticuloTipo.INSUMO };
-        inventario.CategoriasArticulo.AddRange(ropa, tazas, insumosSublimacion, insumosDtfVinil);
+        inventario.CategoriasArticulo.AddRange(franelas, tazas, insumosSublimacion, insumosDtfVinil);
         await inventario.SaveChangesAsync(cancellationToken);
 
-        var franelaM = NuevoArticulo("PRD-001", "Franela blanca M", UnidadMedida.UNIDAD, 4.50m, ropa.Id, stockMinimo: 5);
-        var franelaL = NuevoArticulo("PRD-002", "Franela blanca L", UnidadMedida.UNIDAD, 4.50m, ropa.Id, stockMinimo: 5);
+        var franelaM = NuevoArticulo("PRD-001", "Franela blanca M", UnidadMedida.UNIDAD, 4.50m, franelas.Id, stockMinimo: 5);
+        var franelaL = NuevoArticulo("PRD-002", "Franela blanca L", UnidadMedida.UNIDAD, 4.50m, franelas.Id, stockMinimo: 5);
         var taza = NuevoArticulo("PRD-003", "Taza blanca 11 oz", UnidadMedida.UNIDAD, 1.20m, tazas.Id, stockMinimo: 10);
         var papelSublimacion = NuevoArticulo("INS-001", "Papel de sublimación A4", UnidadMedida.HOJA, 0.30m, insumosSublimacion.Id, stockMinimo: 50);
         var tintaSublimacion = NuevoArticulo("INS-002", "Tinta de sublimación cian", UnidadMedida.ML, 0.08m, insumosSublimacion.Id, stockMinimo: 100);
@@ -81,10 +86,16 @@ public static class DevelopmentDataSeeder
         inventario.Articulos.AddRange(franelaM, franelaL, taza, papelSublimacion, tintaSublimacion, vinilNegro, peliculaDtf);
         await inventario.SaveChangesAsync(cancellationToken);
 
+        var marcaJordan = await inventario.Marcas.SingleAsync(m => m.Nombre == "Jordan", cancellationToken);
+        var marcaDuralex = await inventario.Marcas.SingleAsync(m => m.Nombre == "Duralex", cancellationToken);
+        var tallaM = await inventario.Tallas.SingleAsync(t => t.Nombre == "M", cancellationToken);
+        var tallaL = await inventario.Tallas.SingleAsync(t => t.Nombre == "L", cancellationToken);
+        var colorBlanco = await inventario.Colores.SingleAsync(c => c.Nombre == "Blanco", cancellationToken);
+        var generoUnisex = await inventario.Generos.SingleAsync(g => g.Nombre == "Unisex", cancellationToken);
         inventario.Productos.AddRange(
-            new Producto { ArticuloId = franelaM.Id, Sku = "FRN-BLA-M", PrecioVenta = 12.00m },
-            new Producto { ArticuloId = franelaL.Id, Sku = "FRN-BLA-L", PrecioVenta = 12.00m },
-            new Producto { ArticuloId = taza.Id, Sku = "TAZ-BLA-11", PrecioVenta = 4.00m });
+            new Producto { ArticuloId = franelaM.Id, Sku = "FRA-0001-JOR-M", PrecioVenta = 12.00m, Descripcion = "Franela básica de algodón", MarcaId = marcaJordan.Id, TallaId = tallaM.Id, ColorId = colorBlanco.Id, GeneroId = generoUnisex.Id },
+            new Producto { ArticuloId = franelaL.Id, Sku = "FRA-0002-JOR-L", PrecioVenta = 12.00m, Descripcion = "Franela básica de algodón", MarcaId = marcaJordan.Id, TallaId = tallaL.Id, ColorId = colorBlanco.Id, GeneroId = generoUnisex.Id },
+            new Producto { ArticuloId = taza.Id, Sku = "TAZ-0001-DUR", PrecioVenta = 4.00m, Descripcion = "Taza blanca de 11 oz para sublimar", MarcaId = marcaDuralex.Id });
         inventario.Insumos.AddRange(
             new Insumo { ArticuloId = papelSublimacion.Id, Descripcion = "Papel para transferencia por sublimación" },
             new Insumo { ArticuloId = tintaSublimacion.Id, Descripcion = "Tinta para impresora de sublimación" },
@@ -213,6 +224,63 @@ public static class DevelopmentDataSeeder
         await notificaciones.SaveChangesAsync(cancellationToken);
 
         await transaccion.CommitAsync(cancellationToken);
+    }
+
+    private static async Task AsegurarCatalogoProductoAsync(InventarioDbContext inventario, CancellationToken cancellationToken)
+    {
+        var cambio = false;
+
+        foreach (var nombre in new[] { "Ropa", "Accesorios", "Higiene" })
+        {
+            if (!await inventario.CategoriasArticulo.AnyAsync(c => c.Nombre == nombre && c.Tipo == ArticuloTipo.PRODUCTO && c.CategoriaPadreId == null, cancellationToken))
+            {
+                inventario.CategoriasArticulo.Add(new CategoriaArticulo
+                {
+                    Nombre = nombre,
+                    Descripcion = nombre == "Ropa" ? "Prendas base para personalizar" : null,
+                    Tipo = ArticuloTipo.PRODUCTO
+                });
+                cambio = true;
+            }
+        }
+
+        foreach (var nombre in new[] { "Jordan", "Duralex" })
+        {
+            if (!await inventario.Marcas.AnyAsync(m => m.Nombre == nombre, cancellationToken))
+            {
+                inventario.Marcas.Add(new MarcaProducto { Nombre = nombre });
+                cambio = true;
+            }
+        }
+
+        foreach (var nombre in new[] { "XS", "S", "M", "L", "XL" })
+        {
+            if (!await inventario.Tallas.AnyAsync(t => t.Nombre == nombre, cancellationToken))
+            {
+                inventario.Tallas.Add(new TallaProducto { Nombre = nombre });
+                cambio = true;
+            }
+        }
+
+        foreach (var nombre in new[] { "Blanco", "Negro", "Rojo", "Azul" })
+        {
+            if (!await inventario.Colores.AnyAsync(c => c.Nombre == nombre, cancellationToken))
+            {
+                inventario.Colores.Add(new ColorProducto { Nombre = nombre });
+                cambio = true;
+            }
+        }
+
+        foreach (var nombre in new[] { "Masculino", "Femenino", "Unisex" })
+        {
+            if (!await inventario.Generos.AnyAsync(g => g.Nombre == nombre, cancellationToken))
+            {
+                inventario.Generos.Add(new GeneroProducto { Nombre = nombre });
+                cambio = true;
+            }
+        }
+
+        if (cambio) await inventario.SaveChangesAsync(cancellationToken);
     }
 
     private static Articulo NuevoArticulo(

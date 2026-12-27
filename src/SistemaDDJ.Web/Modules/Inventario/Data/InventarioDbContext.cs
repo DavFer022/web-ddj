@@ -13,6 +13,11 @@ public sealed class InventarioDbContext(DbContextOptions<InventarioDbContext> op
     public DbSet<CategoriaArticulo> CategoriasArticulo => Set<CategoriaArticulo>();
     public DbSet<Articulo> Articulos => Set<Articulo>();
     public DbSet<Producto> Productos => Set<Producto>();
+    public DbSet<ProductoImagen> ProductoImagenes => Set<ProductoImagen>();
+    public DbSet<MarcaProducto> Marcas => Set<MarcaProducto>();
+    public DbSet<TallaProducto> Tallas => Set<TallaProducto>();
+    public DbSet<ColorProducto> Colores => Set<ColorProducto>();
+    public DbSet<GeneroProducto> Generos => Set<GeneroProducto>();
     public DbSet<Insumo> Insumos => Set<Insumo>();
     public DbSet<Proveedor> Proveedores => Set<Proveedor>();
     public DbSet<TelefonoProveedor> TelefonosProveedor => Set<TelefonoProveedor>();
@@ -25,6 +30,11 @@ public sealed class InventarioDbContext(DbContextOptions<InventarioDbContext> op
         modelBuilder.ApplyConfiguration(new CategoriaArticuloConfiguration());
         modelBuilder.ApplyConfiguration(new ArticuloConfiguration());
         modelBuilder.ApplyConfiguration(new ProductoConfiguration());
+        modelBuilder.ApplyConfiguration(new ProductoImagenConfiguration());
+        modelBuilder.ApplyConfiguration(new MarcaProductoConfiguration());
+        modelBuilder.ApplyConfiguration(new TallaProductoConfiguration());
+        modelBuilder.ApplyConfiguration(new ColorProductoConfiguration());
+        modelBuilder.ApplyConfiguration(new GeneroProductoConfiguration());
         modelBuilder.ApplyConfiguration(new InsumoConfiguration());
         modelBuilder.ApplyConfiguration(new ProveedorConfiguration());
         modelBuilder.ApplyConfiguration(new TelefonoProveedorConfiguration());

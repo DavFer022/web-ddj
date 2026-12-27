@@ -67,6 +67,21 @@ h1:focus {
   vertical-align: middle;
 }
 
+.catalogo-imagen {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--mud-palette-divider);
+  background: var(--mud-palette-background);
+}
+
+.catalogo-imagen-grande {
+  width: 120px;
+  height: 120px;
+  flex-shrink: 0;
+}
+
 .sticky-fab {
   position: fixed !important;
   bottom: 24px;

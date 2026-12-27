@@ -64,6 +64,7 @@ public sealed class BaseDatosPruebaInventario : IAsyncLifetime
             "personalizacion.orden_servicio, personalizacion.tecnica_personalizacion, " +
             "inventario.detalle_movimiento_inventario, inventario.movimiento_inventario, " +
             "inventario.telefono_proveedor, inventario.proveedor, inventario.insumo, inventario.producto, " +
+            "inventario.marca_producto, inventario.talla_producto, inventario.color_producto, inventario.genero_producto, " +
             "inventario.articulo, inventario.categoria_articulo, " +
             "acceso.usuario_rol, acceso.usuario " +
             "RESTART IDENTITY CASCADE");

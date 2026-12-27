@@ -12,6 +12,7 @@ public sealed class CategoriaArticulo
     public string Nombre { get; set; } = string.Empty;
     public string? Descripcion { get; set; }
     public ArticuloTipo Tipo { get; set; }
+    public int? CategoriaPadreId { get; set; }
     public bool Activo { get; set; } = true;
 }
 
@@ -32,6 +33,11 @@ public sealed class Producto
     public int ArticuloId { get; set; }
     public string Sku { get; set; } = string.Empty;
     public decimal PrecioVenta { get; set; }
+    public string? Descripcion { get; set; }
+    public int? MarcaId { get; set; }
+    public int? TallaId { get; set; }
+    public int? ColorId { get; set; }
+    public int? GeneroId { get; set; }
 }
 
 public sealed class Insumo

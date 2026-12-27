@@ -14,6 +14,10 @@ public sealed class CategoriaArticuloConfiguration : IEntityTypeConfiguration<Ca
         builder.HasIndex(x => x.Nombre).IsUnique();
         builder.Property(x => x.Tipo).HasConversion<string>().HasMaxLength(20);
         builder.Property(x => x.Activo).HasDefaultValue(true);
+        builder.HasIndex(x => x.CategoriaPadreId);
+        builder.HasOne<CategoriaArticulo>().WithMany()
+            .HasForeignKey(x => x.CategoriaPadreId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.ToTable(t => t.HasCheckConstraint("ck_categoria_articulo_tipo",
             $"tipo IN ({PersistenceExtensions.SqlValuesOf<ArticuloTipo>()})"));
@@ -53,8 +57,29 @@ public sealed class ProductoConfiguration : IEntityTypeConfiguration<Producto>
         builder.HasIndex(x => x.Sku).IsUnique();
         builder.Property(x => x.PrecioVenta).HasPrecision(18, 2);
         builder.HasOne<Articulo>().WithOne().HasForeignKey<Producto>(x => x.ArticuloId);
+        builder.HasOne<MarcaProducto>().WithMany().HasForeignKey(x => x.MarcaId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<TallaProducto>().WithMany().HasForeignKey(x => x.TallaId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ColorProducto>().WithMany().HasForeignKey(x => x.ColorId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<GeneroProducto>().WithMany().HasForeignKey(x => x.GeneroId).OnDelete(DeleteBehavior.Restrict);
 
         builder.ToTable(t => t.HasCheckConstraint("ck_producto_precio_venta", "precio_venta > 0"));
+    }
+}
+
+public sealed class ProductoImagenConfiguration : IEntityTypeConfiguration<ProductoImagen>
+{
+    public void Configure(EntityTypeBuilder<ProductoImagen> builder)
+    {
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Clave).HasMaxLength(255).IsRequired();
+        builder.Property(x => x.NombreOriginal).HasMaxLength(255).IsRequired();
+        builder.Property(x => x.ContentType).HasMaxLength(50).IsRequired();
+        builder.Property(x => x.HashSha256).HasMaxLength(64).IsRequired();
+        builder.Property(x => x.TextoAlt).HasMaxLength(200);
+        builder.Property(x => x.Activo).HasDefaultValue(true);
+        builder.Property(x => x.CreadoEn).HasDefaultValueSql("now()");
+        builder.HasOne<Producto>().WithMany().HasForeignKey(x => x.ArticuloId);
+        builder.HasIndex(x => x.ArticuloId).IsUnique().HasFilter("activo");
     }
 }
 
@@ -146,5 +171,49 @@ public sealed class DetalleMovimientoInventarioConfiguration : IEntityTypeConfig
             t.HasCheckConstraint("ck_detalle_movimiento_costo", "costo_unitario IS NULL OR costo_unitario >= 0");
             t.HasCheckConstraint("ck_detalle_movimiento_precio", "precio_unitario IS NULL OR precio_unitario >= 0");
         });
+    }
+}
+
+public sealed class MarcaProductoConfiguration : IEntityTypeConfiguration<MarcaProducto>
+{
+    public void Configure(EntityTypeBuilder<MarcaProducto> builder)
+    {
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Nombre).HasMaxLength(100).IsRequired();
+        builder.HasIndex(x => x.Nombre).IsUnique();
+        builder.Property(x => x.Activo).HasDefaultValue(true);
+    }
+}
+
+public sealed class TallaProductoConfiguration : IEntityTypeConfiguration<TallaProducto>
+{
+    public void Configure(EntityTypeBuilder<TallaProducto> builder)
+    {
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Nombre).HasMaxLength(30).IsRequired();
+        builder.HasIndex(x => x.Nombre).IsUnique();
+        builder.Property(x => x.Activo).HasDefaultValue(true);
+    }
+}
+
+public sealed class ColorProductoConfiguration : IEntityTypeConfiguration<ColorProducto>
+{
+    public void Configure(EntityTypeBuilder<ColorProducto> builder)
+    {
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Nombre).HasMaxLength(100).IsRequired();
+        builder.HasIndex(x => x.Nombre).IsUnique();
+        builder.Property(x => x.Activo).HasDefaultValue(true);
+    }
+}
+
+public sealed class GeneroProductoConfiguration : IEntityTypeConfiguration<GeneroProducto>
+{
+    public void Configure(EntityTypeBuilder<GeneroProducto> builder)
+    {
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Nombre).HasMaxLength(100).IsRequired();
+        builder.HasIndex(x => x.Nombre).IsUnique();
+        builder.Property(x => x.Activo).HasDefaultValue(true);
     }
 }

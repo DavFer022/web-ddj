@@ -6,7 +6,12 @@ namespace SistemaDDJ.Web.Modules.Inventario.Features.RegistrarCategoria;
 
 public static class RegistrarCategoria
 {
-    public sealed record Command(string Nombre, string? Descripcion, ArticuloTipo Tipo);
+    private static readonly HashSet<string> BasesProducto = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Ropa", "Accesorios", "Higiene"
+    };
+
+    public sealed record Command(string Nombre, string? Descripcion, ArticuloTipo Tipo, int? CategoriaPadreId = null);
 
     public sealed record Resultado(int? CategoriaId, IReadOnlyList<string> Errores)
     {
@@ -26,6 +31,25 @@ public static class RegistrarCategoria
                 errores.Add("Ya existe una categoría con ese nombre.");
             }
 
+            if (comando.Tipo == ArticuloTipo.INSUMO)
+            {
+                if (comando.CategoriaPadreId.HasValue)
+                    errores.Add("Las categorías de insumo no admiten subcategorías.");
+            }
+            else if (comando.CategoriaPadreId.HasValue)
+            {
+                var padre = await db.CategoriasArticulo.AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.Id == comando.CategoriaPadreId.Value, cancellationToken);
+                if (padre is null || !padre.Activo || padre.Tipo != ArticuloTipo.PRODUCTO || padre.CategoriaPadreId.HasValue)
+                {
+                    errores.Add("Selecciona una categoría base activa para la subcategoría.");
+                }
+            }
+            else if (!BasesProducto.Contains(nombre))
+            {
+                errores.Add("Para registrar una subcategoría de producto selecciona su categoría base.");
+            }
+
             if (errores.Count > 0) return new Resultado(null, errores);
 
             var categoria = new CategoriaArticulo
@@ -33,6 +57,7 @@ public static class RegistrarCategoria
                 Nombre = nombre,
                 Descripcion = string.IsNullOrWhiteSpace(comando.Descripcion) ? null : comando.Descripcion.Trim(),
                 Tipo = comando.Tipo,
+                CategoriaPadreId = comando.Tipo == ArticuloTipo.PRODUCTO ? comando.CategoriaPadreId : null,
                 Activo = true
             };
             db.CategoriasArticulo.Add(categoria);

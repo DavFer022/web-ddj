@@ -29,8 +29,13 @@ public static class ActualizarCategoria
             {
                 errores.Add("Ya existe una categoría con ese nombre.");
             }
+            if (categoria.CategoriaPadreId.HasValue && comando.Tipo != ArticuloTipo.PRODUCTO)
+            {
+                errores.Add("Una subcategoría solo puede pertenecer a productos.");
+            }
             if (categoria.Tipo != comando.Tipo &&
-                await db.Articulos.AnyAsync(a => a.CategoriaId == categoria.Id, cancellationToken))
+                (await db.Articulos.AnyAsync(a => a.CategoriaId == categoria.Id, cancellationToken)
+                 || await db.CategoriasArticulo.AnyAsync(c => c.CategoriaPadreId == categoria.Id, cancellationToken)))
             {
                 errores.Add("No se puede cambiar el tipo de una categoría que ya tiene artículos.");
             }

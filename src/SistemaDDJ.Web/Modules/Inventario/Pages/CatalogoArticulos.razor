@@ -19,7 +19,7 @@
 
 <MudText Typo="Typo.h3" Class="font-weight-bold">Catálogo de inventario</MudText>
 <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
-    Registra nuevas categorías, productos e insumos.
+    Registra nuevas subcategorías, productos e insumos. Para editar un artículo guardado, hacelo desde Resumen y catálogo.
 </MudText>
 
 @if (!string.IsNullOrWhiteSpace(_mensaje))
@@ -36,6 +36,12 @@
                 </MudAvatar>
                 <MudText Typo="Typo.h6">Nueva categoría</MudText>
             </MudStack>
+            @if (_categoria.Tipo == ArticuloTipo.PRODUCTO)
+            {
+                <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+                    Para productos solo se registran subcategorías. Las categorías base ya existen.
+                </MudAlert>
+            }
             <MudTextField T="string" @bind-Value="_categoria.Nombre" Label="Nombre" Variant="Variant.Outlined" Class="mb-3" />
             <MudTextField T="string" @bind-Value="_categoria.Descripcion" Label="Descripción" Variant="Variant.Outlined" Class="mb-3" />
             <MudSelect T="ArticuloTipo" @bind-Value="_categoria.Tipo" Label="Tipo de artículos"
@@ -43,6 +49,16 @@
                 <MudSelectItem T="ArticuloTipo" Value="ArticuloTipo.PRODUCTO">Producto de venta</MudSelectItem>
                 <MudSelectItem T="ArticuloTipo" Value="ArticuloTipo.INSUMO">Insumo de personalización</MudSelectItem>
             </MudSelect>
+            @if (_categoria.Tipo == ArticuloTipo.PRODUCTO)
+            {
+                <MudSelect T="int?" @bind-Value="_categoria.CategoriaBaseId" Label="Categoría base"
+                           Variant="Variant.Outlined" Class="mb-3" Dense="true" Clearable="true">
+                    @foreach (var baseCategoria in _basesProducto)
+                    {
+                        <MudSelectItem T="int?" Value="@((int?)baseCategoria.Id)">@baseCategoria.Nombre</MudSelectItem>
+                    }
+                </MudSelect>
+            }
             <MudStack Row="true" Spacing="2" Justify="Justify.SpaceBetween">
                 <MudButton OnClick="GuardarCategoriaAsync" Variant="Variant.Filled" Color="Color.Primary"
                            StartIcon="@Icons.Material.Filled.Save">Guardar</MudButton>
@@ -77,22 +93,54 @@
                         <MudSelectItem T="ArticuloTipo" Value="ArticuloTipo.INSUMO">Insumo de personalización</MudSelectItem>
                     </MudSelect>
                 </MudItem>
-                <MudItem xs="12" sm="6">
-                    <MudAutocomplete T="CategoriaOpcion"
-                                     @bind-Value="_articulo.Categoria"
-                                     Label="Categoría"
-                                     Placeholder="@($"Escriba una categoría de {(_articulo.Tipo == ArticuloTipo.PRODUCTO ? "productos" : "insumos")}")"
-                                     SearchFunc="BuscarCategoriasAsync"
-                                     ToStringFunc="@(c => c?.Categoria.Nombre ?? string.Empty)"
-                                     Variant="Variant.Outlined"
-                                     Margin="Margin.Dense"
-                                     Dense="true"
-                                     Clearable="true"
-                                     ResetValueOnEmptyText="true"
-                                     CoerceText="true"
-                                     Strict="false"
-                                     MaxItems="50" />
-                </MudItem>
+                @if (_articulo.Tipo == ArticuloTipo.PRODUCTO)
+                {
+                    <MudItem xs="12" sm="6">
+                        <MudSelect T="int?" @bind-Value="_articulo.CategoriaBaseId" @bind-Value:after="CambiarBaseArticulo"
+                                   Label="Categoría base" Variant="Variant.Outlined" Dense="true" Clearable="true">
+                            @foreach (var baseCategoria in _basesProducto)
+                            {
+                                <MudSelectItem T="int?" Value="@((int?)baseCategoria.Id)">@baseCategoria.Nombre</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudAutocomplete T="CategoriaOpcion"
+                                         @bind-Value="_articulo.Categoria"
+                                         Label="Subcategoría"
+                                         Placeholder="Escriba una subcategoría..."
+                                         SearchFunc="BuscarSubcategoriasAsync"
+                                         ToStringFunc="@(c => c?.Categoria.Nombre ?? string.Empty)"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         Dense="true"
+                                         Clearable="true"
+                                         ResetValueOnEmptyText="true"
+                                         CoerceText="true"
+                                         Strict="false"
+                                         MaxItems="50"
+                                         Disabled="@(_articulo.CategoriaBaseId is null)" />
+                    </MudItem>
+                }
+                else
+                {
+                    <MudItem xs="12" sm="6">
+                        <MudAutocomplete T="CategoriaOpcion"
+                                         @bind-Value="_articulo.Categoria"
+                                         Label="Categoría"
+                                         Placeholder="Escriba una categoría de insumos"
+                                         SearchFunc="BuscarCategoriasAsync"
+                                         ToStringFunc="@(c => c?.Categoria.Nombre ?? string.Empty)"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         Dense="true"
+                                         Clearable="true"
+                                         ResetValueOnEmptyText="true"
+                                         CoerceText="true"
+                                         Strict="false"
+                                         MaxItems="50" />
+                    </MudItem>
+                }
                 <MudItem xs="12" sm="6">
                     <MudTextField T="string" @bind-Value="_articulo.Codigo" Label="Código" Placeholder="Ej. PRD-001"
                                   Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" />
@@ -101,6 +149,58 @@
                     <MudTextField T="string" @bind-Value="_articulo.Nombre" Label="Nombre" Placeholder="Ej. Franela blanca M"
                                   Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" />
                 </MudItem>
+                @if (_articulo.Tipo == ArticuloTipo.PRODUCTO)
+                {
+                    <MudItem xs="12" sm="6">
+                        <MudTextField T="string" Value="@(_articulo.SkuVisible ?? string.Empty)" Label="SKU"
+                                      Placeholder="Se genera automáticamente al guardar"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Disabled="true" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField T="string" @bind-Value="_articulo.Descripcion" Label="Descripción"
+                                      Placeholder="Descripción del producto"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" />
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudSelect T="int?" @bind-Value="_articulo.MarcaId" Label="Marca (opcional)"
+                                   Variant="Variant.Outlined" Dense="true" Clearable="true">
+                            @foreach (var marca in _marcas)
+                            {
+                                <MudSelectItem T="int?" Value="@((int?)marca.Id)">@marca.Nombre</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    @if (EsBaseRopa)
+                    {
+                        <MudItem xs="12" sm="4">
+                            <MudSelect T="int?" @bind-Value="_articulo.TallaId" Label="Talla"
+                                       Variant="Variant.Outlined" Dense="true" Clearable="true">
+                                @foreach (var talla in _tallas)
+                                {
+                                    <MudSelectItem T="int?" Value="@((int?)talla.Id)">@talla.Nombre</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <MudSelect T="int?" @bind-Value="_articulo.ColorId" Label="Color"
+                                       Variant="Variant.Outlined" Dense="true" Clearable="true">
+                                @foreach (var color in _colores)
+                                {
+                                    <MudSelectItem T="int?" Value="@((int?)color.Id)">@color.Nombre</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <MudSelect T="int?" @bind-Value="_articulo.GeneroId" Label="Género"
+                                       Variant="Variant.Outlined" Dense="true" Clearable="true">
+                                @foreach (var genero in _generos)
+                                {
+                                    <MudSelectItem T="int?" Value="@((int?)genero.Id)">@genero.Nombre</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+                    }
+                }
                 <MudItem xs="12" sm="4">
                     <MudSelect T="UnidadMedida" @bind-Value="_articulo.Unidad" Label="Unidad" Variant="Variant.Outlined" Dense="true">
                         @foreach (var unidad in Enum.GetValues<UnidadMedida>())
@@ -117,13 +217,13 @@
                     <MudNumericField T="decimal" @bind-Value="_articulo.StockMinimo" Label="Stock mínimo" Placeholder="0"
                                      Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" />
                 </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudNumericField T="decimal" @bind-Value="_articulo.StockActual" Label="Stock actual (calculado)"
+                                     Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" Disabled="true" />
+                </MudItem>
                 @if (_articulo.Tipo == ArticuloTipo.PRODUCTO)
                 {
-                    <MudItem xs="12" sm="6">
-                        <MudTextField T="string" @bind-Value="_articulo.Sku" Label="SKU" Placeholder="Ej. FRN-BLA-M"
-                                      Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true" />
-                    </MudItem>
-                    <MudItem xs="12" sm="6">
+                    <MudItem xs="12" sm="4">
                         <MudNumericField T="decimal?" @bind-Value="_articulo.PrecioVenta" Label="Precio de venta (USD)"
                                          Placeholder="0.00" Variant="Variant.Outlined" Margin="Margin.Dense" />
                     </MudItem>
@@ -137,8 +237,12 @@
                     </MudItem>
                 }
             </MudGrid>
-            <MudButton OnClick="GuardarArticuloAsync" Variant="Variant.Filled" Color="Color.Primary" 
-                       StartIcon="@Icons.Material.Filled.Save" Class="mt-4">Guardar</MudButton>
+            <MudStack Row="true" Spacing="2" Class="mt-4">
+                <MudButton OnClick="GuardarArticuloAsync" Variant="Variant.Filled" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Save">
+                    Guardar
+                </MudButton>
+            </MudStack>
             @if (_erroresArticulo.Count > 0)
             {
                 <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mt-3">
@@ -153,72 +257,147 @@
 </MudGrid>
 
 @code {
+    private static readonly HashSet<string> BasesProductoPermitidas = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Ropa", "Accesorios", "Higiene"
+    };
+
     private sealed class FormularioCategoria
     {
         public string Nombre { get; set; } = string.Empty;
         public string? Descripcion { get; set; }
         public ArticuloTipo Tipo { get; set; } = ArticuloTipo.PRODUCTO;
+        public int? CategoriaBaseId { get; set; }
     }
 
     private sealed class FormularioArticulo
     {
         public ArticuloTipo Tipo { get; set; } = ArticuloTipo.PRODUCTO;
+        public int? CategoriaBaseId { get; set; }
         public CategoriaOpcion? Categoria { get; set; }
         public string Codigo { get; set; } = string.Empty;
         public string Nombre { get; set; } = string.Empty;
         public UnidadMedida Unidad { get; set; } = UnidadMedida.UNIDAD;
         public decimal CostoUnitario { get; set; }
         public decimal StockMinimo { get; set; }
-        public string? Sku { get; set; }
+        public decimal StockActual { get; set; }
+        public string? SkuVisible { get; set; }
         public decimal? PrecioVenta { get; set; }
         public string? Descripcion { get; set; }
+        public int? MarcaId { get; set; }
+        public int? TallaId { get; set; }
+        public int? ColorId { get; set; }
+        public int? GeneroId { get; set; }
     }
 
     private sealed record CategoriaOpcion(CategoriaArticulo Categoria);
 
     private readonly FormularioCategoria _categoria = new();
-    private readonly FormularioArticulo _articulo = new();
+    private FormularioArticulo _articulo = new();
     private List<CategoriaArticulo> _categorias = [];
+    private List<MarcaProducto> _marcas = [];
+    private List<TallaProducto> _tallas = [];
+    private List<ColorProducto> _colores = [];
+    private List<GeneroProducto> _generos = [];
     private IReadOnlyList<string> _erroresCategoria = [];
     private IReadOnlyList<string> _erroresArticulo = [];
     private string? _mensaje;
 
-    protected override async Task OnInitializedAsync() => await CargarCategoriasAsync();
+    private List<CategoriaArticulo> _basesProducto =>
+        _categorias.Where(c => c.Tipo == ArticuloTipo.PRODUCTO
+                               && c.CategoriaPadreId is null
+                               && BasesProductoPermitidas.Contains(c.Nombre))
+            .ToList();
+
+    private bool EsBaseRopa => _articulo.CategoriaBaseId is { } baseId
+        && _categorias.FirstOrDefault(c => c.Id == baseId)?.Nombre
+            .Equals("Ropa", StringComparison.OrdinalIgnoreCase) == true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarCategoriasAsync();
+        await CargarComplementosAsync();
+    }
 
     private async Task CargarCategoriasAsync() =>
-        _categorias = await Db.CategoriasArticulo.Where(c => c.Activo).OrderBy(c => c.Nombre).ToListAsync();
+        _categorias = await Db.CategoriasArticulo.AsNoTracking()
+            .Where(c => c.Activo)
+            .OrderBy(c => c.Nombre)
+            .ToListAsync();
+
+    private async Task CargarComplementosAsync()
+    {
+        _marcas = await Db.Marcas.AsNoTracking().Where(m => m.Activo).OrderBy(m => m.Nombre).ToListAsync();
+        _tallas = await Db.Tallas.AsNoTracking().Where(t => t.Activo).OrderBy(t => t.Nombre).ToListAsync();
+        _colores = await Db.Colores.AsNoTracking().Where(c => c.Activo).OrderBy(c => c.Nombre).ToListAsync();
+        _generos = await Db.Generos.AsNoTracking().Where(g => g.Activo).OrderBy(g => g.Nombre).ToListAsync();
+    }
 
     private Task<IEnumerable<CategoriaOpcion>> BuscarCategoriasAsync(string? texto, CancellationToken _)
     {
         var filtro = texto?.Trim();
-        var delTipo = _categorias.Where(c => c.Tipo == _articulo.Tipo);
+        var delTipo = _categorias.Where(c =>
+            c.Tipo == _articulo.Tipo && c.CategoriaPadreId is null);
         var resultado = string.IsNullOrWhiteSpace(filtro)
             ? delTipo
             : delTipo.Where(c => c.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase));
         return Task.FromResult<IEnumerable<CategoriaOpcion>>(resultado.Select(c => new CategoriaOpcion(c)));
     }
 
+    private Task<IEnumerable<CategoriaOpcion>> BuscarSubcategoriasAsync(string? texto, CancellationToken _)
+    {
+        if (_articulo.CategoriaBaseId is not { } baseId)
+            return Task.FromResult<IEnumerable<CategoriaOpcion>>([]);
+
+        var filtro = texto?.Trim();
+        var deLaBase = _categorias.Where(c =>
+            c.Tipo == ArticuloTipo.PRODUCTO && c.CategoriaPadreId == baseId);
+        var resultado = string.IsNullOrWhiteSpace(filtro)
+            ? deLaBase
+            : deLaBase.Where(c => c.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase));
+        return Task.FromResult<IEnumerable<CategoriaOpcion>>(resultado.Select(c => new CategoriaOpcion(c)));
+    }
+
     private void CambiarTipoArticulo()
     {
-        if (_articulo.Categoria?.Categoria.Tipo != _articulo.Tipo)
-        {
+        _articulo.CategoriaBaseId = null;
+        _articulo.Categoria = null;
+        _articulo.MarcaId = null;
+        _articulo.TallaId = null;
+        _articulo.ColorId = null;
+        _articulo.GeneroId = null;
+    }
+
+    private void CambiarBaseArticulo()
+    {
+        if (_articulo.Categoria?.Categoria.CategoriaPadreId != _articulo.CategoriaBaseId)
             _articulo.Categoria = null;
+        if (!EsBaseRopa)
+        {
+            _articulo.TallaId = null;
+            _articulo.ColorId = null;
+            _articulo.GeneroId = null;
         }
     }
 
     private async Task GuardarCategoriaAsync()
     {
         _mensaje = null;
-        var resultado = await RegistrarCategoriaHandler.HandleAsync(
-            new RegistrarCategoria.Command(_categoria.Nombre, _categoria.Descripcion, _categoria.Tipo));
+        var resultado = await RegistrarCategoriaHandler.HandleAsync(new RegistrarCategoria.Command(
+            _categoria.Nombre,
+            _categoria.Descripcion,
+            _categoria.Tipo,
+            _categoria.Tipo == ArticuloTipo.PRODUCTO ? _categoria.CategoriaBaseId : null));
         _erroresCategoria = resultado.Errores;
         if (resultado.Exitoso)
         {
             _categoria.Nombre = string.Empty;
             _categoria.Descripcion = null;
+            _categoria.CategoriaBaseId = null;
             await CargarCategoriasAsync();
             var categoriaSeleccionada = _categorias.FirstOrDefault(c => c.Id == resultado.CategoriaId);
             _articulo.Tipo = _categoria.Tipo;
+            _articulo.CategoriaBaseId = categoriaSeleccionada?.CategoriaPadreId;
             _articulo.Categoria = categoriaSeleccionada is null ? null : new CategoriaOpcion(categoriaSeleccionada);
             _categoria.Tipo = ArticuloTipo.PRODUCTO;
             _mensaje = "Categoría registrada.";
@@ -238,27 +417,38 @@
             var categoria = _categorias.FirstOrDefault(c =>
                 c.Id == categoriaSeleccionada.Categoria.Id && c.Tipo == _articulo.Tipo);
             _articulo.Categoria = categoria is null ? null : new CategoriaOpcion(categoria);
+            _articulo.CategoriaBaseId = categoria?.CategoriaPadreId;
         }
     }
 
     private async Task GuardarArticuloAsync()
     {
         _mensaje = null;
-        var comando = new RegistrarArticulo.Command(
+        var resultado = await RegistrarArticuloHandler.HandleAsync(new RegistrarArticulo.Command(
             _articulo.Codigo, _articulo.Nombre, _articulo.Unidad, _articulo.CostoUnitario,
             _articulo.Categoria?.Categoria.Id ?? 0, _articulo.Tipo, _articulo.PrecioVenta,
-            _articulo.Sku, _articulo.Descripcion, _articulo.StockMinimo);
-        var resultado = await RegistrarArticuloHandler.HandleAsync(comando);
+            _articulo.Descripcion, _articulo.StockMinimo,
+            _articulo.MarcaId, _articulo.TallaId, _articulo.ColorId, _articulo.GeneroId));
         _erroresArticulo = resultado.Errores;
         if (resultado.Exitoso)
         {
-            _articulo.Codigo = string.Empty;
-            _articulo.Nombre = string.Empty;
-            _articulo.Sku = null;
-            _articulo.PrecioVenta = null;
-            _articulo.Descripcion = null;
-            _articulo.StockMinimo = 0;
+            LimpiarParaSiguienteArticulo();
             _mensaje = "Artículo registrado en el catálogo.";
         }
+    }
+
+    private void LimpiarParaSiguienteArticulo()
+    {
+        _articulo.Codigo = string.Empty;
+        _articulo.Nombre = string.Empty;
+        _articulo.SkuVisible = null;
+        _articulo.PrecioVenta = null;
+        _articulo.Descripcion = null;
+        _articulo.StockMinimo = 0;
+        _articulo.StockActual = 0;
+        _articulo.MarcaId = null;
+        _articulo.TallaId = null;
+        _articulo.ColorId = null;
+        _articulo.GeneroId = null;
     }
 }

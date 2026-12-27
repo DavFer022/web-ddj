@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SistemaDDJ.Tests.Infrastructure;
 using SistemaDDJ.Web.Modules.Inventario.Data;
 using SistemaDDJ.Web.Modules.Inventario.Entities;
+using SistemaDDJ.Web.Modules.Inventario.Features.ActualizarArticulo;
 using SistemaDDJ.Web.Modules.Inventario.Features.ActualizarCategoria;
 using SistemaDDJ.Web.Modules.Inventario.Features.CambiarEstadoCategoria;
 using SistemaDDJ.Web.Modules.Inventario.Features.RegistrarArticulo;
@@ -25,11 +26,11 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
     [Fact]
     public async Task RegistrarProducto_CreaArticuloYRegistroDeProducto()
     {
-        var categoriaId = await CrearCategoriaAsync("Ropa");
+        var categoriaId = await CrearSubcategoriaProductoAsync("Accesorios", "Tazas");
 
         var resultado = await new RegistrarArticulo.Handler(_db).HandleAsync(ComandoProducto(categoriaId));
 
-        Assert.True(resultado.Exitoso);
+        Assert.True(resultado.Exitoso, string.Join(" | ", resultado.Errores));
         await using var verificacion = bd.CrearContexto();
         var articulo = await verificacion.Articulos.SingleAsync();
         Assert.Equal(resultado.ArticuloId, articulo.Id);
@@ -38,8 +39,130 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
         var producto = await verificacion.Productos.SingleAsync();
         Assert.Equal(articulo.Id, producto.ArticuloId);
         Assert.Equal(12.00m, producto.PrecioVenta);
-        Assert.Equal("FRN-BLA-M", producto.Sku);
+        Assert.Equal("TAZ-0001", producto.Sku);
         Assert.Empty(await verificacion.Insumos.ToListAsync());
+    }
+
+    [Fact]
+    public async Task RegistrarProductoRopa_GeneraSkuConMarcaYTallaYGuardaComplementos()
+    {
+        var categoriaId = await CrearSubcategoriaProductoAsync("Ropa", "Brasier");
+        var complementos = await CrearComplementosAsync("Jordan", "M", "Rojo", "Femenino");
+
+        var resultado = await new RegistrarArticulo.Handler(_db).HandleAsync(ComandoProducto(categoriaId) with
+        {
+            MarcaId = complementos.MarcaId,
+            TallaId = complementos.TallaId,
+            ColorId = complementos.ColorId,
+            GeneroId = complementos.GeneroId,
+            Descripcion = "Brasier de algodón"
+        });
+
+        Assert.True(resultado.Exitoso, string.Join(" | ", resultado.Errores));
+        await using var verificacion = bd.CrearContexto();
+        var producto = await verificacion.Productos.SingleAsync();
+        Assert.Equal("BRA-0001-JOR-M", producto.Sku);
+        Assert.Equal("Brasier de algodón", producto.Descripcion);
+        Assert.Equal(complementos.MarcaId, producto.MarcaId);
+        Assert.Equal(complementos.TallaId, producto.TallaId);
+        Assert.Equal(complementos.ColorId, producto.ColorId);
+        Assert.Equal(complementos.GeneroId, producto.GeneroId);
+    }
+
+    [Fact]
+    public async Task RegistrarProductoAccesorio_SinMarca_OmiteLaMarcaDelSku()
+    {
+        var categoriaId = await CrearSubcategoriaProductoAsync("Accesorios", "Correas");
+
+        var resultado = await new RegistrarArticulo.Handler(_db).HandleAsync(ComandoProducto(categoriaId));
+
+        Assert.True(resultado.Exitoso, string.Join(" | ", resultado.Errores));
+        var producto = await _db.Productos.SingleAsync();
+        Assert.Equal("COR-0001", producto.Sku);
+        Assert.Null(producto.MarcaId);
+    }
+
+    [Fact]
+    public async Task RegistrarProductoRopa_SinTallaColorOGenero_Rechaza()
+    {
+        var categoriaId = await CrearSubcategoriaProductoAsync("Ropa", "Brasier");
+
+        var resultado = await new RegistrarArticulo.Handler(_db).HandleAsync(ComandoProducto(categoriaId));
+
+        Assert.False(resultado.Exitoso);
+        Assert.Contains(resultado.Errores, e => e.Contains("Talla", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(resultado.Errores, e => e.Contains("Color", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(resultado.Errores, e => e.Contains("Género", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(0, await _db.Articulos.CountAsync());
+    }
+
+    [Fact]
+    public async Task RegistrarProducto_ConCategoriaBase_RechazaPorFaltaSubcategoria()
+    {
+        var categoriaId = await CrearCategoriaAsync("Accesorios", ArticuloTipo.PRODUCTO);
+
+        var resultado = await new RegistrarArticulo.Handler(_db).HandleAsync(ComandoProducto(categoriaId));
+
+        Assert.False(resultado.Exitoso);
+        Assert.Contains(resultado.Errores, e => e.Contains("subcategoría", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(0, await _db.Articulos.CountAsync());
+    }
+
+    [Fact]
+    public async Task ActualizarArticulo_EditaProductoSinCambiarElSku()
+    {
+        var categoriaId = await CrearSubcategoriaProductoAsync("Accesorios", "Tazas");
+        var registrado = await new RegistrarArticulo.Handler(_db).HandleAsync(ComandoProducto(categoriaId));
+        Assert.True(registrado.Exitoso, string.Join(" | ", registrado.Errores));
+        var marca = new MarcaProducto { Nombre = "Duralex" };
+        _db.Marcas.Add(marca);
+        await _db.SaveChangesAsync();
+
+        var resultado = await new ActualizarArticulo.Handler(_db).HandleAsync(new ActualizarArticulo.Command(
+            registrado.ArticuloId!.Value,
+            Codigo: "PRD-100",
+            Nombre: "Taza blanca 11 oz",
+            Unidad: UnidadMedida.UNIDAD,
+            CostoUnitario: 1.50m,
+            CategoriaId: categoriaId,
+            Tipo: ArticuloTipo.PRODUCTO,
+            PrecioVenta: 5.00m,
+            Descripcion: "Taza para sublimar",
+            StockMinimo: 10m,
+            MarcaId: marca.Id));
+
+        Assert.True(resultado.Exitoso, string.Join(" | ", resultado.Errores));
+        await using var verificacion = bd.CrearContexto();
+        var articulo = await verificacion.Articulos.SingleAsync();
+        var producto = await verificacion.Productos.SingleAsync();
+        Assert.Equal("PRD-100", articulo.Codigo);
+        Assert.Equal("Taza blanca 11 oz", articulo.Nombre);
+        Assert.Equal("TAZ-0001", producto.Sku);
+        Assert.Equal(5.00m, producto.PrecioVenta);
+        Assert.Equal("Taza para sublimar", producto.Descripcion);
+        Assert.Equal(marca.Id, producto.MarcaId);
+    }
+
+    [Fact]
+    public async Task ActualizarArticulo_RechazaCambiarElTipo()
+    {
+        var categoriaId = await CrearSubcategoriaProductoAsync("Accesorios", "Tazas");
+        var registrado = await new RegistrarArticulo.Handler(_db).HandleAsync(ComandoProducto(categoriaId));
+        Assert.True(registrado.Exitoso, string.Join(" | ", registrado.Errores));
+
+        var resultado = await new ActualizarArticulo.Handler(_db).HandleAsync(new ActualizarArticulo.Command(
+            registrado.ArticuloId!.Value,
+            Codigo: "PRD-001",
+            Nombre: "Franela blanca M",
+            Unidad: UnidadMedida.UNIDAD,
+            CostoUnitario: 4.50m,
+            CategoriaId: categoriaId,
+            Tipo: ArticuloTipo.INSUMO,
+            Descripcion: "Descripción de insumo"));
+
+        Assert.False(resultado.Exitoso);
+        Assert.Contains(resultado.Errores, e => e.Contains("tipo", StringComparison.OrdinalIgnoreCase));
+        Assert.Single(await _db.Productos.ToListAsync());
     }
 
     [Fact]
@@ -60,7 +183,7 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
     [Fact]
     public async Task RegistrarProducto_RechazaPrecioDeVentaNoPositivo()
     {
-        var categoriaId = await CrearCategoriaAsync("Ropa");
+        var categoriaId = await CrearSubcategoriaProductoAsync("Accesorios", "Tazas");
         var comando = ComandoProducto(categoriaId) with { PrecioVenta = 0m };
 
         var resultado = await new RegistrarArticulo.Handler(_db).HandleAsync(comando);
@@ -71,17 +194,18 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
     }
 
     [Fact]
-    public async Task RegistrarProducto_RechazaSkuDuplicado()
+    public async Task RegistrarProducto_GeneraSkuConsecutivosDeCuatroDigitos()
     {
-        var categoriaId = await CrearCategoriaAsync("Ropa");
+        var categoriaId = await CrearSubcategoriaProductoAsync("Accesorios", "Tazas");
         var handler = new RegistrarArticulo.Handler(_db);
-        await handler.HandleAsync(ComandoProducto(categoriaId));
 
-        var resultado = await handler.HandleAsync(ComandoProducto(categoriaId) with { Codigo = "PRD-002" });
+        var primero = await handler.HandleAsync(ComandoProducto(categoriaId));
+        var segundo = await handler.HandleAsync(ComandoProducto(categoriaId) with { Codigo = "PRD-002" });
 
-        Assert.False(resultado.Exitoso);
-        Assert.Contains(resultado.Errores, e => e.Contains("SKU"));
-        Assert.Equal(1, await _db.Articulos.CountAsync());
+        Assert.True(primero.Exitoso, string.Join(" | ", primero.Errores));
+        Assert.True(segundo.Exitoso, string.Join(" | ", segundo.Errores));
+        var skus = await _db.Productos.Select(p => p.Sku).OrderBy(s => s).ToListAsync();
+        Assert.Equal(["TAZ-0001", "TAZ-0002"], skus);
     }
 
     [Fact]
@@ -134,16 +258,30 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
     }
 
     [Fact]
-    public async Task RegistrarCategoria_CreaCategoriaActiva()
+    public async Task RegistrarCategoria_CreaSubcategoriaBajoBaseActiva()
+    {
+        var baseId = await CrearCategoriaAsync("Accesorios", ArticuloTipo.PRODUCTO);
+
+        var resultado = await new RegistrarCategoria.Handler(_db).HandleAsync(
+            new RegistrarCategoria.Command("Tazas", "Artículos sublimables", ArticuloTipo.PRODUCTO, baseId));
+
+        Assert.True(resultado.Exitoso, string.Join(" | ", resultado.Errores));
+        var categoria = await _db.CategoriasArticulo.SingleAsync(c => c.Id == resultado.CategoriaId);
+        Assert.Equal("Tazas", categoria.Nombre);
+        Assert.Equal(ArticuloTipo.PRODUCTO, categoria.Tipo);
+        Assert.Equal(baseId, categoria.CategoriaPadreId);
+        Assert.True(categoria.Activo);
+    }
+
+    [Fact]
+    public async Task RegistrarCategoria_ProductoSinBaseNiPadre_Rechaza()
     {
         var resultado = await new RegistrarCategoria.Handler(_db).HandleAsync(
             new RegistrarCategoria.Command("Tazas", "Artículos sublimables", ArticuloTipo.PRODUCTO));
 
-        Assert.True(resultado.Exitoso);
-        var categoria = await _db.CategoriasArticulo.SingleAsync();
-        Assert.Equal("Tazas", categoria.Nombre);
-        Assert.Equal(ArticuloTipo.PRODUCTO, categoria.Tipo);
-        Assert.True(categoria.Activo);
+        Assert.False(resultado.Exitoso);
+        Assert.Contains(resultado.Errores, e => e.Contains("subcategoría", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(0, await _db.CategoriasArticulo.CountAsync());
     }
 
     [Fact]
@@ -189,7 +327,7 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
     [Fact]
     public async Task ActualizarCategoria_NoPermiteCambiarTipoSiTieneArticulos()
     {
-        var categoriaId = await CrearCategoriaAsync("Ropa", ArticuloTipo.PRODUCTO);
+        var categoriaId = await CrearSubcategoriaProductoAsync("Accesorios", "Tazas");
         var registrado = await new RegistrarArticulo.Handler(_db).HandleAsync(ComandoProducto(categoriaId));
         Assert.True(registrado.Exitoso, string.Join(" | ", registrado.Errores));
 
@@ -198,7 +336,8 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
 
         Assert.False(resultado.Exitoso);
         Assert.Contains(resultado.Errores, e => e.Contains("artículos", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(ArticuloTipo.PRODUCTO, (await _db.CategoriasArticulo.SingleAsync()).Tipo);
+        Assert.Equal(ArticuloTipo.PRODUCTO,
+            (await _db.CategoriasArticulo.SingleAsync(c => c.Id == categoriaId)).Tipo);
     }
 
     [Fact]
@@ -223,6 +362,35 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
         return categoria.Id;
     }
 
+    private async Task<int> CrearSubcategoriaProductoAsync(string nombreBase, string nombreSubcategoria)
+    {
+        var baseId = await CrearCategoriaAsync(nombreBase, ArticuloTipo.PRODUCTO);
+        var subcategoria = new CategoriaArticulo
+        {
+            Nombre = nombreSubcategoria,
+            Tipo = ArticuloTipo.PRODUCTO,
+            CategoriaPadreId = baseId
+        };
+        _db.CategoriasArticulo.Add(subcategoria);
+        await _db.SaveChangesAsync();
+        return subcategoria.Id;
+    }
+
+    private async Task<(int MarcaId, int TallaId, int ColorId, int GeneroId)> CrearComplementosAsync(
+        string marca, string talla, string color, string genero)
+    {
+        var marcaProducto = new MarcaProducto { Nombre = marca };
+        var tallaProducto = new TallaProducto { Nombre = talla };
+        var colorProducto = new ColorProducto { Nombre = color };
+        var generoProducto = new GeneroProducto { Nombre = genero };
+        _db.Marcas.Add(marcaProducto);
+        _db.Tallas.Add(tallaProducto);
+        _db.Colores.Add(colorProducto);
+        _db.Generos.Add(generoProducto);
+        await _db.SaveChangesAsync();
+        return (marcaProducto.Id, tallaProducto.Id, colorProducto.Id, generoProducto.Id);
+    }
+
     private static RegistrarArticulo.Command ComandoProducto(int categoriaId) => new(
         Codigo: "PRD-001",
         Nombre: "Franela blanca M",
@@ -230,8 +398,7 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
         CostoUnitario: 4.50m,
         CategoriaId: categoriaId,
         Tipo: ArticuloTipo.PRODUCTO,
-        PrecioVenta: 12.00m,
-        Sku: "FRN-BLA-M");
+        PrecioVenta: 12.00m);
 
     private static RegistrarArticulo.Command ComandoInsumo(int categoriaId) => new(
         Codigo: "INS-004",
@@ -245,7 +412,9 @@ public sealed class CatalogoArticulosTests(BaseDatosPruebaInventario bd) : IAsyn
     private async Task LimpiarAsync() =>
         await _db.Database.ExecuteSqlRawAsync(
             "TRUNCATE inventario.detalle_movimiento_inventario, inventario.movimiento_inventario, inventario.insumo, " +
-            "inventario.producto, inventario.articulo, inventario.categoria_articulo, inventario.proveedor RESTART IDENTITY CASCADE");
+            "inventario.producto, inventario.articulo, inventario.categoria_articulo, " +
+            "inventario.marca_producto, inventario.talla_producto, inventario.color_producto, inventario.genero_producto, " +
+            "inventario.proveedor RESTART IDENTITY CASCADE");
 }
 
 [CollectionDefinition(Nombre, DisableParallelization = true)]

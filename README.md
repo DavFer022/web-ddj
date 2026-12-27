@@ -17,6 +17,8 @@ Para configurar una conexión en tu equipo:
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=127.0.0.1;Port=5433;Database=web_ddj;Username=postgres;Password=<tu-contraseña>" --project src/SistemaDDJ.Web
 ```
 
+Las imágenes de producto se guardan como archivos fuera de `wwwroot`, en `<ContentRootPath>/image-storage` por defecto. Para usar otro volumen persistente, configura `ImageStorage:RootPath` (variable de entorno `ImageStorage__RootPath` o User Secrets); el directorio debe existir o poder crearse y respaldarse junto con la base de datos.
+
 Ejecuta la aplicación:
 
 ```sh

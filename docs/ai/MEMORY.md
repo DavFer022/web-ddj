@@ -10,9 +10,10 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 - Inventario (HU-04 a HU-10) y Personalización (HU-11, HU-13 a HU-16) están integrados en `develop`.
 - `feature/inventario-extras` ya fusionada en `develop` (`8cfd7b2`, PR #5): reporte de compras (confirmado por el usuario) y QR modal; S4 verificada con Playwright (tema claro tras preview, modal solo QR). Seguimiento en `odd/tasks/extras.md`.
 - `feature/personalizacion-calendario` desde `develop`: S2 implementado y verificado en navegador; commit `a1facb9` pusheado a `origin/feature/personalizacion-calendario` (sin PR).
-- Build: 0 errores; suite completa 109/109, incluidas `QrPrintBrowserTests` y `CalendarioBrowserTests` (Playwright + Chromium).
+- `feature/inventario-productos` desde `develop`: Compras con filtro por tipo y validación clara; categorías base/subcategoría, complementos de producto, SKU automático, pestaña Configuración, modal de edición desde Resumen y catálogo, gestión de imágenes de producto (Fase 1 del análisis) y carga masiva desde `.xlsx` (`/inventario/carga-masiva`, SKU conservado, costo vacío = 0, stock inicial por movimiento). Sin commit; seguimiento en `odd/tasks/inventario-productos.md` y `odd/tasks/extras.md`.
+- Build: 0 errores; verificación focalizada de importación 7/7 y de Inventario 11/11 (Playwright + Chromium). Suite completa 134/135: único fallo `CalendarioBrowserTests.OrdersPageWithoutQueryKeepsItsOriginalFormBehavior` por carga bajo suite completa, aislado pasa 1/1. `AssemblyInfo.cs` desactiva el paralelismo a nivel de ensamblado dentro de esta solución.
 - UI migrada a **MudBlazor 9.12.0** con layout, tema propio y selectores con autocompletado (`MudAutocomplete`). Rutas: `/inventario` (solo dashboard y catálogo con botón FAB sticky), `/inventario/catalogo` (alta de categorías y artículos), `/inventario/proveedores`, `/inventario/compras` (con historial de compras), `/inventario/ventas`, `/inventario/consumos` y `/inventario/ajustes`.
-- Pendientes de las extras: importar hoja de cálculo (falta archivo de ejemplo) y acciones del calendario en una rama de Personalización posterior al merge. Acceso y Clientes aún tienen funcionalidad pendiente.
+- Pendientes: Acceso y Clientes aún tienen funcionalidad pendiente.
 
 ## Decisiones y por qué
 
@@ -23,6 +24,9 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 - Compras consolidan líneas repetidas, actualizan el costo de referencia por línea y generan referencias `FAC-00001` con una secuencia sincronizada con referencias FAC previas; ventas guardan el precio aplicado como snapshot.
 - El PDF de compra usa `window.print()` y el diálogo del navegador; no requiere una librería PDF.
 - Las categorías se editan desde un diálogo; eliminar es baja lógica (`activo = false`) y se pueden reactivar.
+- Productos: categorías como subcategorías de bases fijas (`Ropa`, `Accesorios`, `Higiene`); complementos `Marca/Talla/Color/Genero` en tablas propias, exigidos solo en Ropa (marca siempre opcional). El seeder asegura bases y complementos al iniciar en Development.
+- SKU de producto: automático en el servidor (`BRA-0001-JOR-M`), secuencia de 4 dígitos por prefijo de subcategoría, sin marca si no hay; inmutable al editar. El stock se calcula desde movimientos, nunca se persiste.
+- Imágenes de producto (Fase 1): binarios en `ImageStorage:RootPath` fuera de `wwwroot` (por defecto `<ContentRootPath>/image-storage`, gitignored), metadatos en `producto_imagen` (una imagen activa), validación por magic bytes + resize a 1600 px con SixLabors.ImageSharp 4.1.4, endpoint `GET /inventario/imagenes/{articuloId}`, alta/cambio/baja desde el modal de edición y miniatura en la fila de Resumen y catálogo.
 - Los `MudAutocomplete` con entidades EF usan wrappers `record` al configurar `Strict="false"`, para reabrir opciones sin depender de igualdad por referencia.
 - `AppSmokeTests` inyectan `DDJ_TEST_CONNECTION` mediante `ConfigureHostConfiguration` antes de que `Program` valide `DefaultConnection`; `InventarioModule` registra `IInventarioPublicApi` que consume Personalización.
 - Ventas: precio fijo desde `producto.precio_venta`; la venta a crédito solo exige `cliente_id` (el cargo se hará en HU-19).
@@ -49,5 +53,5 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 
 ## Próximos pasos
 
-- Cerrar S2 con la revisión del usuario (commit/push solo tras confirmación) y completar la carga masiva (S3, pendiente de archivo de ejemplo).
+- Cerrar `feature/inventario-productos` tras revisión del usuario (commit/push solo tras confirmación), incluyendo la carga masiva (S3/T11).
 - Completar CRM/clientes (HU-18 a HU-22) e implementar autenticación (HU-01) para retirar el usuario actual temporal.

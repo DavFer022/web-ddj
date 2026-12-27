@@ -46,7 +46,7 @@ src/SistemaDDJ.Web/
 
 ## Reglas de identificadores
 
-- `int` autoincremental: `USUARIO`, `ROL`, `CATEGORIA_ARTICULO`, `ARTICULO`, `PRODUCTO`, `INSUMO`, `PROVEEDOR`, `DETALLE_MOVIMIENTO_INVENTARIO`, `DETALLE_ORDEN_SERVICIO`, `TECNICA_PERSONALIZACION`, `BENEFICIO_FIDELIDAD`.
+- `int` autoincremental: `USUARIO`, `ROL`, `CATEGORIA_ARTICULO`, `ARTICULO`, `PRODUCTO`, `INSUMO`, `PROVEEDOR`, `DETALLE_MOVIMIENTO_INVENTARIO`, `DETALLE_ORDEN_SERVICIO`, `TECNICA_PERSONALIZACION`, `BENEFICIO_FIDELIDAD`, `MARCA_PRODUCTO`, `TALLA_PRODUCTO`, `COLOR_PRODUCTO`, `GENERO_PRODUCTO`.
 - `uuid` UUIDv7: `CLIENTE`, `MOVIMIENTO_INVENTARIO`, `ORDEN_SERVICIO`, `MOVIMIENTO_CUENTA_CLIENTE`, `MOVIMIENTO_FIDELIDAD_CLIENTE`, `NOTIFICACION`.
 
 ## Módulo Acceso (esquema `acceso`)
@@ -106,6 +106,7 @@ src/SistemaDDJ.Web/
 | categoria_articulo | nombre | varchar(100) UK | Nombre único | |
 | categoria_articulo | descripcion | text | Descripción (opcional) | |
 | categoria_articulo | tipo | varchar(20) | `PRODUCTO` o `INSUMO`; define el tipo de sus artículos | |
+| categoria_articulo | categoria_padre_id | int FK nullable | Categoría base si es subcategoría de producto; nulo en bases e insumos | → categoria_articulo |
 | categoria_articulo | activo | boolean | Baja lógica | |
 | articulo | id | int PK | Identificador del artículo | ← producto, insumo, detalle_movimiento_inventario |
 | articulo | codigo | varchar(30) UK | Código único | |
@@ -116,8 +117,38 @@ src/SistemaDDJ.Web/
 | articulo | activo | boolean | Baja lógica | |
 | articulo | categoria_id | int FK | Categoría del artículo | → categoria_articulo |
 | producto | articulo_id | int PK, FK | Artículo de venta | → articulo (1:1) |
-| producto | sku | varchar(30) UK | SKU comercial | |
+| producto | sku | varchar(30) UK | SKU generado automáticamente al registrar | |
 | producto | precio_venta | numeric(18,2) | Precio de venta, mayor que 0 | |
+| producto | descripcion | text | Descripción comercial del producto (opcional) | |
+| producto | marca_id | int FK nullable | Marca opcional; si falta se omite del SKU | → marca_producto |
+| producto | talla_id | int FK nullable | Obligatoria solo en productos de Ropa | → talla_producto |
+| producto | color_id | int FK nullable | Obligatorio solo en productos de Ropa | → color_producto |
+| producto | genero_id | int FK nullable | Obligatorio solo en productos de Ropa | → genero_producto |
+| marca_producto | id | int PK | Identificador de la marca | ← producto |
+| marca_producto | nombre | varchar(100) UK | Nombre único | |
+| marca_producto | activo | boolean | Baja lógica | |
+| talla_producto | id | int PK | Identificador de la talla | ← producto |
+| talla_producto | nombre | varchar(30) UK | Nombre único | |
+| talla_producto | activo | boolean | Baja lógica | |
+| color_producto | id | int PK | Identificador del color | ← producto |
+| color_producto | nombre | varchar(100) UK | Nombre único | |
+| color_producto | activo | boolean | Baja lógica | |
+| genero_producto | id | int PK | Identificador del género | ← producto |
+| genero_producto | nombre | varchar(100) UK | Nombre único | |
+| genero_producto | activo | boolean | Baja lógica | |
+| producto_imagen | id | uuid PK | Identificador de la imagen | ← producto |
+| producto_imagen | articulo_id | int FK | Producto dueño; índice único sobre activos (una imagen activa) | → producto |
+| producto_imagen | clave | varchar(255) | Nombre de archivo generado (GUID + extensión), nunca nombre del usuario | |
+| producto_imagen | nombre_original | varchar(255) | Nombre original del archivo subido | |
+| producto_imagen | content_type | varchar(50) | `image/jpeg`, `image/png` o `image/webp` | |
+| producto_imagen | tamano_bytes | bigint | Tamaño del binario procesado | |
+| producto_imagen | ancho | int | Ancho en píxeles tras redimensionar | |
+| producto_imagen | alto | int | Alto en píxeles tras redimensionar | |
+| producto_imagen | hash_sha256 | varchar(64) | Hash del archivo almacenado | |
+| producto_imagen | texto_alt | varchar(200) | Texto alternativo (opcional) | |
+| producto_imagen | orden | int | Orden para ampliación futura a varias imágenes | |
+| producto_imagen | activo | boolean | Baja lógica; al cambiar la foto se desactiva la anterior | |
+| producto_imagen | creado_en | timestamptz | Fecha de registro | |
 | insumo | articulo_id | int PK, FK | Artículo de personalización | → articulo (1:1) |
 | insumo | descripcion | text | Descripción del insumo | ← detalle_orden_servicio (integración) |
 | proveedor | id | int PK | Identificador del proveedor | ← movimiento_inventario |
@@ -148,6 +179,9 @@ src/SistemaDDJ.Web/
 | detalle_movimiento_inventario | precio_unitario | numeric(18,2) | Precio aplicado en venta (opcional, mayor o igual que 0) | |
 
 Las compras generan referencias `FAC-00001`, `FAC-00002`, etc. con la secuencia `inventario.compra_proveedor_referencia_seq`.
+
+Las categorías de producto son subcategorías de las bases fijas `Ropa`, `Accesorios` e `Higiene` (`categoria_padre_id`); las de insumo no tienen padre. El SKU de producto se genera en el servidor como `XXX-0001[-MAR][-TALLA]` (3 letras de la subcategoría, secuencia de 4 dígitos por prefijo, marca opcional y talla solo en Ropa) y no cambia al editar el artículo. El stock nunca se persiste: se calcula desde `detalle_movimiento_inventario`.
+Las imágenes de producto siguen la Fase 1 de `docs/ai/analisis-registro-imagenes.md`: los binarios viven en `ImageStorage:RootPath` (por defecto `<ContentRootPath>/image-storage`, fuera de `wwwroot` e ignorado por git), no en PostgreSQL; la tabla `producto_imagen` guarda solo metadatos y se sirven por `GET /inventario/imagenes/{articuloId:int}`. Al subir se validan los magic bytes con ImageSharp, se redimensiona a máx. 1600 px y se genera una clave con GUID; cambiar o eliminar desactiva la fila anterior y borra el archivo del disco.
 
 ## Módulo Personalizacion (esquema `personalizacion`)
 
