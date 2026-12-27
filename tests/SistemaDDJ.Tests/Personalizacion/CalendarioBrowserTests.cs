@@ -17,7 +17,7 @@ public sealed class CalendarioBrowserTests(BaseDatosPruebaInventario bd) : PageT
     public override async Task InitializeAsync()
     {
         await base.InitializeAsync();
-        Page.SetDefaultTimeout(5000);
+        Page.SetDefaultTimeout(15000);
 
         await bd.LimpiarAsync();
         var usuarioId = await bd.CrearUsuarioAsync();

@@ -76,13 +76,21 @@ else
             <MudTextField T="string" @bind-Value="_notas" Label="Notas"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
-        <MudItem xs="12" md="3" Class="d-flex align-center">
-            <MudText Typo="Typo.body2" Class="mud-text-secondary">Referencia automática al registrar: FAC-00001</MudText>
+        <MudItem xs="12" md="3">
+            <MudSelect T="string" @bind-Value="_filtroTipo" @bind-Value:after="LimpiarArticulosFueraDelFiltro"
+                       Label="Tipo de artículo" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                <MudSelectItem T="string" Value="@("")">Todos</MudSelectItem>
+                <MudSelectItem T="string" Value="@("PRODUCTO")">Productos</MudSelectItem>
+                <MudSelectItem T="string" Value="@("INSUMO")">Insumos</MudSelectItem>
+            </MudSelect>
         </MudItem>
     </MudGrid>
 </MudPaper>
 
-<MudText Typo="Typo.h6" Class="mb-2">Líneas de compra</MudText>
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
+    <MudText Typo="Typo.h6">Líneas de compra</MudText>
+    <MudText Typo="Typo.body2" Class="mud-text-secondary">Referencia automática al registrar: FAC-00001</MudText>
+</MudStack>
 <MudPaper Elevation="1" Class="mb-3">
     <MudTable T="LineaCompra" Items="_lineas" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm">
         <HeaderContent>
@@ -183,7 +191,7 @@ else
         public bool ActualizarCostoReferencia { get; set; }
     }
 
-    private sealed record ArticuloOpcion(Articulo Articulo);
+    private sealed record ArticuloOpcion(Articulo Articulo, ArticuloTipo Tipo);
 
     private sealed record CompraResumen(
         Guid Id,
@@ -195,7 +203,8 @@ else
 
     private UsuarioDto? _usuarioActual;
     private IReadOnlyList<ProveedorDto> _proveedores = [];
-    private List<Articulo> _articulos = [];
+    private List<ArticuloOpcion> _articulos = [];
+    private string _filtroTipo = string.Empty;
     private List<CompraResumen> _compras = [];
     private List<LineaCompra> _lineas = [new()];
     private ProveedorDto? _proveedor;
@@ -209,7 +218,7 @@ else
     {
         _usuarioActual = await Acceso.ObtenerUsuarioActualAsync();
         _proveedores = await ListarProveedoresHandler.HandleAsync(new ListarProveedores.Consulta(SoloActivos: true));
-        _articulos = await Db.Articulos.Where(a => a.Activo).OrderBy(a => a.Nombre).ToListAsync();
+        await CargarArticulosAsync();
         await CargarComprasAsync();
     }
 
@@ -224,15 +233,41 @@ else
         return Task.FromResult<IEnumerable<ProveedorDto>>(resultado);
     }
 
+    private async Task CargarArticulosAsync() =>
+        _articulos = await (from articulo in Db.Articulos.AsNoTracking()
+                            join categoria in Db.CategoriasArticulo.AsNoTracking()
+                                on articulo.CategoriaId equals categoria.Id
+                            where articulo.Activo && categoria.Activo
+                            orderby articulo.Nombre
+                            select new ArticuloOpcion(articulo, categoria.Tipo))
+            .ToListAsync();
+
     private Task<IEnumerable<ArticuloOpcion>> BuscarArticulosAsync(string? texto, CancellationToken _)
     {
         var filtro = texto?.Trim();
-        var resultado = string.IsNullOrWhiteSpace(filtro)
-            ? _articulos
-            : _articulos.Where(a =>
-                a.Codigo.Contains(filtro, StringComparison.OrdinalIgnoreCase)
-                || a.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase));
-        return Task.FromResult<IEnumerable<ArticuloOpcion>>(resultado.Select(a => new ArticuloOpcion(a)));
+        var resultado = _articulos.Where(o =>
+            string.IsNullOrEmpty(_filtroTipo) || o.Tipo.ToString() == _filtroTipo);
+        if (!string.IsNullOrWhiteSpace(filtro))
+        {
+            resultado = resultado.Where(o =>
+                o.Articulo.Codigo.Contains(filtro, StringComparison.OrdinalIgnoreCase)
+                || o.Articulo.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase));
+        }
+        return Task.FromResult<IEnumerable<ArticuloOpcion>>(resultado);
+    }
+
+    private void LimpiarArticulosFueraDelFiltro()
+    {
+        if (string.IsNullOrEmpty(_filtroTipo)) return;
+        foreach (var linea in _lineas)
+        {
+            if (linea.ArticuloSeleccionado is not null
+                && linea.ArticuloSeleccionado.Tipo.ToString() != _filtroTipo)
+            {
+                linea.ArticuloSeleccionado = null;
+                ActualizarCosto(linea);
+            }
+        }
     }
 
     private async Task CargarComprasAsync()
@@ -307,8 +342,27 @@ else
         _mensaje = null;
         if (_usuarioActual is null) return;
 
-        var lineas = _lineas
-            .Where(l => l.ArticuloId != 0 || l.Cantidad != 0 || l.CostoUnitario != 0)
+        if (_proveedor is null)
+        {
+            _errores = ["Selecciona un proveedor."];
+            return;
+        }
+
+        var candidatas = _lineas
+            .Where(l => l.ArticuloSeleccionado is not null || l.Cantidad != 0 || l.CostoUnitario != 0)
+            .ToList();
+        if (candidatas.Count == 0)
+        {
+            _errores = ["Agrega al menos una línea con artículo, cantidad y costo."];
+            return;
+        }
+        if (candidatas.Any(l => l.ArticuloSeleccionado is null))
+        {
+            _errores = ["Selecciona un artículo válido en cada línea con datos."];
+            return;
+        }
+
+        var lineas = candidatas
             .Select(l => new RegistrarCompraProveedor.Linea(
                 l.ArticuloId, l.Cantidad, l.CostoUnitario, l.ActualizarCostoReferencia))
             .ToList();
@@ -323,7 +377,7 @@ else
         _mensaje = $"Compra {resultado.Referencia} registrada con {lineas.Count} línea(s).";
         _lineas = [new()];
         _notas = null;
-        _articulos = await Db.Articulos.Where(a => a.Activo).OrderBy(a => a.Nombre).ToListAsync();
+        await CargarArticulosAsync();
         await CargarComprasAsync();
     }
 

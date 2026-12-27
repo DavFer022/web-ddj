@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # .atl
 *.atl
+
+# Local image storage (outside wwwroot)
+image-storage/

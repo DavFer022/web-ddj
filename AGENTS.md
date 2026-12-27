@@ -21,7 +21,7 @@
 - Identificadores: `int` autoincremental para catálogos y tablas de relación. `uuid` (UUIDv7 con `Guid.CreateVersion7()`) solo para `MOVIMIENTO_INVENTARIO`, `CLIENTE`, `ORDEN_SERVICIO`, `MOVIMIENTO_CUENTA_CLIENTE`, `NOTIFICACION` y `MOVIMIENTO_FIDELIDAD_CLIENTE`. Cada FK usa el tipo de la clave que referencia.
 - Las bajas son lógicas (`activo = false`). No borres filas con historial; las FK usan `ON DELETE RESTRICT`.
 - Inventario ya tiene UI y lógica funcional; `Acceso`, `Personalizacion` y `Clientes` siguen como placeholders. No asumas que la autenticación está implementada.
-- La UI usa MudBlazor; las etiquetas QR de productos se generan con QRCoder. El tema global vive en `Components/Theme/DdjTheme.cs`; los componentes compartidos van en `Components/Shared`.
+- La UI usa MudBlazor; las etiquetas QR de productos se generan con QRCoder y el procesamiento/redimensionado de imágenes con SixLabors.ImageSharp. El tema global vive en `Components/Theme/DdjTheme.cs`; los componentes compartidos van en `Components/Shared`.
 - No guardes contraseñas ni cadenas de conexión reales en archivos versionados; usa .NET User Secrets localmente.
 
 ## Stack y arquitectura

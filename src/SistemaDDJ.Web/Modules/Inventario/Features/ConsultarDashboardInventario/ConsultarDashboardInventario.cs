@@ -34,7 +34,8 @@ public static class ConsultarDashboardInventario
         bool Activo,
         string? Sku,
         decimal? PrecioVenta,
-        string? DescripcionInsumo);
+        string? DescripcionInsumo,
+        string? ImagenUrl);
 
     public sealed record Resultado(
         ResumenStock Productos,
@@ -53,6 +54,9 @@ public static class ConsultarDashboardInventario
                 .ToDictionaryAsync(p => p.ArticuloId, cancellationToken);
             var insumos = await db.Insumos.AsNoTracking()
                 .ToDictionaryAsync(i => i.ArticuloId, cancellationToken);
+            var imagenes = await db.ProductoImagenes.AsNoTracking()
+                .Where(i => i.Activo)
+                .ToDictionaryAsync(i => i.ArticuloId, i => i.Id, cancellationToken);
 
             var busqueda = string.IsNullOrWhiteSpace(consulta.Busqueda)
                 ? null
@@ -86,7 +90,10 @@ public static class ConsultarDashboardInventario
                         a.Activo,
                         producto?.Sku,
                         producto?.PrecioVenta,
-                        insumo?.Descripcion);
+                        insumo?.Descripcion,
+                        imagenes.TryGetValue(a.Id, out var imagenId)
+                            ? $"/inventario/imagenes/{a.Id}?v={imagenId:N}"
+                            : null);
                 })
                 .ToList();
 

@@ -106,6 +106,10 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("activo");
 
+                    b.Property<int?>("CategoriaPadreId")
+                        .HasColumnType("integer")
+                        .HasColumnName("categoria_padre_id");
+
                     b.Property<string>("Descripcion")
                         .HasColumnType("text")
                         .HasColumnName("descripcion");
@@ -124,6 +128,8 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CategoriaPadreId");
+
                     b.HasIndex("Nombre")
                         .IsUnique();
 
@@ -131,6 +137,35 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_categoria_articulo_tipo", "tipo IN ('PRODUCTO', 'INSUMO')");
                         });
+                });
+
+            modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.ColorProducto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("activo");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nombre");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("color_producto", "inventario");
                 });
 
             modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.DetalleMovimientoInventario", b =>
@@ -181,6 +216,35 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.GeneroProducto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("activo");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nombre");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("genero_producto", "inventario");
+                });
+
             modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.Insumo", b =>
                 {
                     b.Property<int>("ArticuloId")
@@ -195,6 +259,35 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
                     b.HasKey("ArticuloId");
 
                     b.ToTable("insumo", "inventario");
+                });
+
+            modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.MarcaProducto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("activo");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nombre");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("marca_producto", "inventario");
                 });
 
             modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.MovimientoInventario", b =>
@@ -279,6 +372,22 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("articulo_id");
 
+                    b.Property<int?>("ColorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("color_id");
+
+                    b.Property<string>("Descripcion")
+                        .HasColumnType("text")
+                        .HasColumnName("descripcion");
+
+                    b.Property<int?>("GeneroId")
+                        .HasColumnType("integer")
+                        .HasColumnName("genero_id");
+
+                    b.Property<int?>("MarcaId")
+                        .HasColumnType("integer")
+                        .HasColumnName("marca_id");
+
                     b.Property<decimal>("PrecioVenta")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -290,15 +399,104 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("sku");
 
+                    b.Property<int?>("TallaId")
+                        .HasColumnType("integer")
+                        .HasColumnName("talla_id");
+
                     b.HasKey("ArticuloId");
+
+                    b.HasIndex("ColorId");
+
+                    b.HasIndex("GeneroId");
+
+                    b.HasIndex("MarcaId");
 
                     b.HasIndex("Sku")
                         .IsUnique();
+
+                    b.HasIndex("TallaId");
 
                     b.ToTable("producto", "inventario", t =>
                         {
                             t.HasCheckConstraint("ck_producto_precio_venta", "precio_venta > 0");
                         });
+                });
+
+            modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.ProductoImagen", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("activo");
+
+                    b.Property<int>("Alto")
+                        .HasColumnType("integer")
+                        .HasColumnName("alto");
+
+                    b.Property<int>("Ancho")
+                        .HasColumnType("integer")
+                        .HasColumnName("ancho");
+
+                    b.Property<int>("ArticuloId")
+                        .HasColumnType("integer")
+                        .HasColumnName("articulo_id");
+
+                    b.Property<string>("Clave")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("clave");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("HashSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("hash_sha256");
+
+                    b.Property<string>("NombreOriginal")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("nombre_original");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer")
+                        .HasColumnName("orden");
+
+                    b.Property<long>("TamanoBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("tamano_bytes");
+
+                    b.Property<string>("TextoAlt")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("texto_alt");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArticuloId")
+                        .IsUnique()
+                        .HasFilter("activo");
+
+                    b.ToTable("producto_imagen", "inventario");
                 });
 
             modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.Proveedor", b =>
@@ -338,6 +536,35 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("proveedor", "inventario");
+                });
+
+            modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.TallaProducto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("activo");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("nombre");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("talla_producto", "inventario");
                 });
 
             modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.TelefonoProveedor", b =>
@@ -388,6 +615,14 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.CategoriaArticulo", b =>
+                {
+                    b.HasOne("SistemaDDJ.Web.Modules.Inventario.Entities.CategoriaArticulo", null)
+                        .WithMany()
+                        .HasForeignKey("CategoriaPadreId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.DetalleMovimientoInventario", b =>
                 {
                     b.HasOne("SistemaDDJ.Web.Modules.Inventario.Entities.Articulo", null)
@@ -425,6 +660,35 @@ namespace SistemaDDJ.Web.Modules.Inventario.Data.Migrations
                     b.HasOne("SistemaDDJ.Web.Modules.Inventario.Entities.Articulo", null)
                         .WithOne()
                         .HasForeignKey("SistemaDDJ.Web.Modules.Inventario.Entities.Producto", "ArticuloId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaDDJ.Web.Modules.Inventario.Entities.ColorProducto", null)
+                        .WithMany()
+                        .HasForeignKey("ColorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaDDJ.Web.Modules.Inventario.Entities.GeneroProducto", null)
+                        .WithMany()
+                        .HasForeignKey("GeneroId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaDDJ.Web.Modules.Inventario.Entities.MarcaProducto", null)
+                        .WithMany()
+                        .HasForeignKey("MarcaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaDDJ.Web.Modules.Inventario.Entities.TallaProducto", null)
+                        .WithMany()
+                        .HasForeignKey("TallaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SistemaDDJ.Web.Modules.Inventario.Entities.ProductoImagen", b =>
+                {
+                    b.HasOne("SistemaDDJ.Web.Modules.Inventario.Entities.Producto", null)
+                        .WithMany()
+                        .HasForeignKey("ArticuloId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

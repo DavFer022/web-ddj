@@ -14,10 +14,19 @@ public sealed class AppHostBrowser : IAsyncDisposable
 
     public string BaseUrl { get; private set; } = string.Empty;
 
-    public async Task StartAsync(string cadenaConexion)
+    public async Task<string> ObtenerSalidaAsync()
+    {
+        if (_standardOutput is null || _standardError is null) return string.Empty;
+        var salida = await Task.WhenAll(_standardOutput, _standardError);
+        return string.Join(Environment.NewLine, salida);
+    }
+
+    public async Task StartAsync(
+        string cadenaConexion,
+        IReadOnlyDictionary<string, string>? variables = null)
     {
         BaseUrl = $"http://127.0.0.1:{ObtenerPuertoLibre()}";
-        IniciarAplicacion(cadenaConexion);
+        IniciarAplicacion(cadenaConexion, variables);
         await EsperarAplicacionAsync();
     }
 
@@ -37,7 +46,7 @@ public sealed class AppHostBrowser : IAsyncDisposable
         }
     }
 
-    private void IniciarAplicacion(string cadenaConexion)
+    private void IniciarAplicacion(string cadenaConexion, IReadOnlyDictionary<string, string>? variables)
     {
         var repositoryRoot = EncontrarRaizDelRepositorio();
         var webProjectDirectory = Path.Combine(repositoryRoot, "src", "SistemaDDJ.Web");
@@ -71,6 +80,10 @@ public sealed class AppHostBrowser : IAsyncDisposable
         startInfo.Environment["DOTNET_ENVIRONMENT"] = "Development";
         startInfo.Environment["ASPNETCORE_URLS"] = BaseUrl;
         startInfo.Environment["ConnectionStrings__DefaultConnection"] = cadenaConexion;
+        if (variables is not null)
+        {
+            foreach (var (clave, valor) in variables) startInfo.Environment[clave] = valor;
+        }
 
         _application = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Could not start the test web application.");

@@ -3,6 +3,7 @@
 @using SistemaDDJ.Web.Modules.Inventario.Entities
 @using SistemaDDJ.Web.Modules.Inventario.Features.ConsultarDashboardInventario
 @inject ConsultarDashboardInventario.Handler DashboardHandler
+@inject IDialogService DialogService
 
 <PageTitle>Inventario | Sistema DD&amp;J</PageTitle>
 
@@ -103,6 +104,7 @@
               Dense="true"
               Breakpoint="Breakpoint.Sm">
         <HeaderContent>
+            <MudTh>Imagen</MudTh>
             <MudTh>Artículo</MudTh>
             <MudTh>Tipo</MudTh>
             <MudTh>Categoría</MudTh>
@@ -110,8 +112,20 @@
             <MudTh Style="text-align: right; white-space: nowrap;">Mínimo</MudTh>
             <MudTh>Estado</MudTh>
             <MudTh>Detalle</MudTh>
+            <MudTh Style="text-align: right;">Acciones</MudTh>
         </HeaderContent>
         <RowTemplate>
+            <MudTd DataLabel="Imagen">
+                @if (context.ImagenUrl is { } url)
+                {
+                    <img class="catalogo-imagen" src="@url" alt="@($"Imagen de {context.Nombre}")" />
+                }
+                else
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.ImageNotSupported" Size="Size.Small"
+                             Class="mud-text-secondary" title="Sin imagen" />
+                }
+            </MudTd>
             <MudTd DataLabel="Artículo">
                 <MudText Typo="Typo.body2"><strong>@context.Codigo</strong> — @context.Nombre</MudText>
                 @if (!context.Activo)
@@ -137,6 +151,12 @@
                 {
                     <span>@context.DescripcionInsumo</span>
                 }
+            </MudTd>
+            <MudTd DataLabel="Acciones" Style="text-align: right;">
+                <MudTooltip Text="Editar artículo">
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small"
+                                   OnClick="() => EditarArticuloAsync(context.ArticuloId)" aria-label="Editar artículo" />
+                </MudTooltip>
             </MudTd>
         </RowTemplate>
         <NoRecordsContent>
@@ -175,6 +195,20 @@
     {
         _tipoFiltro = tipo;
         await CargarDashboardAsync();
+    }
+
+    private async Task EditarArticuloAsync(int articuloId)
+    {
+        var dialogo = await DialogService.ShowAsync<EditarArticuloDialog>(
+            "Editar artículo",
+            new DialogParameters
+            {
+                [nameof(EditarArticuloDialog.ArticuloId)] = articuloId,
+                [nameof(EditarArticuloDialog.OnImagenCambiada)] = EventCallback.Factory.Create(this, CargarDashboardAsync)
+            },
+            new DialogOptions { CloseOnEscapeKey = true, FullWidth = true, MaxWidth = MaxWidth.Medium });
+        var resultado = await dialogo.Result;
+        if (!resultado.Canceled) await CargarDashboardAsync();
     }
 
     private static string FormatearUsd(decimal? monto) =>
