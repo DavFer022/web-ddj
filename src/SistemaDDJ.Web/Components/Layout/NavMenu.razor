@@ -45,9 +45,14 @@
                 Técnicas
             </MudNavLink>
          </MudNavGroup>
-         <MudNavLink Href="clientes" Icon="@Icons.Material.Filled.People">
-            Clientes (CRM)
-        </MudNavLink>
+        <MudNavGroup Title="Clientes" Icon="@Icons.Material.Filled.People" Expanded="false">
+            <MudNavLink Href="clientes" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.People">
+                Clientes
+            </MudNavLink>
+            <MudNavLink Href="clientes/beneficios" Icon="@Icons.Material.Filled.CardGiftcard">
+                Beneficios y puntos
+            </MudNavLink>
+        </MudNavGroup>
         <MudNavLink Href="inventario/configuracion" Icon="@Icons.Material.Filled.Settings">
             Configuración
         </MudNavLink>

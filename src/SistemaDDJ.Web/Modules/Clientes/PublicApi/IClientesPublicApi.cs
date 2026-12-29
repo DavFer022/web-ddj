@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore.Storage;
+
 namespace SistemaDDJ.Web.Modules.Clientes.PublicApi;
 
 public sealed record ClienteResumenDto(
@@ -43,5 +45,15 @@ public interface IClientesPublicApi
         Guid ordenServicioId,
         decimal montoRetenido,
         string notas,
+        CancellationToken cancellationToken = default);
+
+    // Registra el CARGO de una venta a crédito. Si se recibe la transacción del llamador,
+    // comparte su conexión para que venta y cargo se confirmen o reviertan juntos.
+    Task<ResultadoCuentaDto> RegistrarCargoVentaCreditoAsync(
+        Guid clienteId,
+        Guid movimientoInventarioId,
+        decimal monto,
+        int registradoPorUsuarioId,
+        IDbContextTransaction? transaccion = null,
         CancellationToken cancellationToken = default);
 }
