@@ -3,16 +3,27 @@ descripcion: Archivo para fix rapidos como elementos visuales, correcciones lige
 regla: Priorizar el arreglo rapido sin tanto protocolo. En caso de ser algo que impacte demasiado notificarlo para darle un tratamiento mas serio
 ---
 
-- El catalogo de inventario donde esta `Nueva categoría` y `Nuevo artículo` ponlo en otra pestaña como `Proveedores` por ejemplo, con un boton sticky en la esquina de la vista `Inventario` que lleve a esa vista. Dejemos la vista `Inventario` unicamente para ver un resumen y el catalogo.
-- vista `Proveedores` que el listado se vea en bloque debajo de la Card de agregar un nuevo proveedor y distribuir el contenido de esa card para ocupar la fila.
-- vista `Compra a proveedor`, mostrar listas de compras realizadas.
+Esta tarea es larga, no lo hagas de una sola vez, separala en cada odd cuando corresponda.
 
-- Generales: campos Seleccione proveedor, Articulo, Cliente, Producto, que son dropdown hacerlos capaces de escribir y que traigan los resultados
+## Agregar registro de imagenes (analisis, no implementacion)
 
-#### Correcciones manuales recientes
+Como hacerlo sin sobrecargar la BBDD, opciones locales y cual se puede llevar a produccion
 
-- [x] Los autocompletados de Inventario permiten reabrir las opciones después de seleccionar.
-- [x] Las referencias de precio de Inventario se muestran en USD.
-- [x] Las compras se pueden imprimir o guardar como PDF y reciben una referencia FAC autoincremental.
-- [x] Al limpiar el artículo de una línea de compra también se limpian cantidad y costo.
-- [x] El catálogo permite ver, editar, desactivar y reactivar categorías desde un modal.
+## Inventario/Compras
+
+- No registra las compras
+- Filtrar Articulo por tipo producto
+- Editar un articulo guardado
+
+# Cambios que hay que hacer
+
+- Agregar subcategoria usando la misma tabla de categorias (autoreferencial), necesito una columna Base que representa las categorias principales (Ropa, Accesorios, Higiene) y las otras categorias seran hijas de este.
+- En la card de Nueva categoria se deben registrar solo Subcategorias, las categorias Base ya estaran registradas y no se agregan nuevas
+
+**Estos cambios son para tipo Producto, los insumos se siguen manejando como hasta ahora.**
+
+- Agregar tablas de complemento de producto: Marca, Talla, Color, Genero
+- Condicionar los campos que se muestran a la hora de registrar un Articulo tipo Producto: Ropa [(sub)Categoria, Codigo, SKU, Descripcion, Talla, Color, Genero, Unidad, Costo, Stock, Precio de venta], Accesorio [(sub)Categoria, Codigo, SKU, Descripcion, Unidad, Costo, Stock, Precio de venta], Higiene [(sub)Categoria, Codigo, SKU, Descripcion, Unidad, Costo, Stock, Precio de venta]. Que primero salgan los campos Tipo y Categoria (Base), cuando se seleccione uno se desplieguen los demas campos segun la Categoria seleccionada.
+
+- Articulo: Adaptarlo al modelo de la hoja de calculo
+  Crear el SKU auto, Todo en mayusculas, usar 3 primeras letras de (sub)Categoria, secuencia 0001, 3 primeras letras de la marca y si es Ropa la Talla. ej Ropa: BRA-00010-JOR-M ; ej Accesorio: COR-0004-SHE
