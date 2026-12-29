@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using SistemaDDJ.Web.Modules.Clientes.Data;
 using SistemaDDJ.Web.Modules.Clientes.Entities;
 using SistemaDDJ.Web.Modules.Clientes.PublicApi;
@@ -115,6 +116,41 @@ public sealed class ClientesPublicApi(ClientesDbContext db) : IClientesPublicApi
             cargo.Notas = string.IsNullOrWhiteSpace(cargo.Notas) ? notas : $"{cargo.Notas} | {notas}";
         }
 
+        await db.SaveChangesAsync(cancellationToken);
+        return new ResultadoCuentaDto([]);
+    }
+
+    public async Task<ResultadoCuentaDto> RegistrarCargoVentaCreditoAsync(
+        Guid clienteId,
+        Guid movimientoInventarioId,
+        decimal monto,
+        int registradoPorUsuarioId,
+        IDbContextTransaction? transaccion = null,
+        CancellationToken cancellationToken = default)
+    {
+        var errores = new List<string>();
+        if (monto <= 0) errores.Add("El monto del cargo debe ser mayor que 0.");
+        if (movimientoInventarioId == Guid.Empty) errores.Add("La venta que origina el cargo es obligatoria.");
+
+        var cliente = await db.Clientes.FirstOrDefaultAsync(c => c.Id == clienteId, cancellationToken);
+        if (cliente is null || !cliente.Activo) errores.Add("El cliente no existe o está inactivo.");
+        if (errores.Count > 0) return new ResultadoCuentaDto(errores);
+
+        if (transaccion is not null)
+        {
+            db.Database.SetDbConnection(transaccion.GetDbTransaction().Connection!, contextOwnsConnection: false);
+            await db.Database.UseTransactionAsync(transaccion.GetDbTransaction(), cancellationToken);
+        }
+
+        db.MovimientosCuentaCliente.Add(new MovimientoCuentaCliente
+        {
+            TipoMovimiento = TipoMovimientoCuenta.CARGO,
+            Monto = monto,
+            OcurridoEn = DateTimeOffset.UtcNow,
+            ClienteId = clienteId,
+            MovimientoInventarioId = movimientoInventarioId,
+            RegistradoPorUsuarioId = registradoPorUsuarioId
+        });
         await db.SaveChangesAsync(cancellationToken);
         return new ResultadoCuentaDto([]);
     }

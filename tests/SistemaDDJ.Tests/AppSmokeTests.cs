@@ -50,6 +50,8 @@ public sealed class AppSmokeTests(BaseDatosPruebaInventario bd)
     [InlineData("/personalizacion", "Calendario de pedidos")]
     [InlineData("/personalizacion/ordenes", "Órdenes de servicio")]
     [InlineData("/personalizacion/tecnicas", "Técnicas de personalización")]
+    [InlineData("/clientes", "Clientes")]
+    [InlineData("/clientes/beneficios", "Beneficios y puntos")]
     [InlineData("/login", "Acceso al sistema")]
     public async Task MudPages_ReturnApplicationShell(string path, string marker)
     {

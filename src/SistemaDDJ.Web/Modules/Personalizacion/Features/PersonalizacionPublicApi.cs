@@ -35,6 +35,17 @@ public sealed class PersonalizacionPublicApi(PersonalizacionDbContext db) : IPer
         return ordenes.Select(Mapear).ToList();
     }
 
+    public async Task<IReadOnlyList<OrdenServicioResumenDto>> ListarPorClienteAsync(
+        Guid clienteId,
+        CancellationToken cancellationToken = default)
+    {
+        var ordenes = await db.OrdenesServicio.AsNoTracking()
+            .Where(o => o.ClienteId == clienteId)
+            .OrderByDescending(o => o.VenceEn)
+            .ToListAsync(cancellationToken);
+        return ordenes.Select(Mapear).ToList();
+    }
+
     private static OrdenServicioResumenDto Mapear(OrdenServicio orden) =>
         new(orden.Id, orden.NumeroOrden, orden.Estado, orden.ClienteId, orden.VenceEn);
 }

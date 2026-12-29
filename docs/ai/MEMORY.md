@@ -10,10 +10,11 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 - Inventario (HU-04 a HU-10) y Personalización (HU-11, HU-13 a HU-16) están integrados en `develop`.
 - `feature/inventario-extras` ya fusionada en `develop` (`8cfd7b2`, PR #5): reporte de compras (confirmado por el usuario) y QR modal; S4 verificada con Playwright (tema claro tras preview, modal solo QR). Seguimiento en `odd/tasks/extras.md`.
 - `feature/personalizacion-calendario` desde `develop`: S2 implementado y verificado en navegador; commit `a1facb9` pusheado a `origin/feature/personalizacion-calendario` (sin PR).
-- `feature/inventario-productos` desde `develop`: Compras con filtro por tipo y validación clara; categorías base/subcategoría, complementos de producto, SKU automático, pestaña Configuración, modal de edición desde Resumen y catálogo, gestión de imágenes de producto (Fase 1 del análisis) y carga masiva desde `.xlsx` (`/inventario/carga-masiva`, SKU conservado, costo vacío = 0, stock inicial por movimiento). Sin commit; seguimiento en `odd/tasks/inventario-productos.md` y `odd/tasks/extras.md`.
-- Build: 0 errores; verificación focalizada de importación 7/7 y de Inventario 11/11 (Playwright + Chromium). Suite completa 134/135: único fallo `CalendarioBrowserTests.OrdersPageWithoutQueryKeepsItsOriginalFormBehavior` por carga bajo suite completa, aislado pasa 1/1. `AssemblyInfo.cs` desactiva el paralelismo a nivel de ensamblado dentro de esta solución.
+- `feature/inventario-productos` fusionada en `develop` (`e2bffd1`, PR #7, commit `2767c28`): Compras con filtro por tipo y validación clara; categorías base/subcategoría, complementos de producto, SKU automático, pestaña Configuración, modal de edición desde Resumen y catálogo, gestión de imágenes de producto (Fase 1 del análisis) y carga masiva desde `.xlsx` (`/inventario/carga-masiva`, SKU conservado, costo vacío = 0, stock inicial por movimiento). Seguimiento en `odd/tasks/inventario-productos.md` y `odd/tasks/extras.md`.
+- Build: 0 errores; verificación focalizada de importación 7/7 y de Inventario 11/11 (Playwright + Chromium). Suite completa en `develop` 131/135 con 4 fallos de navegador por carga/timeouts (`ConfiguracionBrowserTests`, `ComprasBrowserTests`, `CargaMasivaBrowserTests`, `CalendarioBrowserTests`); el bloque de esas 4 clases aislado pasa 10/10. `AssemblyInfo.cs` desactiva el paralelismo a nivel de ensamblado dentro de esta solución.
 - UI migrada a **MudBlazor 9.12.0** con layout, tema propio y selectores con autocompletado (`MudAutocomplete`). Rutas: `/inventario` (solo dashboard y catálogo con botón FAB sticky), `/inventario/catalogo` (alta de categorías y artículos), `/inventario/proveedores`, `/inventario/compras` (con historial de compras), `/inventario/ventas`, `/inventario/consumos` y `/inventario/ajustes`.
-- Pendientes: Acceso y Clientes aún tienen funcionalidad pendiente.
+- `feature/clientes` desde `develop` (`e2bffd1`): HU-18 a HU-22 implementadas sin commitear — alta/edición/búsqueda y ficha integral de clientes (`/clientes`), cuenta corriente con cargos/pagos y control de sobrepago, catálogo de beneficios y puntos con ajustes compensatorios (`/clientes/beneficios`); carga de ventas a crédito vía `IClientesPublicApi` en la misma transacción de la venta; seguimiento en `odd/tasks/crm-clientes.md`. Build 0 errores (`--artifacts-path`), suite completa **181/181** (incluidas 3/3 Playwright de CRM y 4 sondas de regresión del verificador independiente).
+- Pendientes: Acceso (HU-01) aún tiene funcionalidad pendiente; validar y confirmar commit/push de `feature/clientes`.
 
 ## Decisiones y por qué
 
@@ -41,6 +42,7 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 - Se eliminó `asignado_a_usuario_id`: primero migra Integración y después Personalización; esta última usa `DROP COLUMN IF EXISTS` porque la columna ya faltaba en la base de desarrollo. Las bases nuevas aplican la migración inicial de Personalización antes de Integración.
 - La vista de impresión usa `window.print()` (sin librería PDF), muestra abonos de `IClientesPublicApi` y formatea montos en USD (`en-US`); el cliente aún no tiene C.I./RIF.
 - En autocompletados de Personalización se usa `Strict="false"` para que se puedan volver a abrir las opciones tras seleccionar; sus DTO son records.
+- CRM: los handlers de `Clientes` solo usan `ClientesDbContext` e `IAccesoPublicApi`; la ficha integral compone en la página órdenes y compras mediante métodos de solo lectura aditivos de `IPersonalizacionPublicApi` e `IInventarioPublicApi`, evitando dependencias circulares entre módulos. El cargo de venta a crédito se registra por `IClientesPublicApi.RegistrarCargoVentaCreditoAsync` compartiendo la conexión/transacción de `InventarioDbContext`; los pagos rechazan sobrepasar el saldo salvo confirmación expresa; puntos nunca se borran (toda corrección es un movimiento compensatorio).
 
 ## Aprendizajes y errores a evitar
 
@@ -53,5 +55,5 @@ descripcion: Memoria a corto plazo del estado actual del proyecto, Maximo ~50 li
 
 ## Próximos pasos
 
-- Cerrar `feature/inventario-productos` tras revisión del usuario (commit/push solo tras confirmación), incluyendo la carga masiva (S3/T11).
 - Completar CRM/clientes (HU-18 a HU-22) e implementar autenticación (HU-01) para retirar el usuario actual temporal.
+- Correcciones locales previas preservadas sin commitear en `develop`: `docs/Diagramas.drawio` y `docs/ai/manual_test.md`.

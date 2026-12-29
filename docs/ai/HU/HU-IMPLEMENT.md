@@ -200,6 +200,70 @@ Planes y tasks detallados por HU en `docs/ai/HU/spec/`:
 
 ## CRM y clientes
 
+### Épica: Gestión de clientes y cuenta corriente (deudas y pagos)
+
+**Estado:** Completada (rama `feature/clientes`)
+
+#### HU-18: Gestión de clientes y consulta de ficha integral
+
+**Estado:** Completada (rama `feature/clientes`)
+
+**Como** Usuario trabajador **Quiero** registrar, editar, buscar clientes y consultar su ficha histórica **Para** tener a mano sus datos de contacto, órdenes de servicio, compras, saldo deudor y puntos de fidelidad
+
+- **Criterios de aceptación:**
+  - Permite dar de alta y editar registros en `CLIENTE` (`nombre`, `apellido`, `correo`, `telefono`, `activo`).
+  - Permite buscar clientes por nombre, apellido, teléfono o correo.
+  - La ficha del cliente muestra su saldo pendiente actual (calculado desde `MOVIMIENTO_CUENTA_CLIENTE`) y su saldo de puntos (calculado desde `MOVIMIENTO_FIDELIDAD_CLIENTE`).
+
+#### HU-19: Registro de cargos y pagos de deudas del cliente
+
+**Estado:** Completada (rama `feature/clientes`)
+
+**Como** Usuario trabajador **Quiero** registrar cargos por orden de servicio y pagos realizados por el cliente en `MOVIMIENTO_CUENTA_CLIENTE` **Para** llevar el control exacto de cuánto debe cada cliente y cómo va abonando
+
+- **Criterios de aceptación:**
+  - En todo `MOVIMIENTO_CUENTA_CLIENTE`, `monto` es siempre positivo (`monto > 0`).
+  - Si `tipo_movimiento = CARGO`, debe referenciar exactamente una `orden_servicio_id` o un `movimiento_inventario_id` (venta), nunca ambos.
+  - Si `tipo_movimiento = PAGO`, no referencia orden ni movimiento de inventario, y exige `metodo_pago` (efectivo, transferencia, pago móvil, etc.).
+  - El saldo pendiente del cliente se calcula dinámicamente como `suma(CARGO) - suma(PAGO)`.
+
+#### HU-20: Pago inicial mínimo del 50%, abonos parciales, pagos con múltiples métodos y control de sobrepago
+
+**Estado:** Completada (rama `feature/clientes`)
+
+**Como** Usuario trabajador **Quiero** registrar el pago inicial mínimo del 50% al formalizar una orden, abonos parciales en distintas fechas o un pago dividido en dos métodos de pago, evitando cobros mayores a la deuda **Para** cumplir la regla de inicial obligatorio y adaptarme a la forma real en que pagan los clientes sin descuadrar su cuenta
+
+- **Criterios de aceptación:**
+  - Al formalizar una `ORDEN_SERVICIO`, valida que el pago inicial registrado sea como mínimo el 50% del valor del servicio.
+  - Permite registrar múltiples movimientos `PAGO` parciales a lo largo del tiempo para ir amortizando el saldo restante del cliente.
+  - Si el cliente paga una parte en efectivo y otra por transferencia, permite registrarlo como movimientos de pago separados con su respectivo `metodo_pago` y `referencia`.
+  - Rechaza o solicita confirmación expresa si un `PAGO` supera el saldo pendiente actual del cliente, salvo que se registre simultáneamente el cargo correspondiente.
+
+### Épica: Fidelización y beneficios de clientes
+
+**Estado:** Completada (rama `feature/clientes`)
+
+#### HU-21: Catálogo de beneficios y acumulación/canje de puntos
+
+**Estado:** Completada (rama `feature/clientes`)
+
+**Como** Usuario trabajador **Quiero** configurar beneficios para clientes fieles (`BENEFICIO_FIDELIDAD`) y registrar la acumulación o el canje de puntos (`MOVIMIENTO_FIDELIDAD_CLIENTE`) **Para** premiar las compras frecuentes e incentivar que los clientes vuelvan
+
+- **Criterios de aceptación:**
+  - Permite crear, editar y activar/desactivar beneficios en `BENEFICIO_FIDELIDAD` con su `costo_puntos > 0`.
+  - Al acumular puntos se registra un `MOVIMIENTO_FIDELIDAD_CLIENTE` con `variacion_puntos > 0` y su `motivo`.
+  - Al canjear un beneficio activo se registra un movimiento con `variacion_puntos < 0` igual al `costo_puntos` del beneficio y su `beneficio_fidelidad_id`.
+  - Rechaza el canje si el saldo calculado de puntos del cliente es menor al `costo_puntos` requerido o si el beneficio está inactivo.
+
+#### HU-22: Reversión o ajuste de puntos por anulación o corrección
+
+**Estado:** Completada (rama `feature/clientes`)
+
+**Como** trabajador de la tienda **Quiero** registrar un ajuste o reversión en los puntos de fidelidad de un cliente cuando se anula una venta/orden o se aplicó un canje por error **Para** mantener el saldo de puntos consistente sin borrar el historial de movimientos
+
+- **Criterios de aceptación:**
+  - No se eliminan filas previas de `MOVIMIENTO_FIDELIDAD_CLIENTE`; toda corrección se registra como un nuevo movimiento compensatorio (`variacion_puntos` positivo o negativo) con `motivo` obligatorio y el `registrado_por_usuario_id`.
+
 ## Extras de Inventario
 
 #### HU: Imprimir reporte en PDF de compras

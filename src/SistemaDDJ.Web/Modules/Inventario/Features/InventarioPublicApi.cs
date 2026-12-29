@@ -54,4 +54,22 @@ public sealed class InventarioPublicApi(InventarioDbContext db) : IInventarioPub
             .ToListAsync(cancellationToken);
         return consumos;
     }
+
+    public async Task<IReadOnlyList<VentaClienteDto>> ListarVentasPorClienteAsync(
+        Guid clienteId,
+        CancellationToken cancellationToken = default)
+    {
+        var ventas = await (
+                from movimiento in db.MovimientosInventario.AsNoTracking()
+                where movimiento.ClienteId == clienteId
+                      && movimiento.Motivo == MotivoMovimientoInventario.VENTA
+                orderby movimiento.OcurridoEn descending
+                select new VentaClienteDto(
+                    movimiento.Id,
+                    movimiento.OcurridoEn,
+                    movimiento.Referencia,
+                    movimiento.Detalles.Sum(d => d.Cantidad * (d.PrecioUnitario ?? 0m))))
+            .ToListAsync(cancellationToken);
+        return ventas;
+    }
 }

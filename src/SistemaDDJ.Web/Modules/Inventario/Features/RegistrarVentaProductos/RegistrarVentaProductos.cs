@@ -123,6 +123,24 @@ public static class RegistrarVentaProductos
             db.MovimientosInventario.Add(movimiento);
             await db.SaveChangesAsync(cancellationToken);
 
+            if (comando.EsCredito)
+            {
+                var totalVenta = Math.Round(
+                    consolidado.Sum(l => l.Cantidad * productos[l.ArticuloId].PrecioVenta), 2);
+                var cargo = await clientes.RegistrarCargoVentaCreditoAsync(
+                    comando.ClienteId!.Value,
+                    movimiento.Id,
+                    totalVenta,
+                    comando.RegistradoPorUsuarioId,
+                    transaccion,
+                    cancellationToken);
+                if (!cargo.Exitoso)
+                {
+                    await transaccion.RollbackAsync(cancellationToken);
+                    return new Resultado(null, cargo.Errores);
+                }
+            }
+
             await transaccion.CommitAsync(cancellationToken);
             return new Resultado(movimiento.Id, []);
         }

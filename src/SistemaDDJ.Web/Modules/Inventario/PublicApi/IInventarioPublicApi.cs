@@ -16,6 +16,12 @@ public sealed record ConsumoOrdenDto(
     decimal Cantidad,
     bool EsMerma);
 
+public sealed record VentaClienteDto(
+    Guid MovimientoId,
+    DateTimeOffset OcurridoEn,
+    string? Referencia,
+    decimal Total);
+
 public interface IInventarioPublicApi
 {
     Task<bool> EsInsumoActivoAsync(int articuloId, CancellationToken cancellationToken = default);
@@ -24,5 +30,9 @@ public interface IInventarioPublicApi
 
     Task<IReadOnlyList<ConsumoOrdenDto>> ListarConsumosPorOrdenAsync(
         Guid ordenServicioId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<VentaClienteDto>> ListarVentasPorClienteAsync(
+        Guid clienteId,
         CancellationToken cancellationToken = default);
 }

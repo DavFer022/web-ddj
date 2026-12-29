@@ -18,4 +18,8 @@ public interface IPersonalizacionPublicApi
     Task<OrdenServicioResumenDto?> ObtenerAsync(Guid ordenServicioId, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<OrdenServicioResumenDto>> ListarAbiertasAsync(CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<OrdenServicioResumenDto>> ListarPorClienteAsync(
+        Guid clienteId,
+        CancellationToken cancellationToken = default);
 }
