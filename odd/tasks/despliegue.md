@@ -60,3 +60,8 @@ L5. Migración a SkiaSharp (2026-12-30):
 - `AlmacenImagenesProducto.Procesar` conserva validación por magic bytes, formatos JPG/PNG/WebP, reescritura a máximo 1600 px manteniendo proporción (muestreo `SKCubicResampler.Mitchell`), calidad JPG 82 / WebP 85, hash SHA256 y clave GUID; los tests de imagen ahora generan PNG con SkiaSharp y añaden cobertura de los tres formatos y del redimensionado.
 - Se retiraron los parámetros/chequeos de licencia de `deploy\publish.ps1`, `.gitignore` y README; docs actualizadas (AGENTS, ARCHITECTURE, MEMORY).
 - Verificado: build 0 errores; `ImagenesProductoTests` 5/5 (JPG/PNG/WebP + redimensionado a 1600 px manteniendo proporción); suite no-navegador 171/171; `ImagenesBrowserTests` 1/1 (se renombró la categoría de prueba `Tazas` a `Tazas de prueba` para no chocar con el seeder de Development tras recrear la base de pruebas); `deploy\publish.ps1` en `Release` generó `SistemaDDJ-Setup-1.0.0.exe` (376,6 MB) sin licencia y el smoke test del ejecutable publicado pasó (exit 0), con `SkiaSharp.dll` y `libSkiaSharp.dll` presentes en la publicación.
+
+L6. Entrega (2026-12-30):
+
+- Commit `67b006a` (`feat(despliegue): add offline Windows desktop installer with bundled PostgreSQL`) pusheado a `origin/feature/despliegue`, 29 archivos, +1620/-144. Cambios no relacionados en `.atl/` preservados sin commitear.
+- Flujo de merge del repo: `feature/despliegue` → PR a `develop` → PR de `develop` a `main` (no dos merges separados del feature). Sin merges ni PR creados automáticamente.
