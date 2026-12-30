@@ -1,4 +1,4 @@
-@page "/inventario/consumos"
+﻿@page "/inventario/consumos"
 @using Microsoft.EntityFrameworkCore
 @using SistemaDDJ.Web.Modules.Acceso.PublicApi
 @using SistemaDDJ.Web.Modules.Inventario.Data
@@ -37,19 +37,21 @@ else
     </MudChip>
 }
 
-@if (!string.IsNullOrWhiteSpace(_mensaje))
-{
-    <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
-}
-@if (_errores.Count > 0)
-{
-    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
-        @foreach (var error in _errores)
-        {
-            <div>@error</div>
-        }
-    </MudAlert>
-}
+<div class="avisos-flotantes">
+    @if (!string.IsNullOrWhiteSpace(_mensaje))
+    {
+        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+    }
+    @if (_errores.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @foreach (var error in _errores)
+            {
+                <div>@error</div>
+            }
+        </MudAlert>
+    }
+</div>
 
 <MudPaper Class="pa-4 mb-4" Elevation="1">
     <MudGrid>

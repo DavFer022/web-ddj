@@ -27,24 +27,26 @@
         }
         else
         {
-            @if (_errores.Count > 0)
-            {
-                <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
-                    @foreach (var error in _errores)
-                    {
-                        <div>@error</div>
-                    }
-                </MudAlert>
-            }
-            @if (_erroresImagen.Count > 0)
-            {
-                <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
-                    @foreach (var error in _erroresImagen)
-                    {
-                        <div>@error</div>
-                    }
-                </MudAlert>
-            }
+            <div class="avisos-flotantes">
+                @if (_errores.Count > 0)
+                {
+                    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
+                        @foreach (var error in _errores)
+                        {
+                            <div>@error</div>
+                        }
+                    </MudAlert>
+                }
+                @if (_erroresImagen.Count > 0)
+                {
+                    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
+                        @foreach (var error in _erroresImagen)
+                        {
+                            <div>@error</div>
+                        }
+                    </MudAlert>
+                }
+            </div>
 
             <MudPaper Outlined="true" Class="pa-3 mb-4" Elevation="0">
                 <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3" Class="flex-wrap gap-3">

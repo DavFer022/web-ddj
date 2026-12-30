@@ -1,4 +1,4 @@
-@page "/inventario/proveedores"
+﻿@page "/inventario/proveedores"
 @using SistemaDDJ.Web.Modules.Inventario.Features.ActualizarProveedor
 @using SistemaDDJ.Web.Modules.Inventario.Features.CambiarEstadoProveedor
 @using SistemaDDJ.Web.Modules.Inventario.Features.ListarProveedores
@@ -21,19 +21,21 @@
     Administra contactos y mantén disponibles solo los proveedores activos para nuevas compras.
 </MudText>
 
-@if (!string.IsNullOrWhiteSpace(_mensaje))
-{
-    <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
-}
-@if (_errores.Count > 0)
-{
-    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
-        @foreach (var error in _errores)
-        {
-            <div>@error</div>
-        }
-    </MudAlert>
-}
+<div class="avisos-flotantes">
+    @if (!string.IsNullOrWhiteSpace(_mensaje))
+    {
+        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+    }
+    @if (_errores.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @foreach (var error in _errores)
+            {
+                <div>@error</div>
+            }
+        </MudAlert>
+    }
+</div>
 
 <MudPaper Class="pa-5 mb-4" Elevation="3">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-4">
@@ -53,7 +55,7 @@
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="4">
-            <MudTextField T="string" @bind-Value="_form.Correo" Label="Correo" Placeholder="Ej. ventas@proveedor.com" ShrinkLabel="true"
+            <MudTextField T="string" @bind-Value="_form.Correo" InputType="InputType.Email" Label="Correo" Placeholder="Ej. ventas@proveedor.com" ShrinkLabel="true"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
     </MudGrid>
@@ -71,7 +73,7 @@
         var indice = i;
         <MudGrid Class="mb-2" Spacing="2">
             <MudItem xs="12" sm="5">
-                <MudTextField T="string" @bind-Value="_form.Telefonos[indice].Numero" Label="Número" Placeholder="Ej. 0412-5550101" ShrinkLabel="true"
+                <MudTextField T="string" @bind-Value="_form.Telefonos[indice].Numero" InputType="InputType.Telephone" Label="Número" Placeholder="Ej. 0412-5550101" ShrinkLabel="true"
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="12" sm="4">

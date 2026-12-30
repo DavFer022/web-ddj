@@ -22,10 +22,30 @@
     Registra nuevas subcategorías, productos e insumos. Para editar un artículo guardado, hacelo desde Resumen y catálogo.
 </MudText>
 
-@if (!string.IsNullOrWhiteSpace(_mensaje))
-{
-    <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
-}
+<div class="avisos-flotantes">
+    @if (!string.IsNullOrWhiteSpace(_mensaje))
+    {
+        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true">@_mensaje</MudAlert>
+    }
+    @if (_erroresCategoria.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
+            @foreach (var error in _erroresCategoria)
+            {
+                <div>@error</div>
+            }
+        </MudAlert>
+    }
+    @if (_erroresArticulo.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
+            @foreach (var error in _erroresArticulo)
+            {
+                <div>@error</div>
+            }
+        </MudAlert>
+    }
+</div>
 
 <MudGrid>
     <MudItem xs="12" lg="4">
@@ -65,15 +85,6 @@
                 <MudButton OnClick="VerCategoriasAsync" Variant="Variant.Outlined" Color="Color.Primary"
                            StartIcon="@Icons.Material.Filled.List">Ver Lista</MudButton>
             </MudStack>
-            @if (_erroresCategoria.Count > 0)
-            {
-                <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mt-3">
-                    @foreach (var error in _erroresCategoria)
-                    {
-                        <div>@error</div>
-                    }
-                </MudAlert>
-            }
         </MudPaper>
     </MudItem>
 
@@ -243,15 +254,6 @@
                     Guardar
                 </MudButton>
             </MudStack>
-            @if (_erroresArticulo.Count > 0)
-            {
-                <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mt-3">
-                    @foreach (var error in _erroresArticulo)
-                    {
-                        <div>@error</div>
-                    }
-                </MudAlert>
-            }
         </MudPaper>
     </MudItem>
 </MudGrid>

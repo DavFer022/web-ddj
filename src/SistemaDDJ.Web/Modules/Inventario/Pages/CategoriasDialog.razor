@@ -1,4 +1,4 @@
-@using Microsoft.EntityFrameworkCore
+﻿@using Microsoft.EntityFrameworkCore
 @using SistemaDDJ.Web.Modules.Inventario.Data
 @using SistemaDDJ.Web.Modules.Inventario.Entities
 @using SistemaDDJ.Web.Modules.Inventario.Features.ActualizarCategoria
@@ -12,19 +12,21 @@
         <MudText Typo="Typo.h6">Categorías de inventario</MudText>
     </TitleContent>
     <DialogContent>
-        @if (!string.IsNullOrWhiteSpace(_mensaje))
-        {
-            <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
-        }
-        @if (_errores.Count > 0)
-        {
-            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
-                @foreach (var error in _errores)
-                {
-                    <div>@error</div>
-                }
-            </MudAlert>
-        }
+        <div class="avisos-flotantes">
+            @if (!string.IsNullOrWhiteSpace(_mensaje))
+            {
+                <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+            }
+            @if (_errores.Count > 0)
+            {
+                <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+                    @foreach (var error in _errores)
+                    {
+                        <div>@error</div>
+                    }
+                </MudAlert>
+            }
+        </div>
 
             <MudTable T="CategoriaArticulo" Items="_categorias" Dense="true" Hover="true" Breakpoint="Breakpoint.Sm">
             <HeaderContent>

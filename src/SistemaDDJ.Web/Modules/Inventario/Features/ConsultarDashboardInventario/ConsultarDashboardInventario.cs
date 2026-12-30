@@ -76,7 +76,7 @@ public static class ConsultarDashboardInventario
                             : EstadoStock.DISPONIBLE;
                     productos.TryGetValue(a.Id, out var producto);
                     insumos.TryGetValue(a.Id, out var insumo);
-                    var categoria = categorias.GetValueOrDefault(a.Id);
+                    var categoria = categorias.GetValueOrDefault(a.CategoriaId);
                     return new ArticuloStockDto(
                         a.Id,
                         a.Codigo,

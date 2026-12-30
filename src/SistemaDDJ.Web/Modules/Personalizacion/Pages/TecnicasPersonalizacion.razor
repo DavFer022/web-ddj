@@ -1,4 +1,4 @@
-@page "/personalizacion/tecnicas"
+﻿@page "/personalizacion/tecnicas"
 @using SistemaDDJ.Web.Modules.Personalizacion.Features.ActualizarTecnica
 @using SistemaDDJ.Web.Modules.Personalizacion.Features.CambiarEstadoTecnica
 @using SistemaDDJ.Web.Modules.Personalizacion.Features.ListarTecnicas
@@ -20,19 +20,21 @@
     Administra los servicios disponibles (sublimación, DTF, vinil textil, etc.) con nombre único.
 </MudText>
 
-@if (!string.IsNullOrWhiteSpace(_mensaje))
-{
-    <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
-}
-@if (_errores.Count > 0)
-{
-    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
-        @foreach (var error in _errores)
-        {
-            <div>@error</div>
-        }
-    </MudAlert>
-}
+<div class="avisos-flotantes">
+    @if (!string.IsNullOrWhiteSpace(_mensaje))
+    {
+        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+    }
+    @if (_errores.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @foreach (var error in _errores)
+            {
+                <div>@error</div>
+            }
+        </MudAlert>
+    }
+</div>
 
 <MudPaper Class="pa-5 mb-4" Elevation="1">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-4">

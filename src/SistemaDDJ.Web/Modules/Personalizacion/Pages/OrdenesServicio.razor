@@ -1,4 +1,4 @@
-@page "/personalizacion/ordenes"
+﻿@page "/personalizacion/ordenes"
 @using System.Globalization
 @using Microsoft.AspNetCore.Components
 @using SistemaDDJ.Web.Modules.Acceso.PublicApi
@@ -56,19 +56,21 @@ else
     </MudChip>
 }
 
-@if (!string.IsNullOrWhiteSpace(_mensaje))
-{
-    <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
-}
-@if (_errores.Count > 0)
-{
-    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
-        @foreach (var error in _errores)
-        {
-            <div>@error</div>
-        }
-    </MudAlert>
-}
+<div class="avisos-flotantes">
+    @if (!string.IsNullOrWhiteSpace(_mensaje))
+    {
+        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+    }
+    @if (_errores.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @foreach (var error in _errores)
+            {
+                <div>@error</div>
+            }
+        </MudAlert>
+    }
+</div>
 @foreach (var advertencia in _advertencias)
 {
     <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Dense="true" Class="mb-3">@advertencia</MudAlert>
@@ -142,6 +144,7 @@ else
 
                     <MudItem xs="12" md="3">
                         <MudSelect T="int" MultiSelection="true" @bind-SelectedValues="linea.TecnicaIds" Label="Técnicas"
+                                   MultiSelectionTextFunc="FormatearTecnicas"
                                    Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
                             @foreach (var tecnica in _tecnicas)
                             {
@@ -168,7 +171,7 @@ else
                                          Label="Insumo previsto (opcional)"
                                          Placeholder="Buscar insumo..."
                                          SearchFunc="BuscarInsumosAsync"
-                                         ToStringFunc="@(x => x is null ? string.Empty : $"{x.Codigo} — {x.Nombre}")"
+                                         ToStringFunc="@(x => x?.Nombre ?? string.Empty)"
                                          Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
                                          Clearable="true" ResetValueOnEmptyText="true" CoerceText="true" Strict="false" MaxItems="50" />
                     </MudItem>
@@ -369,6 +372,12 @@ else
                                   || i.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase));
         return Task.FromResult<IEnumerable<InsumoResumenDto>>(resultado);
     }
+
+    private string FormatearTecnicas(IReadOnlyList<string?>? ids) =>
+        ids is null
+            ? string.Empty
+            : string.Join(", ", ids.Select(id =>
+                _tecnicas.FirstOrDefault(t => t.Id.ToString() == id)?.Nombre ?? id ?? string.Empty));
 
     private async Task CargarOrdenesAsync() =>
         _ordenes = await ConsultarHandler.HandleAsync(new ConsultarOrdenesServicio.Consulta(null, null));

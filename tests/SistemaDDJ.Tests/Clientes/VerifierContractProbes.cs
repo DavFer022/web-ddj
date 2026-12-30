@@ -71,15 +71,19 @@ public sealed class VerifierContractProbes(BaseDatosPruebaInventario bd) : IAsyn
         public IDbContextTransaction? UltimaTransaccion { get; private set; }
         public Task<ClienteResumenDto?> ObtenerActivoAsync(Guid id, CancellationToken ct = default) =>
             real.ObtenerActivoAsync(id, ct);
+        public Task<ResultadoRegistroClienteDto> RegistrarClienteAsync(
+            string nombre, string? apellido, string? correo, string? telefono, CancellationToken ct = default) =>
+            real.RegistrarClienteAsync(nombre, apellido, correo, telefono, ct);
         public Task<IReadOnlyList<ClienteResumenDto>> ListarActivosAsync(CancellationToken ct = default) =>
             real.ListarActivosAsync(ct);
-        public Task<EstadoCuentaOrdenDto> ObtenerEstadoCuentaOrdenAsync(Guid id, CancellationToken ct = default) =>
-            real.ObtenerEstadoCuentaOrdenAsync(id, ct);
+        public Task<EstadoCuentaOrdenDto> ObtenerEstadoCuentaOrdenAsync(
+            Guid id, string? numeroOrden = null, CancellationToken ct = default) =>
+            real.ObtenerEstadoCuentaOrdenAsync(id, numeroOrden, ct);
         public Task<ResultadoCuentaDto> RegistrarCargoYPagoInicialOrdenAsync(
             Guid clienteId, Guid ordenServicioId, decimal total, decimal inicial, string metodo,
-            string? referencia, int usuarioId, CancellationToken ct = default) =>
+            string? referencia, int usuarioId, string? numeroOrden = null, CancellationToken ct = default) =>
             real.RegistrarCargoYPagoInicialOrdenAsync(clienteId, ordenServicioId, total, inicial,
-                metodo, referencia, usuarioId, ct);
+                metodo, referencia, usuarioId, numeroOrden, ct);
         public Task<ResultadoCuentaDto> AjustarCargoOrdenAsync(Guid id, decimal monto, string notas, CancellationToken ct = default) =>
             real.AjustarCargoOrdenAsync(id, monto, notas, ct);
         public Task<ResultadoCuentaDto> RegistrarCargoVentaCreditoAsync(
@@ -216,6 +220,30 @@ public sealed class VerifierContractProbes(BaseDatosPruebaInventario bd) : IAsyn
             clienteId, OperacionFidelidad.CANJEAR, 0, "Canje", beneficio.Id, usuarioId, null))).Exitoso);
         Assert.False((await ApiClientes().RegistrarCargoVentaCreditoAsync(clienteId, Guid.NewGuid(), -1m, usuarioId)).Exitoso);
         Assert.Equal(antes, await HashTablasAsync());
+    }
+
+    // S1 (ficha): el detalle de productos de una venta se expone por la API pública de Inventario.
+    [Fact]
+    public async Task ListarProductosVentaAsync_DevuelveLineasYCodigosDeLaVenta()
+    {
+        var usuarioId = await bd.CrearUsuarioAsync();
+        var clienteId = await bd.CrearClienteAsync("Sonda líneas");
+        var productoId = await CrearProductoAsync(12m, 5m);
+        var venta = await new RegistrarVentaProductos.Handler(
+            _inventario, new AccesoPublicApi(_acceso), ApiClientes()).HandleAsync(
+            new RegistrarVentaProductos.Command(
+                usuarioId, clienteId, false, "VTA-LINEAS", null,
+                [new RegistrarVentaProductos.Linea(productoId, 3)]));
+        Assert.True(venta.Exitoso, string.Join(" ", venta.Errores));
+
+        var lineas = await ApiInventario().ListarProductosVentaAsync(venta.MovimientoId!.Value);
+        var linea = Assert.Single(lineas);
+        Assert.Equal("Producto sonda", linea.Articulo);
+        Assert.Equal(3m, linea.Cantidad);
+        Assert.Equal(12m, linea.PrecioUnitario);
+        Assert.Equal(36m, linea.Subtotal);
+        Assert.StartsWith("SKU-", linea.Sku);
+        Assert.Empty(await ApiInventario().ListarProductosVentaAsync(Guid.NewGuid()));
     }
 
     private async Task<string> HashTablasAsync()

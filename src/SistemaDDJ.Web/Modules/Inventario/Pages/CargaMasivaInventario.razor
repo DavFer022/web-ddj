@@ -34,44 +34,45 @@
     </MudStack>
 </MudPaper>
 
-@if (_usuarioActual is null)
-{
-    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mt-4">
-        No hay un usuario activo para registrar el movimiento de stock inicial.
-    </MudAlert>
-}
-
-@if (!string.IsNullOrWhiteSpace(_errorCarga))
-{
-    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mt-4">
-        @_errorCarga
-    </MudAlert>
-}
+<div class="avisos-flotantes">
+    @if (_usuarioActual is null)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
+            No hay un usuario activo para registrar el movimiento de stock inicial.
+        </MudAlert>
+    }
+    @if (!string.IsNullOrWhiteSpace(_errorCarga))
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
+            @_errorCarga
+        </MudAlert>
+    }
+    @if (_resultado is { } aviso)
+    {
+        <MudAlert Severity="@(aviso.Exitoso ? Severity.Success : Severity.Warning)" Variant="Variant.Outlined">
+            <MudText Typo="Typo.h6">Importación finalizada</MudText>
+            <MudText>Productos importados: @aviso.Importados</MudText>
+            <MudText>Duplicados omitidos: @aviso.OmitidosPorDuplicado</MudText>
+            <MudText>Stock inicial registrado: @aviso.StockInicial</MudText>
+            @if (aviso.HojasIgnoradas.Count > 0)
+            {
+                <MudText>Hojas ignoradas: @string.Join(", ", aviso.HojasIgnoradas)</MudText>
+            }
+        </MudAlert>
+        @if (aviso.ErroresGenerales.Count > 0)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
+                @foreach (var error in aviso.ErroresGenerales)
+                {
+                    <div>@error</div>
+                }
+            </MudAlert>
+        }
+    }
+</div>
 
 @if (_resultado is { } resultado)
 {
-    <MudAlert Severity="@(resultado.Exitoso ? Severity.Success : Severity.Warning)"
-              Variant="Variant.Outlined" Class="mt-4">
-        <MudText Typo="Typo.h6">Importación finalizada</MudText>
-        <MudText>Productos importados: @resultado.Importados</MudText>
-        <MudText>Duplicados omitidos: @resultado.OmitidosPorDuplicado</MudText>
-        <MudText>Stock inicial registrado: @resultado.StockInicial</MudText>
-        @if (resultado.HojasIgnoradas.Count > 0)
-        {
-            <MudText>Hojas ignoradas: @string.Join(", ", resultado.HojasIgnoradas)</MudText>
-        }
-    </MudAlert>
-
-    @if (resultado.ErroresGenerales.Count > 0)
-    {
-        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mt-3">
-            @foreach (var error in resultado.ErroresGenerales)
-            {
-                <div>@error</div>
-            }
-        </MudAlert>
-    }
-
     @if (resultado.Errores.Count > 0)
     {
         <MudText Typo="Typo.h6" Class="mt-4 mb-2">Filas que requieren corrección</MudText>
