@@ -25,7 +25,7 @@
                     <MudTd DataLabel="Artículo">@context.Articulo</MudTd>
                     <MudTd DataLabel="Código">@context.Codigo</MudTd>
                     <MudTd DataLabel="SKU">@(context.Sku ?? "—")</MudTd>
-                    <MudTd DataLabel="Cantidad" Style="text-align: right;">@context.Cantidad</MudTd>
+                    <MudTd DataLabel="Cantidad" Style="text-align: right;">@FormatoCantidad(context.Cantidad)</MudTd>
                     <MudTd DataLabel="Precio unitario" Style="text-align: right;">@FormatoMoneda(context.PrecioUnitario)</MudTd>
                     <MudTd DataLabel="Subtotal" Style="text-align: right;">@FormatoMoneda(context.Subtotal)</MudTd>
                 </RowTemplate>
@@ -57,8 +57,14 @@
         _lineas = await InventarioApi.ListarProductosVentaAsync(MovimientoId);
         _cargando = false;
     }
+   
 
     private void Cerrar() => Dialog.Close();
+
+    private static string FormatoCantidad(decimal valor) =>
+        valor == decimal.Truncate(valor)
+            ? valor.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+            : valor.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
 
     private static string FormatoMoneda(decimal valor) =>
         valor.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("en-US"));

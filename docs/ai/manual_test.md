@@ -3,27 +3,30 @@ descripcion: Archivo para fix rapidos como elementos visuales, correcciones lige
 regla: Priorizar el arreglo rapido sin tanto protocolo. En caso de ser algo que impacte demasiado notificarlo para darle un tratamiento mas serio
 ---
 
-Esta tarea es larga, no lo hagas de una sola vez, separala en cada odd cuando corresponda.
+# Generales
 
-## Agregar registro de imagenes (analisis, no implementacion)
+- Los chips de notificaciones (registro exitoso, fallido etc) quedan en la parte de arriba y si estamos en el fondo de la pagina no se ven. Tienen que ser flotantes de manera que se vean siempre sin importar en donde este (como los Alerts pero sin bloquear nada)
+- Inputs html deben corresponder con el tipo que van a recibir (txt es txt, correo es email, enteros con enteros etc) revisar cuales para filtrar y validar datos desde el front
 
-Como hacerlo sin sobrecargar la BBDD, opciones locales y cual se puede llevar a produccion
+# Modulo Configuracion
 
-## Inventario/Compras
+- poner una barra de busqueda en todos las pestañas para filtrar rapido
 
-- No registra las compras
-- Filtrar Articulo por tipo producto
-- Editar un articulo guardado
+# Modulo Cliente
 
-# Cambios que hay que hacer
+- Cambiar Ver ficha -> Ficha
+- El registro de movimientos de puntos ponerlo en una pestaña a parte
+- Variacion de puntos aceptar solo numeros desde el front
+  - El input Cliente debe dejar poner texto y buscar, como lo hace Categoria Base y similares.
+- Cuando se registra el pago inicial, en la columna Notas de la ficha de el cliente sale el uuid de la orden, deberia salir la referencia de la orden
+- En ver Ficha, en la seccion Compras que se pueda ver los productos que se le vendieron al cliente (en un modal a parte, como la Lista de Categorias)
 
-- Agregar subcategoria usando la misma tabla de categorias (autoreferencial), necesito una columna Base que representa las categorias principales (Ropa, Accesorios, Higiene) y las otras categorias seran hijas de este.
-- En la card de Nueva categoria se deben registrar solo Subcategorias, las categorias Base ya estaran registradas y no se agregan nuevas
+# Modulo Personalizacion
 
-**Estos cambios son para tipo Producto, los insumos se siguen manejando como hasta ahora.**
+- En una nueva orden, en lineas de la orden, el input Tecnicas muestra el nr de ide, deberia mostrar el nombre de las tecnicas seleccionadas
+  - Input Insumos previsto, mostrar solo el nombre del insumo, no el codigo
 
-- Agregar tablas de complemento de producto: Marca, Talla, Color, Genero
-- Condicionar los campos que se muestran a la hora de registrar un Articulo tipo Producto: Ropa [(sub)Categoria, Codigo, SKU, Descripcion, Talla, Color, Genero, Unidad, Costo, Stock, Precio de venta], Accesorio [(sub)Categoria, Codigo, SKU, Descripcion, Unidad, Costo, Stock, Precio de venta], Higiene [(sub)Categoria, Codigo, SKU, Descripcion, Unidad, Costo, Stock, Precio de venta]. Que primero salgan los campos Tipo y Categoria (Base), cuando se seleccione uno se desplieguen los demas campos segun la Categoria seleccionada.
+# Modulo inventario
 
-- Articulo: Adaptarlo al modelo de la hoja de calculo
-  Crear el SKU auto, Todo en mayusculas, usar 3 primeras letras de (sub)Categoria, secuencia 0001, 3 primeras letras de la marca y si es Ropa la Talla. ej Ropa: BRA-00010-JOR-M ; ej Accesorio: COR-0004-SHE
+- El dashboard no registra bien los insumos, dice que hay 3 y tenemos 5 registrados
+- En Ventas, que haya la opcion de registrar a un nuevo cliente (sin salir desde esa pagina, con un modal)
