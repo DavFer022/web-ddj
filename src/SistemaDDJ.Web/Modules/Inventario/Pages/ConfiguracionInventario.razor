@@ -1,0 +1,238 @@
+﻿@page "/inventario/configuracion"
+@using SistemaDDJ.Web.Modules.Inventario.Features.ComplementosProducto
+@using Microsoft.AspNetCore.Components
+@inject ListarComplementosProducto.Handler ListarHandler
+@inject RegistrarComplementoProducto.Handler RegistrarHandler
+@inject ActualizarComplementoProducto.Handler ActualizarHandler
+@inject CambiarEstadoComplementoProducto.Handler CambiarEstadoHandler
+
+<PageTitle>Configuración de inventario | Sistema DD&amp;J</PageTitle>
+
+<MudButton Href="/inventario" Variant="Variant.Text" Color="Color.Primary"
+           StartIcon="@Icons.Material.Filled.ArrowBack" Class="mb-2">
+    Volver a inventario
+</MudButton>
+
+<MudText Typo="Typo.h3" Class="font-weight-bold">Configuración</MudText>
+<MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+    Administra las marcas, tallas, colores y géneros disponibles para los productos. Desactivar no elimina el registro: deja de ofrecerse en los formularios.
+</MudText>
+
+<div class="avisos-flotantes">
+    @if (!string.IsNullOrWhiteSpace(_mensaje))
+    {
+        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+    }
+    @if (_errores.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @foreach (var error in _errores)
+            {
+                <div>@error</div>
+            }
+        </MudAlert>
+    }
+</div>
+
+<MudTabs Elevation="1" Rounded="true" ApplyEffectsToContainer="true">
+    @foreach (var tipo in Tipos)
+    {
+        <MudTabPanel Text="@Plural(tipo)">
+            <MudPaper Class="pa-5" Elevation="0">
+                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-4 flex-wrap gap-2">
+                    <MudTextField T="string" @bind-Value="_nombreNuevo" Immediate="true" Label="@($"Nueva {Singular(tipo)}")"
+                                  Placeholder="@($"Ej. {Ejemplo(tipo)}")"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
+                                  Style="min-width: 240px;" />
+                    <MudButton OnClick="() => AgregarAsync(tipo)" Variant="Variant.Filled" Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Add">
+                        Agregar
+                    </MudButton>
+                    <MudSpacer />
+                    <MudTextField T="string" @bind-Value="_busquedas[tipo]" Immediate="true"
+                                  Label="@($"Buscar {Plural(tipo).ToLowerInvariant()}")" Placeholder="Filtrar por nombre"
+                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
+                                  Style="min-width: 220px;" />
+                </MudStack>
+
+                <MudTable T="ComplementoDto" Items="DelTipo(tipo)" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm">
+                    <HeaderContent>
+                        <MudTh>Nombre</MudTh>
+                        <MudTh>Estado</MudTh>
+                        <MudTh Style="text-align: right;">Acciones</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        @if (_editandoId == context.Id && _editandoTipo == tipo)
+                        {
+                            <MudTd DataLabel="Nombre">
+                                <MudTextField T="string" @bind-Value="_nombreEditando" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                            </MudTd>
+                            <MudTd DataLabel="Estado">
+                                <MudChip T="string" Size="Size.Small" Color="@(context.Activo ? Color.Success : Color.Default)" Variant="Variant.Filled">
+                                    @(context.Activo ? "Activo" : "Inactivo")
+                                </MudChip>
+                            </MudTd>
+                            <MudTd DataLabel="Acciones" Style="text-align: right;">
+                                <MudIconButton Icon="@Icons.Material.Filled.Check" Color="Color.Success" Size="Size.Small"
+                                               OnClick="GuardarEdicionAsync" aria-label="Guardar" />
+                                <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Default" Size="Size.Small"
+                                               OnClick="CancelarEdicion" aria-label="Cancelar edición" />
+                            </MudTd>
+                        }
+                        else
+                        {
+                            <MudTd DataLabel="Nombre"><strong>@context.Nombre</strong></MudTd>
+                            <MudTd DataLabel="Estado">
+                                <MudChip T="string" Size="Size.Small" Color="@(context.Activo ? Color.Success : Color.Default)" Variant="Variant.Filled">
+                                    @(context.Activo ? "Activo" : "Inactivo")
+                                </MudChip>
+                            </MudTd>
+                            <MudTd DataLabel="Acciones" Style="text-align: right;">
+                                <MudTooltip Text="Editar">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small"
+                                                   OnClick="() => Editar(context)" aria-label="Editar" />
+                                </MudTooltip>
+                                <MudTooltip Text="@(context.Activo ? "Desactivar" : "Reactivar")">
+                                    <MudIconButton Icon="@(context.Activo ? Icons.Material.Filled.Delete : Icons.Material.Filled.Restore)"
+                                                   Color="@(context.Activo ? Color.Error : Color.Success)" Size="Size.Small"
+                                                   OnClick="() => CambiarEstadoAsync(context)" aria-label="@(context.Activo ? "Desactivar" : "Reactivar")" />
+                                </MudTooltip>
+                            </MudTd>
+                        }
+                    </RowTemplate>
+                    <NoRecordsContent>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">Aún no hay elementos registrados.</MudText>
+                    </NoRecordsContent>
+                </MudTable>
+            </MudPaper>
+        </MudTabPanel>
+    }
+</MudTabs>
+
+@code {
+    private static readonly TipoComplementoProducto[] Tipos =
+    [
+        TipoComplementoProducto.MARCA,
+        TipoComplementoProducto.TALLA,
+        TipoComplementoProducto.COLOR,
+        TipoComplementoProducto.GENERO
+    ];
+
+    private readonly Dictionary<TipoComplementoProducto, string> _busquedas = new()
+    {
+        [TipoComplementoProducto.MARCA] = string.Empty,
+        [TipoComplementoProducto.TALLA] = string.Empty,
+        [TipoComplementoProducto.COLOR] = string.Empty,
+        [TipoComplementoProducto.GENERO] = string.Empty
+    };
+
+    private IReadOnlyList<ComplementoDto> _complementos = [];
+    private string _nombreNuevo = string.Empty;
+    private int? _editandoId;
+    private TipoComplementoProducto? _editandoTipo;
+    private string _nombreEditando = string.Empty;
+    private IReadOnlyList<string> _errores = [];
+    private string? _mensaje;
+
+    protected override async Task OnInitializedAsync() => await CargarAsync();
+
+    private async Task CargarAsync() =>
+        _complementos = await ListarHandler.HandleAsync(new ListarComplementosProducto.Consulta(SoloActivos: false));
+
+    private IEnumerable<ComplementoDto> DelTipo(TipoComplementoProducto tipo)
+    {
+        var filtro = Normalizar(_busquedas.GetValueOrDefault(tipo) ?? string.Empty);
+        return _complementos.Where(c =>
+            c.Tipo == tipo &&
+            (filtro.Length == 0 || Normalizar(c.Nombre).Contains(filtro, StringComparison.Ordinal)));
+    }
+
+    private static string Normalizar(string valor)
+    {
+        var descompuesto = valor.Trim().Normalize(System.Text.NormalizationForm.FormD);
+        var resultado = new System.Text.StringBuilder(descompuesto.Length);
+        foreach (var caracter in descompuesto)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(caracter)
+                == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+            resultado.Append(char.ToUpperInvariant(caracter));
+        }
+        return resultado.ToString().Normalize(System.Text.NormalizationForm.FormC);
+    }
+
+    private async Task AgregarAsync(TipoComplementoProducto tipo)
+    {
+        _mensaje = null;
+        var resultado = await RegistrarHandler.HandleAsync(new RegistrarComplementoProducto.Command(tipo, _nombreNuevo));
+        _errores = resultado.Errores;
+        if (!resultado.Exitoso) return;
+        _nombreNuevo = string.Empty;
+        _mensaje = $"Se registró {Singular(tipo)}.";
+        await CargarAsync();
+    }
+
+    private void Editar(ComplementoDto complemento)
+    {
+        _editandoId = complemento.Id;
+        _editandoTipo = complemento.Tipo;
+        _nombreEditando = complemento.Nombre;
+        _errores = [];
+        _mensaje = null;
+    }
+
+    private void CancelarEdicion()
+    {
+        _editandoId = null;
+        _editandoTipo = null;
+        _errores = [];
+    }
+
+    private async Task GuardarEdicionAsync()
+    {
+        if (_editandoId is not { } id || _editandoTipo is not { } tipo) return;
+        _mensaje = null;
+        var resultado = await ActualizarHandler.HandleAsync(new ActualizarComplementoProducto.Command(tipo, id, _nombreEditando));
+        _errores = resultado.Errores;
+        if (!resultado.Exitoso) return;
+        _editandoId = null;
+        _editandoTipo = null;
+        _mensaje = $"Se actualizó {Singular(tipo)}.";
+        await CargarAsync();
+    }
+
+    private async Task CambiarEstadoAsync(ComplementoDto complemento)
+    {
+        _mensaje = null;
+        var resultado = await CambiarEstadoHandler.HandleAsync(
+            new CambiarEstadoComplementoProducto.Command(complemento.Tipo, complemento.Id, !complemento.Activo));
+        _errores = resultado.Errores;
+        if (!resultado.Exitoso) return;
+        _mensaje = complemento.Activo ? $"Se desactivó {Singular(complemento.Tipo)}." : $"Se reactivó {Singular(complemento.Tipo)}.";
+        await CargarAsync();
+    }
+
+    private static string Singular(TipoComplementoProducto tipo) => tipo switch
+    {
+        TipoComplementoProducto.MARCA => "Marca",
+        TipoComplementoProducto.TALLA => "Talla",
+        TipoComplementoProducto.COLOR => "Color",
+        _ => "Género"
+    };
+
+    private static string Plural(TipoComplementoProducto tipo) => tipo switch
+    {
+        TipoComplementoProducto.MARCA => "Marcas",
+        TipoComplementoProducto.TALLA => "Tallas",
+        TipoComplementoProducto.COLOR => "Colores",
+        _ => "Géneros"
+    };
+
+    private static string Ejemplo(TipoComplementoProducto tipo) => tipo switch
+    {
+        TipoComplementoProducto.MARCA => "Jordan",
+        TipoComplementoProducto.TALLA => "M",
+        TipoComplementoProducto.COLOR => "Rojo",
+        _ => "Unisex"
+    };
+}

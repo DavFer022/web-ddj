@@ -1,0 +1,89 @@
+@page "/inventario/productos/qr"
+@using System.Globalization
+@using Microsoft.EntityFrameworkCore
+@using SistemaDDJ.Web.Modules.Inventario.Data
+@using SistemaDDJ.Web.Modules.Inventario.Entities
+@inject InventarioDbContext Db
+@inject IDialogService DialogService
+
+<PageTitle>Etiquetas QR | Sistema DD&amp;J</PageTitle>
+
+<MudButton Href="/inventario" Variant="Variant.Text" Color="Color.Primary"
+           StartIcon="@Icons.Material.Filled.ArrowBack" Class="mb-2">Volver a inventario</MudButton>
+<MudText Typo="Typo.h3" Class="font-weight-bold">Etiquetas QR de productos</MudText>
+<MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+    Imprime etiquetas con el nombre, código, SKU y precio actual. Al escanearlas, el teléfono muestra esos datos como texto.
+</MudText>
+
+@if (_cargando)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else
+{
+    <MudTable T="ProductoQr" Items="_productos" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm">
+        <HeaderContent>
+            <MudTh>Código</MudTh>
+            <MudTh>Producto</MudTh>
+            <MudTh>SKU</MudTh>
+            <MudTh Style="text-align: right;">Precio (USD)</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Código">@context.Codigo</MudTd>
+            <MudTd DataLabel="Producto"><strong>@context.Nombre</strong></MudTd>
+            <MudTd DataLabel="SKU">@context.Sku</MudTd>
+            <MudTd DataLabel="Precio" Style="text-align: right;">@FormatearUsd(context.PrecioVenta)</MudTd>
+            <MudTd DataLabel="Etiqueta">
+                <MudButton OnClick="() => AbrirEtiquetaAsync(context)"
+                           Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                           StartIcon="@Icons.Material.Filled.QrCode2">Ver etiqueta</MudButton>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">No hay productos activos para etiquetar.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+}
+
+@code {
+    private sealed record ProductoQr(int ArticuloId, string Codigo, string Nombre, string Sku, decimal PrecioVenta);
+
+    private static readonly CultureInfo CulturaUsd = CultureInfo.GetCultureInfo("en-US");
+    private List<ProductoQr> _productos = [];
+    private bool _cargando = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _productos = await (from articulo in Db.Articulos.AsNoTracking()
+                            join categoria in Db.CategoriasArticulo.AsNoTracking()
+                                on articulo.CategoriaId equals categoria.Id
+                            join producto in Db.Productos.AsNoTracking()
+                                on articulo.Id equals producto.ArticuloId
+                            where articulo.Activo && categoria.Activo && categoria.Tipo == ArticuloTipo.PRODUCTO
+                            orderby articulo.Nombre
+                            select new ProductoQr(articulo.Id, articulo.Codigo, articulo.Nombre,
+                                producto.Sku, producto.PrecioVenta))
+            .ToListAsync();
+        _cargando = false;
+    }
+
+    private async Task AbrirEtiquetaAsync(ProductoQr producto)
+    {
+        var parametros = new DialogParameters
+        {
+            [nameof(ProductoQrDialog.ArticuloId)] = producto.ArticuloId
+        };
+        var opciones = new DialogOptions
+        {
+            CloseOnEscapeKey = true,
+            FullWidth = true,
+            MaxWidth = MaxWidth.Small
+        };
+
+        var dialogo = await DialogService.ShowAsync<ProductoQrDialog>("Código QR", parametros, opciones);
+        await dialogo.Result;
+    }
+
+    private static string FormatearUsd(decimal precio) => precio.ToString("C2", CulturaUsd);
+}

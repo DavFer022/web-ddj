@@ -1,0 +1,133 @@
+@page "/inventario/compras/reporte"
+@using System.Globalization
+@using Microsoft.JSInterop
+@using SistemaDDJ.Web.Modules.Inventario.Features.ConsultarReporteCompras
+@inject ConsultarReporteCompras.Handler ReporteHandler
+@inject IJSRuntime JavaScript
+
+<PageTitle>Reporte de compras | Sistema DD&amp;J</PageTitle>
+
+<MudPaper Class="pa-4 mb-4 purchase-print-hide" Elevation="1">
+    <MudText Typo="Typo.h5" Class="mb-3">Reporte de compras</MudText>
+    <form method="get" action="/inventario/compras/reporte">
+        <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.End" Spacing="3">
+            <label for="compras-desde">
+                Desde<br />
+                <input id="compras-desde" type="date" name="desde" value="@_desde" required />
+            </label>
+            <label for="compras-hasta">
+                Hasta<br />
+                <input id="compras-hasta" type="date" name="hasta" value="@_hasta" required />
+            </label>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.FilterList">Aplicar filtro</MudButton>
+        </MudStack>
+    </form>
+</MudPaper>
+
+<div class="purchase-print-toolbar purchase-print-hide">
+    <MudButton Href="/inventario/compras" Variant="Variant.Text" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.ArrowBack">Volver a compras</MudButton>
+    @if (_reporte is { Lineas.Count: > 0 })
+    {
+        <MudButton OnClick="ImprimirAsync" Variant="Variant.Filled" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.PictureAsPdf">Imprimir / guardar PDF</MudButton>
+    }
+</div>
+
+@if (_reporte is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_reporte.Error is { } error)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">@error</MudAlert>
+}
+else if (_reporte.Lineas.Count == 0)
+{
+    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">No hay compras en el rango seleccionado.</MudAlert>
+}
+else
+{
+    <article class="purchase-print-document">
+        <header class="purchase-print-header">
+            <div>
+                <div class="purchase-print-brand">DD&amp;J</div>
+                <div class="purchase-print-tagline">Moda a tu estilo</div>
+                <div>Reporte de compras</div>
+            </div>
+            <div class="purchase-print-meta">
+                <div><strong>Desde:</strong> @MostrarFecha(_desde)</div>
+                <div><strong>Hasta:</strong> @MostrarFecha(_hasta)</div>
+                <div><strong>Compras:</strong> @_reporte.CantidadCompras</div>
+            </div>
+        </header>
+
+        <table class="purchase-print-lines">
+            <thead>
+                <tr>
+                    <th>Fecha / referencia</th>
+                    <th>Proveedor</th>
+                    <th>Artículo</th>
+                    <th class="purchase-print-number">Cantidad</th>
+                    <th class="purchase-print-number">Costo (USD)</th>
+                    <th class="purchase-print-number">Importe (USD)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var linea in _reporte.Lineas)
+                {
+                    <tr>
+                        <td>@linea.OcurridoEn.LocalDateTime.ToString("dd/MM/yyyy")<br />@(linea.Referencia ?? "Sin referencia")</td>
+                        <td>@linea.Proveedor</td>
+                        <td>@linea.Codigo — @linea.Articulo</td>
+                        <td class="purchase-print-number">@linea.Cantidad.ToString("0.###")</td>
+                        <td class="purchase-print-number">@FormatearUsd(linea.CostoUnitario)</td>
+                        <td class="purchase-print-number">@FormatearUsd(linea.Importe)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <section class="purchase-print-total">
+            <strong>Total del período</strong>
+            <strong>@FormatearUsd(_reporte.Total)</strong>
+        </section>
+        @if (_reporte.Lineas.Any(l => l.CostoUnitario is null))
+        {
+            <p>El total no incluye las líneas sin costo registrado.</p>
+        }
+        <footer class="purchase-print-footer">Documento generado por Sistema DD&amp;J.</footer>
+    </article>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "desde")] private string? Desde { get; set; }
+    [SupplyParameterFromQuery(Name = "hasta")] private string? Hasta { get; set; }
+
+    private static readonly CultureInfo CulturaUsd = CultureInfo.GetCultureInfo("en-US");
+    private string _desde = string.Empty;
+    private string _hasta = string.Empty;
+    private ConsultarReporteCompras.Resultado? _reporte;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _reporte = null;
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        var sinFiltro = Desde is null && Hasta is null;
+        _desde = sinFiltro ? FechaIso(new DateOnly(hoy.Year, hoy.Month, 1)) : Desde ?? string.Empty;
+        _hasta = sinFiltro ? FechaIso(hoy) : Hasta ?? string.Empty;
+        _reporte = await ReporteHandler.HandleAsync(new(_desde, _hasta));
+    }
+
+    private async Task ImprimirAsync() => await JavaScript.InvokeVoidAsync("window.print");
+
+    private static string FechaIso(DateOnly fecha) =>
+        fecha.ToString(ConsultarReporteCompras.FormatoFecha, CultureInfo.InvariantCulture);
+
+    private static string MostrarFecha(string fecha) =>
+        DateOnly.ParseExact(fecha, ConsultarReporteCompras.FormatoFecha, CultureInfo.InvariantCulture)
+            .ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    private static string FormatearUsd(decimal? monto) => monto?.ToString("C2", CulturaUsd) ?? "—";
+}

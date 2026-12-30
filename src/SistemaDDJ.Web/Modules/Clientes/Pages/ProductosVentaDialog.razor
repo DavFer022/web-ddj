@@ -1,0 +1,71 @@
+@using SistemaDDJ.Web.Modules.Inventario.PublicApi
+@inject IInventarioPublicApi InventarioApi
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Productos vendidos@(string.IsNullOrWhiteSpace(Referencia) ? "" : $" · {Referencia}")</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_cargando)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else
+        {
+            <MudTable T="LineaVentaClienteDto" Items="_lineas" Dense="true" Hover="true" Breakpoint="Breakpoint.Sm">
+                <HeaderContent>
+                    <MudTh>Artículo</MudTh>
+                    <MudTh>Código</MudTh>
+                    <MudTh>SKU</MudTh>
+                    <MudTh Style="text-align: right;">Cantidad</MudTh>
+                    <MudTh Style="text-align: right;">Precio unitario</MudTh>
+                    <MudTh Style="text-align: right;">Subtotal</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Artículo">@context.Articulo</MudTd>
+                    <MudTd DataLabel="Código">@context.Codigo</MudTd>
+                    <MudTd DataLabel="SKU">@(context.Sku ?? "—")</MudTd>
+                    <MudTd DataLabel="Cantidad" Style="text-align: right;">@FormatoCantidad(context.Cantidad)</MudTd>
+                    <MudTd DataLabel="Precio unitario" Style="text-align: right;">@FormatoMoneda(context.PrecioUnitario)</MudTd>
+                    <MudTd DataLabel="Subtotal" Style="text-align: right;">@FormatoMoneda(context.Subtotal)</MudTd>
+                </RowTemplate>
+                <FooterContent>
+                    <MudTd colspan="5" Style="text-align: right;"><strong>Total</strong></MudTd>
+                    <MudTd Style="text-align: right;"><strong>@FormatoMoneda(_lineas.Sum(l => l.Subtotal))</strong></MudTd>
+                </FooterContent>
+                <NoRecordsContent>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">Esta venta no tiene líneas registradas.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cerrar">Cerrar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+    [Parameter] public Guid MovimientoId { get; set; }
+    [Parameter] public string? Referencia { get; set; }
+
+    private IReadOnlyList<LineaVentaClienteDto> _lineas = [];
+    private bool _cargando = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _lineas = await InventarioApi.ListarProductosVentaAsync(MovimientoId);
+        _cargando = false;
+    }
+   
+
+    private void Cerrar() => Dialog.Close();
+
+    private static string FormatoCantidad(decimal valor) =>
+        valor == decimal.Truncate(valor)
+            ? valor.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+            : valor.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string FormatoMoneda(decimal valor) =>
+        valor.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+}

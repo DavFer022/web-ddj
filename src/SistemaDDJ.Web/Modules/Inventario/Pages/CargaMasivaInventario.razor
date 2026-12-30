@@ -1,0 +1,182 @@
+@page "/inventario/carga-masiva"
+@using System.Xml
+@using Microsoft.AspNetCore.Components.Forms
+@using SistemaDDJ.Web.Modules.Acceso.PublicApi
+@using SistemaDDJ.Web.Modules.Inventario.Features.ImportarHojaCalculo
+@inject ImportarHojaCalculo.Handler ImportarHandler
+@inject IAccesoPublicApi Acceso
+
+<PageTitle>Carga masiva | Inventario | Sistema DD&amp;J</PageTitle>
+
+<MudButton Href="/inventario" Variant="Variant.Text" Color="Color.Primary"
+           StartIcon="@Icons.Material.Filled.ArrowBack" Class="mb-2">
+    Volver a inventario
+</MudButton>
+
+<MudText Typo="Typo.h3" Class="font-weight-bold">Carga masiva de inventario</MudText>
+<MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+    Importa productos desde un archivo .xlsx. Se procesan las hojas Ropa, Accesorios e Higiene;
+    el SKU se conserva, el costo vacío se toma como 0 y el stock inicial se registra como un movimiento de entrada.
+</MudText>
+
+<MudPaper Class="pa-5" Elevation="1">
+    <MudStack Spacing="3">
+        <InputFile id="hoja-calculo-upload" OnChange="SeleccionarArchivo" accept=".xlsx" />
+        @if (_archivo is not null)
+        {
+            <MudText Typo="Typo.body2">Archivo seleccionado: @_archivo.Name</MudText>
+        }
+        <MudButton OnClick="ImportarAsync" Disabled="@(_archivo is null || _procesando || _usuarioActual is null)"
+                   Variant="Variant.Filled" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Upload">
+            @( _procesando ? "Importando..." : "Importar archivo")
+        </MudButton>
+    </MudStack>
+</MudPaper>
+
+<div class="avisos-flotantes">
+    @if (_usuarioActual is null)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
+            No hay un usuario activo para registrar el movimiento de stock inicial.
+        </MudAlert>
+    }
+    @if (!string.IsNullOrWhiteSpace(_errorCarga))
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
+            @_errorCarga
+        </MudAlert>
+    }
+    @if (_resultado is { } aviso)
+    {
+        <MudAlert Severity="@(aviso.Exitoso ? Severity.Success : Severity.Warning)" Variant="Variant.Outlined">
+            <MudText Typo="Typo.h6">Importación finalizada</MudText>
+            <MudText>Productos importados: @aviso.Importados</MudText>
+            <MudText>Duplicados omitidos: @aviso.OmitidosPorDuplicado</MudText>
+            <MudText>Stock inicial registrado: @aviso.StockInicial</MudText>
+            @if (aviso.HojasIgnoradas.Count > 0)
+            {
+                <MudText>Hojas ignoradas: @string.Join(", ", aviso.HojasIgnoradas)</MudText>
+            }
+        </MudAlert>
+        @if (aviso.ErroresGenerales.Count > 0)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
+                @foreach (var error in aviso.ErroresGenerales)
+                {
+                    <div>@error</div>
+                }
+            </MudAlert>
+        }
+    }
+</div>
+
+@if (_resultado is { } resultado)
+{
+    @if (resultado.Errores.Count > 0)
+    {
+        <MudText Typo="Typo.h6" Class="mt-4 mb-2">Filas que requieren corrección</MudText>
+        <MudTable T="ImportarHojaCalculo.ErrorFila" Items="resultado.Errores"
+                  Hover="true" Dense="true" Breakpoint="Breakpoint.Sm">
+            <HeaderContent>
+                <MudTh>Hoja</MudTh>
+                <MudTh>Fila</MudTh>
+                <MudTh>Detalle</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Hoja">@context.Hoja</MudTd>
+                <MudTd DataLabel="Fila">@context.Fila</MudTd>
+                <MudTd DataLabel="Detalle">@context.Motivo</MudTd>
+            </RowTemplate>
+        </MudTable>
+    }
+}
+
+@code {
+    private const long TamanoMaximoArchivo = 20L * 1024 * 1024;
+
+    private IBrowserFile? _archivo;
+    private bool _procesando;
+    private string? _errorCarga;
+    private ImportarHojaCalculo.Resultado? _resultado;
+    private UsuarioDto? _usuarioActual;
+
+    protected override async Task OnInitializedAsync() =>
+        _usuarioActual = await Acceso.ObtenerUsuarioActualAsync();
+
+    private void SeleccionarArchivo(InputFileChangeEventArgs args)
+    {
+        _archivo = args.File;
+        _resultado = null;
+        _errorCarga = null;
+    }
+
+    private async Task ImportarAsync()
+    {
+        _errorCarga = null;
+        _resultado = null;
+        if (_archivo is null)
+        {
+            _errorCarga = "Selecciona un archivo .xlsx antes de importar.";
+            return;
+        }
+
+        if (!string.Equals(Path.GetExtension(_archivo.Name), ".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            _errorCarga = "El archivo debe tener extensión .xlsx.";
+            return;
+        }
+
+        _procesando = true;
+        try
+        {
+            if (_usuarioActual is null)
+            {
+                _errorCarga = "No hay un usuario activo para registrar el movimiento de stock inicial.";
+                return;
+            }
+
+            IReadOnlyList<HojaLeida> hojas;
+            try
+            {
+                using var stream = _archivo.OpenReadStream(TamanoMaximoArchivo);
+                using var memoria = new MemoryStream();
+                await stream.CopyToAsync(memoria);
+                memoria.Position = 0;
+                hojas = LectorHojaCalculo.Leer(memoria);
+            }
+            catch (InvalidOperationException ex)
+            {
+                _errorCarga = ex.Message;
+                return;
+            }
+            catch (InvalidDataException)
+            {
+                _errorCarga = "El archivo no es un .xlsx válido o está dañado.";
+                return;
+            }
+            catch (XmlException)
+            {
+                _errorCarga = "El archivo .xlsx contiene datos XML dañados.";
+                return;
+            }
+            catch (ArgumentException)
+            {
+                _errorCarga = "El archivo .xlsx contiene entradas duplicadas o inválidas.";
+                return;
+            }
+            catch (IOException)
+            {
+                _errorCarga = "No se pudo leer el archivo. Verifica que no supere los 20 MB.";
+                return;
+            }
+
+            _resultado = await ImportarHandler.HandleAsync(
+                new ImportarHojaCalculo.Command(_archivo.Name, hojas, _usuarioActual.Id));
+        }
+        finally
+        {
+            _procesando = false;
+        }
+    }
+}

@@ -1,0 +1,73 @@
+@using System.Globalization
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.JSInterop
+@using SistemaDDJ.Web.Modules.Inventario.Data
+@using SistemaDDJ.Web.Modules.Inventario.Entities
+@using SistemaDDJ.Web.Modules.Inventario.Features.GenerarQrProducto
+@inject InventarioDbContext Db
+@inject IJSRuntime JavaScript
+
+<MudDialog>
+    <DialogContent>
+        @if (_cargando)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else if (_imagenQr is null)
+        {
+            <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">El producto no está disponible.</MudAlert>
+        }
+        else
+        {
+            <div class="qr-print-surface">
+                <img class="qr-print-image" src="@_imagenQr" alt="Código QR del producto" />
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        <div class="qr-print-actions">
+            <MudButton OnClick="ImprimirAsync" Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Print" Disabled="@(_imagenQr is null)">
+                Imprimir
+            </MudButton>
+            <MudButton OnClick="Cerrar" Variant="Variant.Text">Cerrar</MudButton>
+        </div>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+    [Parameter] public int ArticuloId { get; set; }
+
+    private sealed record ProductoQrInfo(string Codigo, string Nombre, string Sku, decimal PrecioVenta);
+
+    private ProductoQrInfo? _producto;
+    private string? _imagenQr;
+    private bool _cargando = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _cargando = true;
+        _producto = await (from articulo in Db.Articulos.AsNoTracking()
+                           join categoria in Db.CategoriasArticulo.AsNoTracking()
+                               on articulo.CategoriaId equals categoria.Id
+                           join producto in Db.Productos.AsNoTracking()
+                               on articulo.Id equals producto.ArticuloId
+                           where articulo.Id == ArticuloId && articulo.Activo && categoria.Activo
+                               && categoria.Tipo == ArticuloTipo.PRODUCTO
+                           select new ProductoQrInfo(articulo.Codigo, articulo.Nombre,
+                               producto.Sku, producto.PrecioVenta))
+            .FirstOrDefaultAsync();
+
+        _imagenQr = _producto is null
+            ? null
+            : $"data:image/png;base64,{Convert.ToBase64String(GeneradorQrProducto.CrearImagenPng(
+                GeneradorQrProducto.CrearContenido(
+                    _producto.Nombre, _producto.Codigo, _producto.Sku, _producto.PrecioVenta)))}";
+        _cargando = false;
+    }
+
+    private async Task ImprimirAsync() => await JavaScript.InvokeVoidAsync("window.print");
+
+    private void Cerrar() => Dialog.Cancel();
+}

@@ -1,0 +1,150 @@
+@page "/inventario/compras/{MovimientoId:guid}/imprimir"
+@using System.Globalization
+@using Microsoft.AspNetCore.Components
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.JSInterop
+@using SistemaDDJ.Web.Modules.Inventario.Data
+@using SistemaDDJ.Web.Modules.Inventario.Entities
+@inject InventarioDbContext Db
+@inject IJSRuntime JavaScript
+@inject NavigationManager Navigation
+
+<PageTitle>@(_compra?.Referencia ?? "Compra") | Sistema DD&amp;J</PageTitle>
+
+<div class="purchase-print-toolbar purchase-print-hide">
+    <MudButton OnClick="Volver" Variant="Variant.Text" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.ArrowBack">Volver a compras</MudButton>
+    <MudButton OnClick="ImprimirAsync" Variant="Variant.Filled" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.PictureAsPdf" Disabled="@(_compra is null)">
+        Imprimir / guardar PDF
+    </MudButton>
+</div>
+
+@if (_cargando)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (_compra is null)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">No se encontró la compra.</MudAlert>
+}
+else
+{
+    <article class="purchase-print-document">
+        <header class="purchase-print-header">
+            <div>
+                <div class="purchase-print-brand">DD&amp;J</div>
+                <div class="purchase-print-tagline">Moda a tu estilo</div>
+                <div>Orden de compra a proveedor</div>
+            </div>
+            <div class="purchase-print-meta">
+                <div><strong>Referencia:</strong> @(_compra.Referencia ?? "Sin referencia")</div>
+                <div><strong>Fecha:</strong> @_compra.OcurridoEn.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</div>
+            </div>
+        </header>
+
+        <section class="purchase-print-section">
+            <h2>Datos del proveedor</h2>
+            <div class="purchase-print-supplier">
+                <div><strong>Proveedor</strong><span>@(_proveedor?.RazonSocial ?? "No disponible")</span></div>
+                <div><strong>Identificación fiscal</strong><span>@(_proveedor?.IdentificacionFiscal ?? "—")</span></div>
+                <div><strong>Correo</strong><span>@(_proveedor?.Correo ?? "—")</span></div>
+                <div><strong>Teléfonos</strong><span>@TelefonosProveedor</span></div>
+            </div>
+        </section>
+
+        <section class="purchase-print-section">
+            <h2>Artículos recibidos</h2>
+            <table class="purchase-print-lines">
+                <thead>
+                    <tr>
+                        <th>Artículo</th>
+                        <th class="purchase-print-number">Cantidad</th>
+                        <th class="purchase-print-number">Costo unitario (USD)</th>
+                        <th class="purchase-print-number">Total (USD)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var linea in _lineas)
+                    {
+                        <tr>
+                            <td>@linea.Articulo</td>
+                            <td class="purchase-print-number">@linea.Cantidad.ToString("0.###")</td>
+                            <td class="purchase-print-number">@FormatearUsd(linea.CostoUnitario)</td>
+                            <td class="purchase-print-number">@FormatearUsd(linea.Cantidad * linea.CostoUnitario)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+
+        @if (!string.IsNullOrWhiteSpace(_compra.Notas))
+        {
+            <section class="purchase-print-section">
+                <h2>Notas</h2>
+                <div class="purchase-print-notes">@_compra.Notas</div>
+            </section>
+        }
+
+        <section class="purchase-print-total">
+            <strong>Total de la compra</strong>
+            <strong>@FormatearUsd(Total)</strong>
+        </section>
+
+        <footer class="purchase-print-footer">
+            Documento generado por Sistema DD&amp;J.
+        </footer>
+    </article>
+}
+
+@code {
+    [Parameter] public Guid MovimientoId { get; set; }
+
+    private static readonly CultureInfo CulturaUsd = CultureInfo.GetCultureInfo("en-US");
+    private MovimientoInventario? _compra;
+    private Proveedor? _proveedor;
+    private List<LineaImpresion> _lineas = [];
+    private bool _cargando = true;
+
+    private sealed record LineaImpresion(string Articulo, decimal Cantidad, decimal CostoUnitario);
+
+    private decimal Total => _lineas.Sum(l => l.Cantidad * l.CostoUnitario);
+
+    private string TelefonosProveedor => _proveedor is null
+        ? "—"
+        : string.Join(", ", _proveedor.Telefonos.Select(t => t.Numero));
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _cargando = true;
+        _compra = await Db.MovimientosInventario.AsNoTracking()
+            .Include(m => m.Detalles)
+            .FirstOrDefaultAsync(m => m.Id == MovimientoId && m.Motivo == MotivoMovimientoInventario.COMPRA);
+
+        if (_compra is not null)
+        {
+            _proveedor = _compra.ProveedorId is { } proveedorId
+                ? await Db.Proveedores.AsNoTracking().Include(p => p.Telefonos)
+                    .FirstOrDefaultAsync(p => p.Id == proveedorId)
+                : null;
+
+            var articuloIds = _compra.Detalles.Select(d => d.ArticuloId).Distinct().ToList();
+            var nombres = await Db.Articulos.AsNoTracking()
+                .Where(a => articuloIds.Contains(a.Id))
+                .ToDictionaryAsync(a => a.Id, a => $"{a.Codigo} — {a.Nombre}");
+
+            _lineas = _compra.Detalles.Select(d => new LineaImpresion(
+                nombres.GetValueOrDefault(d.ArticuloId, $"#{d.ArticuloId}"),
+                d.Cantidad,
+                d.CostoUnitario ?? 0m)).ToList();
+        }
+
+        _cargando = false;
+    }
+
+    private async Task ImprimirAsync() => await JavaScript.InvokeVoidAsync("window.print");
+
+    private void Volver() => Navigation.NavigateTo("/inventario/compras");
+
+    private static string FormatearUsd(decimal monto) => monto.ToString("C2", CulturaUsd);
+}

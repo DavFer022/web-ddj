@@ -1,0 +1,463 @@
+﻿@page "/clientes/ficha/{ClienteId:guid}"
+@using SistemaDDJ.Web.Modules.Acceso.PublicApi
+@using SistemaDDJ.Web.Modules.Clientes.Entities
+@using SistemaDDJ.Web.Modules.Clientes.Features.ConsultarFichaCliente
+@using SistemaDDJ.Web.Modules.Clientes.Features.ListarBeneficios
+@using SistemaDDJ.Web.Modules.Clientes.Features.RegistrarMovimientoCuenta
+@using SistemaDDJ.Web.Modules.Clientes.Features.RegistrarMovimientoFidelidad
+@using SistemaDDJ.Web.Modules.Inventario.PublicApi
+@using SistemaDDJ.Web.Modules.Personalizacion.PublicApi
+@inject ConsultarFichaCliente.Handler FichaHandler
+@inject RegistrarMovimientoCuenta.Handler CuentaHandler
+@inject RegistrarMovimientoFidelidad.Handler FidelidadHandler
+@inject ListarBeneficios.Handler BeneficiosHandler
+@inject IAccesoPublicApi AccesoApi
+@inject IInventarioPublicApi InventarioApi
+@inject IPersonalizacionPublicApi PersonalizacionApi
+@inject IDialogService DialogService
+
+<PageTitle>Ficha del cliente | Sistema DD&amp;J</PageTitle>
+
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-3">
+    <MudButton Href="/clientes" Variant="Variant.Text" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.ArrowBack">Volver a clientes</MudButton>
+    <MudButton Href="/clientes/beneficios" Variant="Variant.Outlined" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.CardGiftcard">Beneficios y puntos</MudButton>
+</MudStack>
+
+@if (_ficha is null)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">No se encontró el cliente solicitado.</MudAlert>
+}
+else
+{
+    <MudText Typo="Typo.h3" Class="font-weight-bold">
+        @_ficha.Cliente.Nombre @_ficha.Cliente.Apellido
+    </MudText>
+    <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+        @((_ficha.Cliente.Correo ?? "Sin correo")) · @((_ficha.Cliente.Telefono ?? "Sin teléfono")) ·
+        @(_ficha.Cliente.Activo ? "Activo" : "Inactivo")
+    </MudText>
+
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" md="4">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.subtitle2" Class="mud-text-secondary">Saldo pendiente</MudText>
+                <MudText Typo="Typo.h4" Color="@(_ficha.SaldoPendiente > 0 ? Color.Error : Color.Success)">
+                    @FormatoMoneda(_ficha.SaldoPendiente)
+                </MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.subtitle2" Class="mud-text-secondary">Saldo de puntos</MudText>
+                <MudText Typo="Typo.h4" Color="Color.Secondary">@_ficha.SaldoPuntos</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudPaper Class="pa-4" Elevation="1">
+                <MudText Typo="Typo.subtitle2" Class="mud-text-secondary">Historial</MudText>
+                <MudText Typo="Typo.h5">@_ficha.MovimientosCuenta.Count movimientos de cuenta</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                    @_ficha.MovimientosFidelidad.Count movimientos de puntos
+                </MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <div class="avisos-flotantes">
+        @if (!string.IsNullOrWhiteSpace(_mensaje))
+        {
+            <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+        }
+        @if (_errores.Count > 0)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+                @foreach (var error in _errores)
+                {
+                    <div>@error</div>
+                }
+            </MudAlert>
+        }
+    </div>
+
+    <MudTabs Elevation="1" Rounded="true" ApplyEffectsToContainer="true" PanelClass="pa-4">
+        <MudTabPanel Text="Cuenta corriente" Icon="@Icons.Material.Filled.AccountBalanceWallet">
+            <MudText Typo="Typo.h6" Class="mb-3">Movimientos de cuenta</MudText>
+            <MudTable T="ConsultarFichaCliente.MovimientoCuentaDto" Items="_ficha.MovimientosCuenta"
+                      Hover="true" Dense="true" Breakpoint="Breakpoint.Sm" Class="mb-4">
+                <HeaderContent>
+                    <MudTh>Fecha</MudTh>
+                    <MudTh>Tipo</MudTh>
+                    <MudTh Style="text-align: right;">Monto</MudTh>
+                    <MudTh>Método de pago</MudTh>
+                    <MudTh>Referencia</MudTh>
+                    <MudTh>Notas</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Fecha">@context.OcurridoEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                    <MudTd DataLabel="Tipo">
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                 Color="@(context.TipoMovimiento == TipoMovimientoCuenta.CARGO ? Color.Warning : Color.Success)">
+                            @context.TipoMovimiento
+                        </MudChip>
+                    </MudTd>
+                    <MudTd DataLabel="Monto" Style="text-align: right;">@FormatoMoneda(context.Monto)</MudTd>
+                    <MudTd DataLabel="Método de pago">@(context.MetodoPago ?? "—")</MudTd>
+                    <MudTd DataLabel="Referencia">@(context.Referencia ?? "—")</MudTd>
+                    <MudTd DataLabel="Notas">@(context.Notas ?? "—")</MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">Aún no hay movimientos de cuenta.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudPaper Class="pa-4" Elevation="0" Outlined="true">
+                        <MudText Typo="Typo.h6" Class="mb-3">Registrar pago</MudText>
+                        <MudTextField T="decimal?" @bind-Value="_pago.Monto" InputType="InputType.Number" Label="Monto del pago"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                        <MudTextField T="string" @bind-Value="_pago.MetodoPago" Label="Método de pago"
+                                      Placeholder="Efectivo, transferencia, pago móvil" ShrinkLabel="true"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                        <MudTextField T="string" @bind-Value="_pago.Referencia" Label="Referencia del pago"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                        <MudDatePicker @bind-Date="_pago.Fecha" Label="Fecha del pago"
+                                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                        <MudTextField T="string" @bind-Value="_pago.Notas" Label="Notas del pago"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                        @if (_pago.Monto.HasValue && _pago.Monto.Value > _ficha.SaldoPendiente)
+                        {
+                            <MudCheckBox T="bool" @bind-Value="_pago.ConfirmarSobrepago"
+                                         Label="Confirmar sobrepago (deja saldo a favor)" Class="mb-2" />
+                        }
+                        <MudButton OnClick="RegistrarPagoAsync" Variant="Variant.Filled" Color="Color.Success"
+                                   StartIcon="@Icons.Material.Filled.Payments">Registrar pago</MudButton>
+                    </MudPaper>
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudPaper Class="pa-4" Elevation="0" Outlined="true">
+                        <MudText Typo="Typo.h6" Class="mb-3">Registrar cargo por orden o venta</MudText>
+                        <MudTextField T="decimal?" @bind-Value="_cargo.Monto" InputType="InputType.Number" Label="Monto del cargo"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                        <MudSelect T="string" @bind-Value="_cargo.Referencia" Label="Orden o venta sin cargo"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2"
+                                   Strict="false">
+                            @foreach (var opcion in _referenciasCargo)
+                            {
+                                <MudSelectItem T="string" Value="@opcion.Clave">@opcion.Descripcion</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudTextField T="string" @bind-Value="_cargo.Notas" Label="Notas del cargo"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                        <MudButton OnClick="RegistrarCargoAsync" Variant="Variant.Filled" Color="Color.Warning"
+                                   StartIcon="@Icons.Material.Filled.Add">Registrar cargo</MudButton>
+                    </MudPaper>
+                </MudItem>
+            </MudGrid>
+        </MudTabPanel>
+
+        <MudTabPanel Text="Fidelidad" Icon="@Icons.Material.Filled.Star">
+            <MudText Typo="Typo.h6" Class="mb-3">Saldo actual: @_ficha.SaldoPuntos puntos</MudText>
+            <MudTable T="ConsultarFichaCliente.MovimientoFidelidadDto" Items="_ficha.MovimientosFidelidad"
+                      Hover="true" Dense="true" Breakpoint="Breakpoint.Sm" Class="mb-4">
+                <HeaderContent>
+                    <MudTh>Fecha</MudTh>
+                    <MudTh Style="text-align: right;">Variación</MudTh>
+                    <MudTh>Motivo</MudTh>
+                    <MudTh>Beneficio</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Fecha">@context.OcurridoEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                    <MudTd DataLabel="Variación" Style="text-align: right;">@context.VariacionPuntos</MudTd>
+                    <MudTd DataLabel="Motivo">@context.Motivo</MudTd>
+                    <MudTd DataLabel="Beneficio">@(context.NombreBeneficio ?? "—")</MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">Aún no hay movimientos de puntos.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+
+        </MudTabPanel>
+
+        <MudTabPanel Text="Registro de puntos" Icon="@Icons.Material.Filled.AddCircle">
+            <MudText Typo="Typo.h6" Class="mb-3">Registrar movimientos de puntos</MudText>
+            <MudGrid>
+                <MudItem xs="12" md="4">
+                    <MudPaper Class="pa-4" Elevation="0" Outlined="true">
+                        <MudText Typo="Typo.h6" Class="mb-3">Acumular puntos</MudText>
+                        <MudTextField T="int?" @bind-Value="_acumular.Puntos" InputType="InputType.Number" Label="Puntos a acumular"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                        <MudTextField T="string" @bind-Value="_acumular.Motivo" Label="Motivo de acumulación"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                        <MudButton OnClick="() => RegistrarPuntosAsync(OperacionFidelidad.ACUMULAR)"
+                                   Variant="Variant.Filled" Color="Color.Primary">Acumular</MudButton>
+                    </MudPaper>
+                </MudItem>
+                <MudItem xs="12" md="4">
+                    <MudPaper Class="pa-4" Elevation="0" Outlined="true">
+                        <MudText Typo="Typo.h6" Class="mb-3">Canjear beneficio</MudText>
+                        <MudSelect T="int?" @bind-Value="_canje.BeneficioId" Immediate="true" Label="Beneficio activo"
+                                   Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" Strict="false">
+                            @foreach (var beneficio in _beneficiosActivos)
+                            {
+                                <MudSelectItem T="int?" Value="@beneficio.Id">
+                                    @beneficio.Nombre (@beneficio.CostoPuntos pts)
+                                </MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudTextField T="string" @bind-Value="_canje.Motivo" Label="Motivo del canje"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                        <MudButton OnClick="() => RegistrarPuntosAsync(OperacionFidelidad.CANJEAR)"
+                                   Variant="Variant.Filled" Color="Color.Secondary">Canjear</MudButton>
+                    </MudPaper>
+                </MudItem>
+                <MudItem xs="12" md="4">
+                    <MudPaper Class="pa-4" Elevation="0" Outlined="true">
+                        <MudText Typo="Typo.h6" Class="mb-3">Ajuste compensatorio</MudText>
+                        <MudTextField T="int?" @bind-Value="_ajuste.Puntos" InputType="InputType.Number" Label="Variación (+ o -)"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                        <MudTextField T="string" @bind-Value="_ajuste.Motivo" Label="Motivo del ajuste"
+                                      Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
+                        <MudButton OnClick="() => RegistrarPuntosAsync(OperacionFidelidad.AJUSTE)"
+                                   Variant="Variant.Filled" Color="Color.Warning">Registrar ajuste</MudButton>
+                    </MudPaper>
+                </MudItem>
+            </MudGrid>
+        </MudTabPanel>
+
+        <MudTabPanel Text="Órdenes de servicio" Icon="@Icons.Material.Filled.Assignment">
+            <MudTable T="OrdenServicioResumenDto" Items="_ordenes" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm">
+                <HeaderContent>
+                    <MudTh>Número</MudTh>
+                    <MudTh>Estado</MudTh>
+                    <MudTh>Fecha de entrega</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Número">@context.NumeroOrden</MudTd>
+                    <MudTd DataLabel="Estado">@context.Estado</MudTd>
+                    <MudTd DataLabel="Fecha de entrega">@context.VenceEn.ToLocalTime().ToString("dd/MM/yyyy")</MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">Sin órdenes registradas.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+        </MudTabPanel>
+
+        <MudTabPanel Text="Compras" Icon="@Icons.Material.Filled.ShoppingBag">
+            <MudTable T="VentaClienteDto" Items="_ventas" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm">
+                <HeaderContent>
+                    <MudTh>Fecha</MudTh>
+                    <MudTh>Referencia</MudTh>
+                    <MudTh Style="text-align: right;">Total</MudTh>
+                    <MudTh Style="text-align: right;">Acciones</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Fecha">@context.OcurridoEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
+                    <MudTd DataLabel="Referencia">@(context.Referencia ?? "—")</MudTd>
+                    <MudTd DataLabel="Total" Style="text-align: right;">@FormatoMoneda(context.Total)</MudTd>
+                    <MudTd DataLabel="Acciones" Style="text-align: right;">
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.ShoppingBag"
+                                   OnClick="() => VerProductosAsync(context)">Ver productos</MudButton>
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">Sin compras registradas.</MudText>
+                </NoRecordsContent>
+            </MudTable>
+        </MudTabPanel>
+    </MudTabs>
+}
+
+@code {
+    [Parameter] public Guid ClienteId { get; set; }
+
+    private sealed class FormularioPago
+    {
+        public decimal? Monto { get; set; }
+        public string? MetodoPago { get; set; }
+        public string? Referencia { get; set; }
+        public DateTime? Fecha { get; set; }
+        public string? Notas { get; set; }
+        public bool ConfirmarSobrepago { get; set; }
+    }
+
+    private sealed class FormularioCargo
+    {
+        public decimal? Monto { get; set; }
+        public string? Referencia { get; set; }
+        public string? Notas { get; set; }
+    }
+
+    private sealed class FormularioPuntos
+    {
+        public int? Puntos { get; set; }
+        public string? Motivo { get; set; }
+        public int? BeneficioId { get; set; }
+    }
+
+    private sealed class ReferenciaCargo(string clave, string descripcion, Guid? ordenId, Guid? ventaId)
+    {
+        public string Clave { get; } = clave;
+        public string Descripcion { get; } = descripcion;
+        public Guid? OrdenServicioId { get; } = ordenId;
+        public Guid? MovimientoInventarioId { get; } = ventaId;
+    }
+
+    private ConsultarFichaCliente.FichaClienteDto? _ficha;
+    private IReadOnlyList<ListarBeneficios.BeneficioDto> _beneficiosActivos = [];
+    private IReadOnlyList<ReferenciaCargo> _referenciasCargo = [];
+    private IReadOnlyList<OrdenServicioResumenDto> _ordenes = [];
+    private IReadOnlyList<VentaClienteDto> _ventas = [];
+    private IReadOnlyList<string> _errores = [];
+    private string? _mensaje;
+    private readonly FormularioPago _pago = new();
+    private readonly FormularioCargo _cargo = new();
+    private readonly FormularioPuntos _acumular = new();
+    private readonly FormularioPuntos _canje = new();
+    private readonly FormularioPuntos _ajuste = new();
+
+    protected override async Task OnParametersSetAsync() => await CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        _ficha = await FichaHandler.HandleAsync(new ConsultarFichaCliente.Consulta(ClienteId));
+        if (_ficha is null) return;
+
+        var ordenes = await PersonalizacionApi.ListarPorClienteAsync(ClienteId);
+        var ventas = await InventarioApi.ListarVentasPorClienteAsync(ClienteId);
+        _ordenes = ordenes;
+        _ventas = ventas;
+        _beneficiosActivos = await BeneficiosHandler.HandleAsync(new ListarBeneficios.Consulta(SoloActivos: true));
+
+        var cargadasOrdenes = _ficha.MovimientosCuenta
+            .Where(m => m.OrdenServicioId is not null)
+            .Select(m => m.OrdenServicioId!.Value)
+            .ToHashSet();
+        var cargadasVentas = _ficha.MovimientosCuenta
+            .Where(m => m.MovimientoInventarioId is not null)
+            .Select(m => m.MovimientoInventarioId!.Value)
+            .ToHashSet();
+
+        var referencias = ordenes.Where(o => !cargadasOrdenes.Contains(o.Id))
+            .Select(o => new ReferenciaCargo($"O:{o.Id}", $"Orden {o.NumeroOrden}", o.Id, null))
+            .Concat(ventas.Where(v => !cargadasVentas.Contains(v.MovimientoId))
+                .Select(v => new ReferenciaCargo($"V:{v.MovimientoId}",
+                    $"Venta {v.Referencia ?? v.MovimientoId.ToString()[..8]} · {FormatoMoneda(v.Total)}",
+                    null, v.MovimientoId)))
+            .ToList();
+        _referenciasCargo = referencias;
+        if (_cargo.Referencia is null && referencias.Count > 0) _cargo.Referencia = referencias[0].Clave;
+    }
+
+    private async Task<int> ObtenerUsuarioActualAsync() =>
+        (await AccesoApi.ObtenerUsuarioActualAsync())?.Id
+        ?? throw new InvalidOperationException("No hay un usuario activo para registrar el movimiento.");
+
+    private async Task RegistrarPagoAsync()
+    {
+        _errores = [];
+        _mensaje = null;
+        var resultado = await CuentaHandler.HandleAsync(new RegistrarMovimientoCuenta.Command(
+            ClienteId,
+            TipoMovimientoCuenta.PAGO,
+            _pago.Monto ?? 0m,
+            _pago.MetodoPago,
+            _pago.Referencia,
+            _pago.Fecha.HasValue ? new DateTimeOffset(_pago.Fecha.Value, TimeSpan.Zero) : null,
+            _pago.Notas,
+            null,
+            null,
+            await ObtenerUsuarioActualAsync(),
+            _pago.ConfirmarSobrepago));
+        _errores = resultado.Errores;
+        if (!resultado.Exitoso) return;
+        _mensaje = "Pago registrado.";
+        _pago.Monto = null;
+        _pago.MetodoPago = null;
+        _pago.Referencia = null;
+        _pago.Notas = null;
+        _pago.ConfirmarSobrepago = false;
+        await CargarAsync();
+    }
+
+    private async Task RegistrarCargoAsync()
+    {
+        _errores = [];
+        _mensaje = null;
+        var referencia = _referenciasCargo.FirstOrDefault(r => r.Clave == _cargo.Referencia);
+        if (referencia is null)
+        {
+            _errores = ["Selecciona una orden o venta sin cargo registrado."];
+            return;
+        }
+
+        var resultado = await CuentaHandler.HandleAsync(new RegistrarMovimientoCuenta.Command(
+            ClienteId,
+            TipoMovimientoCuenta.CARGO,
+            _cargo.Monto ?? 0m,
+            null,
+            null,
+            null,
+            _cargo.Notas,
+            referencia.OrdenServicioId,
+            referencia.MovimientoInventarioId,
+            await ObtenerUsuarioActualAsync()));
+        _errores = resultado.Errores;
+        if (!resultado.Exitoso) return;
+        _mensaje = "Cargo registrado.";
+        _cargo.Monto = null;
+        _cargo.Notas = null;
+        await CargarAsync();
+    }
+
+    private async Task RegistrarPuntosAsync(OperacionFidelidad operacion)
+    {
+        _errores = [];
+        _mensaje = null;
+        var form = operacion switch
+        {
+            OperacionFidelidad.ACUMULAR => _acumular,
+            OperacionFidelidad.CANJEAR => _canje,
+            _ => _ajuste
+        };
+
+        var resultado = await FidelidadHandler.HandleAsync(new RegistrarMovimientoFidelidad.Command(
+            ClienteId,
+            operacion,
+            form.Puntos ?? 0,
+            form.Motivo ?? string.Empty,
+            operacion == OperacionFidelidad.CANJEAR ? form.BeneficioId : null,
+            await ObtenerUsuarioActualAsync(),
+            null));
+        _errores = resultado.Errores;
+        if (!resultado.Exitoso) return;
+        _mensaje = operacion switch
+        {
+            OperacionFidelidad.ACUMULAR => "Puntos acumulados.",
+            OperacionFidelidad.CANJEAR => "Beneficio canjeado.",
+            _ => "Ajuste de puntos registrado."
+        };
+        form.Motivo = null;
+        form.Puntos = null;
+        form.BeneficioId = null;
+        await CargarAsync();
+    }
+
+    private Task VerProductosAsync(VentaClienteDto venta)
+    {
+        var parametros = new DialogParameters
+        {
+            ["MovimientoId"] = venta.MovimientoId,
+            ["Referencia"] = venta.Referencia
+        };
+        return DialogService.ShowAsync<ProductosVentaDialog>(
+            "Productos de la venta", parametros,
+            new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Large, FullWidth = true });
+    }
+
+    private static string FormatoMoneda(decimal valor) =>
+        valor.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+}

@@ -1,0 +1,308 @@
+﻿@page "/clientes/beneficios"
+@using SistemaDDJ.Web.Modules.Acceso.PublicApi
+@using SistemaDDJ.Web.Modules.Clientes.Features.ActualizarBeneficio
+@using SistemaDDJ.Web.Modules.Clientes.Features.BuscarClientes
+@using SistemaDDJ.Web.Modules.Clientes.Features.CambiarEstadoBeneficio
+@using SistemaDDJ.Web.Modules.Clientes.Features.ListarBeneficios
+@using SistemaDDJ.Web.Modules.Clientes.Features.RegistrarBeneficio
+@using SistemaDDJ.Web.Modules.Clientes.Features.RegistrarMovimientoFidelidad
+@inject ListarBeneficios.Handler ListarHandler
+@inject RegistrarBeneficio.Handler RegistrarHandler
+@inject ActualizarBeneficio.Handler ActualizarHandler
+@inject CambiarEstadoBeneficio.Handler EstadoHandler
+@inject BuscarClientes.Handler BuscarClientesHandler
+@inject RegistrarMovimientoFidelidad.Handler MovimientoHandler
+@inject IAccesoPublicApi AccesoApi
+
+<PageTitle>Beneficios y puntos | Sistema DD&amp;J</PageTitle>
+
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-3">
+    <div>
+        <MudText Typo="Typo.h3" Class="font-weight-bold">Beneficios y puntos</MudText>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+            Catálogo de beneficios, acumulación, canje y ajustes compensatorios sin borrar historial.
+        </MudText>
+    </div>
+    <MudButton Href="/clientes" Variant="Variant.Outlined" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.People">Volver a clientes</MudButton>
+</MudStack>
+
+<div class="avisos-flotantes">
+    @if (!string.IsNullOrWhiteSpace(_mensaje))
+    {
+        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+    }
+    @if (_errores.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @foreach (var error in _errores)
+            {
+                <div>@error</div>
+            }
+        </MudAlert>
+    }
+</div>
+
+<MudPaper Class="pa-5 mb-4" Elevation="1">
+    <MudText Typo="Typo.h6" Class="mb-3">@(_form.BeneficioId is null ? "Nuevo beneficio" : "Editar beneficio")</MudText>
+    <MudGrid>
+        <MudItem xs="12" md="4">
+            <MudTextField T="string" @bind-Value="_form.Nombre" Label="Nombre del beneficio"
+                          Placeholder="Ej. Taza personalizada" ShrinkLabel="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="5">
+            <MudTextField T="string" @bind-Value="_form.Descripcion" Label="Descripción"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MudTextField T="int?" @bind-Value="_form.CostoPuntos" InputType="InputType.Number" Label="Costo en puntos"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+    </MudGrid>
+    <MudStack Row="true" Spacing="2" Class="mt-4">
+        <MudButton OnClick="GuardarBeneficioAsync" Variant="Variant.Filled" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Save">Guardar beneficio</MudButton>
+        @if (_form.BeneficioId is not null)
+        {
+            <MudButton OnClick="LimpiarFormulario" Variant="Variant.Outlined" Color="Color.Default">
+                Cancelar edición
+            </MudButton>
+        }
+    </MudStack>
+</MudPaper>
+
+<MudPaper Class="pa-5 mb-4" Elevation="1">
+    <MudText Typo="Typo.h6" Class="mb-3">Catálogo de beneficios</MudText>
+    <MudTable T="ListarBeneficios.BeneficioDto" Items="_beneficios" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm">
+        <HeaderContent>
+            <MudTh>Nombre</MudTh>
+            <MudTh>Descripción</MudTh>
+            <MudTh Style="text-align: right;">Costo en puntos</MudTh>
+            <MudTh>Estado</MudTh>
+            <MudTh Style="text-align: right;">Acciones</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Nombre"><strong>@context.Nombre</strong></MudTd>
+            <MudTd DataLabel="Descripción">@(context.Descripcion ?? "—")</MudTd>
+            <MudTd DataLabel="Costo en puntos" Style="text-align: right;">@context.CostoPuntos</MudTd>
+            <MudTd DataLabel="Estado">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Color="@(context.Activo ? Color.Success : Color.Default)">
+                    @(context.Activo ? "Activo" : "Inactivo")
+                </MudChip>
+            </MudTd>
+            <MudTd DataLabel="Acciones" Style="text-align: right;">
+                <MudTooltip Text="Editar">
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small"
+                                   OnClick="() => Editar(context)" aria-label="Editar beneficio" />
+                </MudTooltip>
+                <MudTooltip Text="@(context.Activo ? "Desactivar" : "Activar")">
+                    <MudIconButton Icon="@(context.Activo ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
+                                   Color="@(context.Activo ? Color.Error : Color.Success)" Size="Size.Small"
+                                   OnClick="() => CambiarEstadoAsync(context)" aria-label="Cambiar estado beneficio" />
+                </MudTooltip>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">Aún no hay beneficios configurados.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</MudPaper>
+
+<MudPaper Class="pa-5" Elevation="1">
+    <MudText Typo="Typo.h6" Class="mb-3">Registrar movimiento de puntos</MudText>
+    <MudGrid>
+        <MudItem xs="12" md="4">
+            <MudAutocomplete T="BuscarClientes.ClienteListadoDto" @bind-Value="_clienteSeleccionado"
+                             SearchFunc="BuscarClientesAsync" ToStringFunc="DescribirCliente"
+                             Label="Cliente" Placeholder="Escriba nombre, apellido, teléfono o correo..."
+                             Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                             Clearable="true" ResetValueOnEmptyText="true" CoerceText="true" Strict="false"
+                             MaxItems="50" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MudSelect T="OperacionFidelidad" @bind-Value="_movimiento.Operacion" Label="Operación"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Strict="false">
+                <MudSelectItem T="OperacionFidelidad" Value="@OperacionFidelidad.ACUMULAR">Acumular</MudSelectItem>
+                <MudSelectItem T="OperacionFidelidad" Value="@OperacionFidelidad.CANJEAR">Canjear</MudSelectItem>
+                <MudSelectItem T="OperacionFidelidad" Value="@OperacionFidelidad.AJUSTE">Ajuste / reversión</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+        @if (_movimiento.Operacion == OperacionFidelidad.CANJEAR)
+        {
+            <MudItem xs="12" md="5">
+                <MudSelect T="int?" @bind-Value="_movimiento.BeneficioId" Label="Beneficio activo"
+                           Variant="Variant.Outlined" Margin="Margin.Dense" Strict="false">
+                    @foreach (var beneficio in _beneficiosActivos)
+                    {
+                        <MudSelectItem T="int?" Value="@beneficio.Id">
+                            @beneficio.Nombre (@beneficio.CostoPuntos pts)
+                        </MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        }
+        else
+        {
+            <MudItem xs="12" md="5">
+                <MudTextField T="int?" @bind-Value="_movimiento.VariacionPuntos" Immediate="true" InputType="InputType.Number" Label="Variación de puntos (+ o -)"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+        }
+        <MudItem xs="12" md="9">
+            <MudTextField T="string" @bind-Value="_movimiento.Motivo" Immediate="true" Label="Motivo"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MudButton OnClick="RegistrarMovimientoAsync" Variant="Variant.Filled" Color="Color.Secondary"
+                       FullWidth="true" StartIcon="@Icons.Material.Filled.Add">Registrar movimiento</MudButton>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+@code {
+    private sealed class FormularioBeneficio
+    {
+        public int? BeneficioId { get; set; }
+        public string Nombre { get; set; } = string.Empty;
+        public string? Descripcion { get; set; }
+        public int? CostoPuntos { get; set; }
+    }
+
+    private sealed class FormularioMovimiento
+    {
+        public Guid? ClienteId { get; set; }
+        public OperacionFidelidad Operacion { get; set; } = OperacionFidelidad.ACUMULAR;
+        public int? VariacionPuntos { get; set; }
+        public int? BeneficioId { get; set; }
+        public string? Motivo { get; set; }
+    }
+
+    private FormularioBeneficio _form = new();
+    private FormularioMovimiento _movimiento = new();
+    private BuscarClientes.ClienteListadoDto? _clienteSeleccionado;
+    private IReadOnlyList<ListarBeneficios.BeneficioDto> _beneficios = [];
+    private IReadOnlyList<ListarBeneficios.BeneficioDto> _beneficiosActivos = [];
+    private IReadOnlyList<BuscarClientes.ClienteListadoDto> _clientes = [];
+    private IReadOnlyList<string> _errores = [];
+    private string? _mensaje;
+
+    protected override async Task OnInitializedAsync() => await CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        _beneficios = await ListarHandler.HandleAsync(new ListarBeneficios.Consulta(SoloActivos: false));
+        _beneficiosActivos = _beneficios.Where(b => b.Activo).ToList();
+        _clientes = await BuscarClientesHandler.HandleAsync(new BuscarClientes.Consulta(null, SoloActivos: true));
+        _clienteSeleccionado = _clientes.FirstOrDefault(c => c.Id == _movimiento.ClienteId) ?? _clienteSeleccionado;
+        if (_clienteSeleccionado is null && _clientes.Count > 0) _clienteSeleccionado = _clientes[0];
+        _movimiento.ClienteId = _clienteSeleccionado?.Id;
+        if (_movimiento.BeneficioId is null && _beneficiosActivos.Count > 0)
+        {
+            _movimiento.BeneficioId = _beneficiosActivos[0].Id;
+        }
+    }
+
+    private void Editar(ListarBeneficios.BeneficioDto beneficio)
+    {
+        _form = new FormularioBeneficio
+        {
+            BeneficioId = beneficio.Id,
+            Nombre = beneficio.Nombre,
+            Descripcion = beneficio.Descripcion,
+            CostoPuntos = beneficio.CostoPuntos
+        };
+        _errores = [];
+        _mensaje = null;
+    }
+
+    private void LimpiarFormulario()
+    {
+        _form = new FormularioBeneficio();
+        _errores = [];
+        _mensaje = null;
+    }
+
+    private async Task GuardarBeneficioAsync()
+    {
+        _errores = [];
+        _mensaje = null;
+        if (_form.BeneficioId is null)
+        {
+            var resultado = await RegistrarHandler.HandleAsync(
+                new RegistrarBeneficio.Command(_form.Nombre, _form.Descripcion, _form.CostoPuntos ?? 0));
+            _errores = resultado.Errores;
+            if (!resultado.Exitoso) return;
+            _mensaje = "Beneficio registrado.";
+        }
+        else
+        {
+            var resultado = await ActualizarHandler.HandleAsync(new ActualizarBeneficio.Command(
+                _form.BeneficioId.Value, _form.Nombre, _form.Descripcion, _form.CostoPuntos ?? 0));
+            _errores = resultado.Errores;
+            if (!resultado.Exitoso) return;
+            _mensaje = "Beneficio actualizado.";
+        }
+
+        var esEdicion = _form.BeneficioId is not null;
+        LimpiarFormulario();
+        _mensaje = esEdicion ? "Beneficio actualizado." : "Beneficio registrado.";
+        await CargarAsync();
+    }
+
+    private async Task CambiarEstadoAsync(ListarBeneficios.BeneficioDto beneficio)
+    {
+        _errores = [];
+        _mensaje = null;
+        var resultado = await EstadoHandler.HandleAsync(
+            new CambiarEstadoBeneficio.Command(beneficio.Id, !beneficio.Activo));
+        _errores = resultado.Errores;
+        if (!resultado.Exitoso) return;
+        _mensaje = beneficio.Activo ? "Beneficio desactivado." : "Beneficio activado.";
+        await CargarAsync();
+    }
+
+    private Task<IEnumerable<BuscarClientes.ClienteListadoDto>> BuscarClientesAsync(string? texto, CancellationToken _)
+    {
+        var filtro = (texto ?? string.Empty).Trim();
+        var resultados = string.IsNullOrWhiteSpace(filtro)
+            ? _clientes
+            : _clientes.Where(c =>
+                (c.Nombre + " " + (c.Apellido ?? string.Empty)).Contains(filtro, StringComparison.OrdinalIgnoreCase)
+                || (c.Correo?.Contains(filtro, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (c.Telefono?.Contains(filtro, StringComparison.OrdinalIgnoreCase) ?? false));
+        return Task.FromResult<IEnumerable<BuscarClientes.ClienteListadoDto>>(resultados);
+    }
+
+    private static string DescribirCliente(BuscarClientes.ClienteListadoDto? cliente) =>
+        cliente is null ? string.Empty : $"{cliente.Nombre} {cliente.Apellido} ({cliente.SaldoPuntos} pts)";
+
+    private async Task RegistrarMovimientoAsync()
+    {
+        _errores = [];
+        _mensaje = null;
+        var usuario = await AccesoApi.ObtenerUsuarioActualAsync();
+        if (usuario is null)
+        {
+            _errores = ["No hay un usuario activo para registrar el movimiento."];
+            return;
+        }
+
+        _movimiento.ClienteId = _clienteSeleccionado?.Id;
+        var resultado = await MovimientoHandler.HandleAsync(new RegistrarMovimientoFidelidad.Command(
+            _movimiento.ClienteId ?? Guid.Empty,
+            _movimiento.Operacion,
+            _movimiento.VariacionPuntos ?? 0,
+            _movimiento.Motivo ?? string.Empty,
+            _movimiento.Operacion == OperacionFidelidad.CANJEAR ? _movimiento.BeneficioId : null,
+            usuario.Id,
+            null));
+        _errores = resultado.Errores;
+        if (!resultado.Exitoso) return;
+        _mensaje = $"Movimiento registrado. Saldo actual: {resultado.SaldoPuntos} puntos.";
+        _movimiento.Motivo = null;
+        _movimiento.VariacionPuntos = null;
+        await CargarAsync();
+    }
+}

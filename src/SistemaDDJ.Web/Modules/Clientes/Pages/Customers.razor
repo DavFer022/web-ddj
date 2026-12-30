@@ -1,0 +1,230 @@
+﻿@page "/clientes"
+@using SistemaDDJ.Web.Modules.Clientes.Features.ActualizarCliente
+@using SistemaDDJ.Web.Modules.Clientes.Features.BuscarClientes
+@using SistemaDDJ.Web.Modules.Clientes.Features.CambiarEstadoCliente
+@using SistemaDDJ.Web.Modules.Clientes.Features.RegistrarCliente
+@inject BuscarClientes.Handler BuscarHandler
+@inject RegistrarCliente.Handler RegistrarHandler
+@inject ActualizarCliente.Handler ActualizarHandler
+@inject CambiarEstadoCliente.Handler CambiarEstadoHandler
+
+<PageTitle>Clientes | Sistema DD&amp;J</PageTitle>
+
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-3">
+    <div>
+        <MudText Typo="Typo.h3" Class="font-weight-bold">Clientes</MudText>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+            Alta, edición, búsqueda y ficha integral con saldo de deuda y puntos de fidelidad.
+        </MudText>
+    </div>
+    <MudButton Href="/clientes/beneficios" Variant="Variant.Outlined" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.CardGiftcard">
+        Beneficios y puntos
+    </MudButton>
+</MudStack>
+
+<div class="avisos-flotantes">
+    @if (!string.IsNullOrWhiteSpace(_mensaje))
+    {
+        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+    }
+    @if (_errores.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @foreach (var error in _errores)
+            {
+                <div>@error</div>
+            }
+        </MudAlert>
+    }
+</div>
+
+<MudPaper Class="pa-5 mb-4" Elevation="1">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-4">
+        <MudAvatar Color="Color.Secondary" Variant="Variant.Filled">
+            <MudIcon Icon="@(_form.ClienteId is null ? Icons.Material.Filled.PersonAdd : Icons.Material.Filled.Edit)" />
+        </MudAvatar>
+        <MudText Typo="Typo.h6">@(_form.ClienteId is null ? "Nuevo cliente" : "Editar cliente")</MudText>
+    </MudStack>
+
+    <MudGrid>
+        <MudItem xs="12" md="3">
+            <MudTextField T="string" @bind-Value="_form.Nombre" Immediate="true" Label="Nombre" Placeholder="Ej. Ana" ShrinkLabel="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MudTextField T="string" @bind-Value="_form.Apellido" Label="Apellido" Placeholder="Ej. Pérez" ShrinkLabel="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MudTextField T="string" @bind-Value="_form.Correo" InputType="InputType.Email" Label="Correo" Placeholder="ana@correo.com" ShrinkLabel="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" md="3">
+            <MudTextField T="string" @bind-Value="_form.Telefono" InputType="InputType.Telephone" Label="Teléfono" Placeholder="0414-1234567" ShrinkLabel="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </MudItem>
+    </MudGrid>
+
+    <MudStack Row="true" Spacing="2" Class="mt-4">
+        <MudButton OnClick="GuardarAsync" Variant="Variant.Filled" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Save">Guardar cliente</MudButton>
+        @if (_form.ClienteId is not null)
+        {
+            <MudButton OnClick="LimpiarFormulario" Variant="Variant.Outlined" Color="Color.Default">
+                Cancelar edición
+            </MudButton>
+        }
+    </MudStack>
+</MudPaper>
+
+<MudPaper Class="pa-5 mb-4" Elevation="1">
+    <MudGrid AlignItems="AlignItems.Center">
+        <MudItem xs="12" md="8">
+            <MudTextField T="string" @bind-Value="_termino" @bind:after="CargarAsync" Label="Buscar cliente"
+                          Immediate="true" Placeholder="Nombre, apellido, teléfono o correo" ShrinkLabel="true"
+                          Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Search" />
+        </MudItem>
+        <MudItem xs="6" md="2">
+            <MudCheckBox T="bool" @bind-Value="_soloActivos" @bind:after="CargarAsync" Label="Solo activos" />
+        </MudItem>
+        <MudItem xs="6" md="2">
+            <MudButton OnClick="CargarAsync" Variant="Variant.Filled" Color="Color.Secondary" FullWidth="true"
+                       StartIcon="@Icons.Material.Filled.Search">Buscar</MudButton>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<MudPaper Elevation="1">
+    <MudTable T="BuscarClientes.ClienteListadoDto" Items="_clientes" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm">
+        <HeaderContent>
+            <MudTh>Nombre</MudTh>
+            <MudTh>Apellido</MudTh>
+            <MudTh>Correo</MudTh>
+            <MudTh>Teléfono</MudTh>
+            <MudTh Style="text-align: right;">Saldo pendiente</MudTh>
+            <MudTh Style="text-align: right;">Puntos</MudTh>
+            <MudTh>Estado</MudTh>
+            <MudTh Style="text-align: right;">Acciones</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Nombre"><strong>@context.Nombre</strong></MudTd>
+            <MudTd DataLabel="Apellido">@(context.Apellido ?? "—")</MudTd>
+            <MudTd DataLabel="Correo">@(context.Correo ?? "—")</MudTd>
+            <MudTd DataLabel="Teléfono">@(context.Telefono ?? "—")</MudTd>
+            <MudTd DataLabel="Saldo pendiente" Style="text-align: right;">@FormatoMoneda(context.SaldoPendiente)</MudTd>
+            <MudTd DataLabel="Puntos" Style="text-align: right;">@context.SaldoPuntos</MudTd>
+            <MudTd DataLabel="Estado">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Color="@(context.Activo ? Color.Success : Color.Default)">
+                    @(context.Activo ? "Activo" : "Inactivo")
+                </MudChip>
+            </MudTd>
+            <MudTd DataLabel="Acciones" Style="text-align: right;">
+                <MudButton Href="@($"/clientes/ficha/{context.Id}")" Variant="Variant.Text" Color="Color.Primary"
+                           Size="Size.Small" StartIcon="@Icons.Material.Filled.Visibility">Ficha</MudButton>
+                <MudTooltip Text="Editar">
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small"
+                                   OnClick="() => Editar(context)" aria-label="Editar cliente" />
+                </MudTooltip>
+                <MudTooltip Text="@(context.Activo ? "Desactivar" : "Activar")">
+                    <MudIconButton Icon="@(context.Activo ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
+                                   Color="@(context.Activo ? Color.Error : Color.Success)" Size="Size.Small"
+                                   OnClick="() => CambiarEstadoAsync(context)" aria-label="Cambiar estado cliente" />
+                </MudTooltip>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">No se encontraron clientes.</MudText>
+        </NoRecordsContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private sealed class FormularioCliente
+    {
+        public Guid? ClienteId { get; set; }
+        public string Nombre { get; set; } = string.Empty;
+        public string? Apellido { get; set; }
+        public string? Correo { get; set; }
+        public string? Telefono { get; set; }
+    }
+
+    private FormularioCliente _form = new();
+    private IReadOnlyList<BuscarClientes.ClienteListadoDto> _clientes = [];
+    private IReadOnlyList<string> _errores = [];
+    private string? _mensaje;
+    private string _termino = string.Empty;
+    private bool _soloActivos;
+
+    protected override async Task OnInitializedAsync() => await CargarAsync();
+
+    private async Task CargarAsync() =>
+        _clientes = await BuscarHandler.HandleAsync(new BuscarClientes.Consulta(_termino, _soloActivos));
+
+    private void Editar(BuscarClientes.ClienteListadoDto cliente)
+    {
+        _form = new FormularioCliente
+        {
+            ClienteId = cliente.Id,
+            Nombre = cliente.Nombre,
+            Apellido = cliente.Apellido,
+            Correo = cliente.Correo,
+            Telefono = cliente.Telefono
+        };
+        _errores = [];
+        _mensaje = null;
+    }
+
+    private void LimpiarFormulario()
+    {
+        _form = new FormularioCliente();
+        _errores = [];
+        _mensaje = null;
+    }
+
+    private async Task GuardarAsync()
+    {
+        _errores = [];
+        _mensaje = null;
+
+        if (_form.ClienteId is null)
+        {
+            var resultado = await RegistrarHandler.HandleAsync(
+                new RegistrarCliente.Command(_form.Nombre, _form.Apellido, _form.Correo, _form.Telefono));
+            _errores = resultado.Errores;
+            if (!resultado.Exitoso) return;
+            _mensaje = "Cliente registrado.";
+        }
+        else
+        {
+            var resultado = await ActualizarHandler.HandleAsync(
+                new ActualizarCliente.Command(_form.ClienteId.Value, _form.Nombre,
+                    _form.Apellido, _form.Correo, _form.Telefono));
+            _errores = resultado.Errores;
+            if (!resultado.Exitoso) return;
+            _mensaje = "Cliente actualizado.";
+        }
+
+        var esEdicion = _form.ClienteId is not null;
+        LimpiarFormulario();
+        _mensaje = esEdicion ? "Cliente actualizado." : "Cliente registrado.";
+        await CargarAsync();
+    }
+
+    private async Task CambiarEstadoAsync(BuscarClientes.ClienteListadoDto cliente)
+    {
+        _errores = [];
+        _mensaje = null;
+        var resultado = await CambiarEstadoHandler.HandleAsync(
+            new CambiarEstadoCliente.Command(cliente.Id, !cliente.Activo));
+        _errores = resultado.Errores;
+        if (!resultado.Exitoso) return;
+        _mensaje = cliente.Activo ? "Cliente desactivado." : "Cliente activado.";
+        await CargarAsync();
+    }
+
+    private static string FormatoMoneda(decimal valor) =>
+        valor.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+}
