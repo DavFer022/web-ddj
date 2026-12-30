@@ -486,3 +486,6 @@ $RECYCLE.BIN/
 
 # Local image storage (outside wwwroot)
 image-storage/
+
+# Deployment build cache (portable PostgreSQL, WebView2 runtime, etc.)
+.deploy/

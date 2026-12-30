@@ -1,10 +1,6 @@
 using System.Security.Cryptography;
 using Microsoft.Extensions.Configuration;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Formats.Png;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.Processing;
+using SkiaSharp;
 
 namespace SistemaDDJ.Web.Modules.Inventario.Features.ImagenesProducto;
 
@@ -33,6 +29,8 @@ public sealed class AlmacenLocalImagenesProducto(
     public const long TamanoMaximoEntrada = 10 * 1024 * 1024;
     public const int LadoMaximo = 1600;
 
+    private static readonly SKSamplingOptions Muestreo = new(SKCubicResampler.Mitchell);
+
     private readonly string _raiz = ObtenerRaiz(entorno, configuracion);
 
     public ImagenProcesada Procesar(byte[] contenido)
@@ -42,24 +40,7 @@ public sealed class AlmacenLocalImagenesProducto(
         if (contenido.Length > TamanoMaximoEntrada)
             throw new InvalidOperationException("La imagen no puede superar 10 MB.");
 
-        ImageInfo formato;
-        try
-        {
-            formato = Image.Identify(contenido)
-                ?? throw new InvalidOperationException("El archivo no es una imagen válida.");
-        }
-        catch (Exception)
-        {
-            throw new InvalidOperationException("El archivo no es una imagen válida.");
-        }
-
-        var extension = formato.Metadata.DecodedImageFormat?.Name.ToLowerInvariant() switch
-        {
-            "jpeg" => "jpg",
-            "png" => "png",
-            "webp" => "webp",
-            _ => throw new InvalidOperationException("Solo se admiten imágenes JPG, PNG o WebP.")
-        };
+        var extension = DetectarExtension(contenido);
         var contentType = extension switch
         {
             "jpg" => "image/jpeg",
@@ -67,40 +48,80 @@ public sealed class AlmacenLocalImagenesProducto(
             _ => "image/webp"
         };
 
-        using var imagen = Image.Load(contenido);
-        if (imagen.Width > LadoMaximo || imagen.Height > LadoMaximo)
+        SKBitmap? decodificada;
+        try
         {
-            imagen.Mutate(ctx => ctx.Resize(new ResizeOptions
+            decodificada = SKBitmap.Decode(contenido);
+        }
+        catch (Exception)
+        {
+            throw new InvalidOperationException("El archivo no es una imagen válida.");
+        }
+        if (decodificada is null)
+            throw new InvalidOperationException("El archivo no es una imagen válida.");
+
+        using var imagen = decodificada;
+        SKBitmap? redimensionada = null;
+        try
+        {
+            var resultado = imagen;
+            if (imagen.Width > LadoMaximo || imagen.Height > LadoMaximo)
             {
-                Size = new Size(LadoMaximo, LadoMaximo),
-                Mode = ResizeMode.Max
-            }));
-        }
+                var escala = Math.Min((double)LadoMaximo / imagen.Width, (double)LadoMaximo / imagen.Height);
+                var ancho = Math.Max(1, (int)Math.Round(imagen.Width * escala));
+                var alto = Math.Max(1, (int)Math.Round(imagen.Height * escala));
+                redimensionada = imagen.Resize(
+                    new SKImageInfo(ancho, alto, SKColorType.Rgba8888, SKAlphaType.Unpremul),
+                    Muestreo) ?? throw new InvalidOperationException("No se pudo redimensionar la imagen.");
+                resultado = redimensionada;
+            }
 
-        using var salida = new MemoryStream();
-        switch (extension)
+            var formato = extension switch
+            {
+                "jpg" => SKEncodedImageFormat.Jpeg,
+                "png" => SKEncodedImageFormat.Png,
+                _ => SKEncodedImageFormat.Webp
+            };
+            var calidad = extension == "jpg" ? 82 : extension == "webp" ? 85 : 100;
+
+            using var imagenSkia = SKImage.FromBitmap(resultado);
+            using var datos = imagenSkia.Encode(formato, calidad)
+                ?? throw new InvalidOperationException("No se pudo codificar la imagen.");
+            var bytes = datos.ToArray();
+            var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+            return new ImagenProcesada(
+                bytes,
+                $"{Guid.NewGuid():N}.{extension}",
+                contentType,
+                bytes.Length,
+                resultado.Width,
+                resultado.Height,
+                hash);
+        }
+        finally
         {
-            case "jpg":
-                imagen.SaveAsJpeg(salida, new JpegEncoder { Quality = 82 });
-                break;
-            case "png":
-                imagen.SaveAsPng(salida, new PngEncoder { CompressionLevel = PngCompressionLevel.BestSpeed });
-                break;
-            default:
-                imagen.SaveAsWebp(salida, new WebpEncoder { Quality = 85 });
-                break;
+            redimensionada?.Dispose();
         }
+    }
 
-        var bytes = salida.ToArray();
-        var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-        return new ImagenProcesada(
-            bytes,
-            $"{Guid.NewGuid():N}.{extension}",
-            contentType,
-            bytes.Length,
-            imagen.Width,
-            imagen.Height,
-            hash);
+    // Validación por magic bytes: solo JPG, PNG y WebP, sin depender de la extensión del nombre.
+    private static string DetectarExtension(byte[] contenido)
+    {
+        if (contenido.Length >= 3 &&
+            contenido[0] == 0xFF && contenido[1] == 0xD8 && contenido[2] == 0xFF)
+            return "jpg";
+
+        if (contenido.Length >= 8 &&
+            contenido[0] == 0x89 && contenido[1] == 0x50 && contenido[2] == 0x4E && contenido[3] == 0x47 &&
+            contenido[4] == 0x0D && contenido[5] == 0x0A && contenido[6] == 0x1A && contenido[7] == 0x0A)
+            return "png";
+
+        if (contenido.Length >= 12 &&
+            contenido.AsSpan(0, 4).SequenceEqual("RIFF"u8) &&
+            contenido.AsSpan(8, 4).SequenceEqual("WEBP"u8))
+            return "webp";
+
+        throw new InvalidOperationException("Solo se admiten imágenes JPG, PNG o WebP.");
     }
 
     public void Guardar(ImagenProcesada imagen) =>

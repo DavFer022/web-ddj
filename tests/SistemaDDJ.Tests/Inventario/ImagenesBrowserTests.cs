@@ -1,8 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Playwright;
 using Microsoft.Playwright.Xunit;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using SkiaSharp;
 using SistemaDDJ.Tests.Infrastructure;
 using SistemaDDJ.Web.Modules.Inventario.Entities;
 
@@ -29,8 +28,8 @@ public sealed class ImagenesBrowserTests(BaseDatosPruebaInventario bd) : PageTes
         Directory.CreateDirectory(_almacen);
         _archivoRojo = Path.Combine(_raiz, "rojo.png");
         _archivoAzul = Path.Combine(_raiz, "azul.png");
-        await File.WriteAllBytesAsync(_archivoRojo, CrearPng(new Rgba32(220, 20, 20)));
-        await File.WriteAllBytesAsync(_archivoAzul, CrearPng(new Rgba32(20, 60, 220)));
+        await File.WriteAllBytesAsync(_archivoRojo, CrearPng(new SKColor(220, 20, 20)));
+        await File.WriteAllBytesAsync(_archivoAzul, CrearPng(new SKColor(20, 60, 220)));
 
         await using (var db = bd.CrearContexto())
         {
@@ -44,7 +43,7 @@ public sealed class ImagenesBrowserTests(BaseDatosPruebaInventario bd) : PageTes
 
             var subcategoria = new CategoriaArticulo
             {
-                Nombre = "Tazas",
+                Nombre = "Tazas de prueba",
                 Tipo = ArticuloTipo.PRODUCTO,
                 CategoriaPadreId = baseCategoria.Id
             };
@@ -146,11 +145,13 @@ public sealed class ImagenesBrowserTests(BaseDatosPruebaInventario bd) : PageTes
         await Page.WaitForFunctionAsync("() => !document.querySelector('.mud-dialog')");
     }
 
-    private static byte[] CrearPng(Rgba32 color)
+    private static byte[] CrearPng(SKColor color)
     {
-        using var imagen = new Image<Rgba32>(24, 24, color);
-        using var memoria = new MemoryStream();
-        imagen.SaveAsPng(memoria);
-        return memoria.ToArray();
+        using var bitmap = new SKBitmap(24, 24);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(color);
+        using var imagen = SKImage.FromBitmap(bitmap);
+        using var datos = imagen.Encode(SKEncodedImageFormat.Png, 100);
+        return datos!.ToArray();
     }
 }

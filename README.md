@@ -102,8 +102,65 @@ Nueva migración de integración (claves entre esquemas):
 dotnet ef migrations add <Nombre> --context IntegracionDbContext --project src/SistemaDDJ.Web --output-dir Infrastructure/Persistence/Integracion/Migrations
 ```
 
+## Despliegue en PC del cliente (Windows)
+
+La aplicación se entrega como un instalador offline para Windows x64: instala `Sistema DD&J` en `%LOCALAPPDATA%\Programs\SistemaDDJ`, crea un acceso directo en el escritorio y abre la aplicación en una ventana de escritorio (WebView2). La PC del cliente no necesita .NET, PostgreSQL ni internet: el ejecutable es autónomo y lleva PostgreSQL 18 portable incluido.
+
+### 1. Preparar el entorno de compilación (una sola vez, con internet)
+
+Requisitos en la máquina que compila: .NET SDK 10, PowerShell y `winget` (para instalar Inno Setup si falta).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\prepare.ps1
+```
+
+Descarga en `.deploy\cache` (ignorado por git) PostgreSQL 18.1 portable y el instalador offline de WebView2, y verifica o instala Inno Setup 6.
+
+### 2. Generar el instalador
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\publish.ps1
+```
+
+- Publica `src\SistemaDDJ.Desktop` autónomo (`win-x64`) en `artifacts\publish\SistemaDDJ`.
+- Copia PostgreSQL portable y el instalador de WebView2.
+- Genera `artifacts\installer\SistemaDDJ-Setup-<versión>.exe` (la versión sale de `<Version>` en `src\SistemaDDJ.Desktop\SistemaDDJ.Desktop.csproj`).
+
+No se requiere ninguna clave ni licencia externa: todas las dependencias, incluido SkiaSharp (MIT) para imágenes, compilan en `Release` sin registro previo. Para publicar una versión nueva, cambia `<Version>` en ese `.csproj` y vuelve a ejecutar `publish.ps1`.
+
+### 3. Instalar en la PC del cliente (sin internet)
+
+1. Copia `SistemaDDJ-Setup-<versión>.exe` en un pendrive o por red local.
+2. Doble clic en el instalador (no requiere permisos de administrador; instala para el usuario actual).
+3. Al finalizar se abre `Sistema DD&J`; en adelante se inicia con el icono del escritorio.
+4. La primera vez tarda unos segundos más porque inicializa PostgreSQL y aplica las migraciones; después abre directo.
+
+El instalador solo instala WebView2 si la PC no lo tiene (Windows 11 y Windows 10 actualizados ya lo incluyen).
+
+### Datos, actualizaciones y respaldos
+
+- Los datos del cliente viven fuera de la carpeta del programa, en `%LOCALAPPDATA%\SistemaDDJ\data`: `pgdata\` (PostgreSQL), `images\` (imágenes de producto), `config\desktop.json` (puerto local y contraseña generada), `backups\` y `logs\`.
+- **Actualizar**: ejecuta el instalador nuevo encima del anterior (no desinstales primero). Reemplaza solo el programa; la base, las imágenes y la configuración no se tocan. Al abrir, la app detecta migraciones pendientes, hace un respaldo automático con `pg_dump` en `backups\pre-migration-*.dump` (conserva los últimos 5) y aplica las migraciones en orden antes de mostrar la interfaz.
+- Si se desinstala, los datos de `%LOCALAPPDATA%\SistemaDDJ\data` se conservan.
+- Todas las versiones usan PostgreSQL 18; no cambies la versión mayor sin migrar los datos.
+- Logs: `%LOCALAPPDATA%\SistemaDDJ\data\logs\desktop.log` y `postgres.log`.
+- La aplicación web solo escucha en `127.0.0.1` (HTTP local) y PostgreSQL en `127.0.0.1` en un puerto local elegido al primer arranque (por defecto 55432).
+- Si la app ya está abierta, volver a abrir el icono avisa que ya está abierta y no crea otra instancia.
+
+### Probar la publicación sin instalar
+
+```powershell
+artifacts\publish\SistemaDDJ\SistemaDDJ.exe --smoke-test --data-dir "$env:TEMP\ddj-smoke"
+```
+
+Levanta PostgreSQL embebido, aplica migraciones, verifica la página principal y los recursos estáticos, detiene todo y devuelve código 0 si funcionó. Para desarrollo se pueden usar `DDJ_EXTERNAL_CONNECTION` (cadena a una base existente), `DDJ_PGSQL_BIN` (carpeta `bin` de PostgreSQL) y `--data-dir` o `DDJ_DATA_DIR` (carpeta de datos alternativa).
+
+Los respaldos automáticos quedan en `backups\`; se restauran con `pg_restore` (incluido en `pgsql\bin`) contra la instancia local usando la contraseña de `config\desktop.json`.
+
 ## Estructura
 
 - `src/SistemaDDJ.Web/Modules/<Modulo>/`: módulos de negocio (`PublicApi`, `Entities`, `Data`, `Features`, `Pages`).
-- `src/SistemaDDJ.Web/Infrastructure/Persistence/`: helpers de persistencia, datos de prueba e integración entre esquemas.
+- `src/SistemaDDJ.Web/Infrastructure/Persistence/`: helpers de persistencia, datos de prueba, `DatabaseMigrator` (orden de migraciones) e integración entre esquemas.
+- `src/SistemaDDJ.Desktop/`: host de escritorio WinForms + WebView2 que arranca PostgreSQL portable, aplica migraciones y sirve la app web localmente.
+- `deploy/`: scripts de preparación/publicación e instalador Inno Setup.
 - `docs/ai/`: contexto y convenciones del proyecto para asistentes de IA. Ver `docs/ai/ARCHITECTURE.md`.

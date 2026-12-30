@@ -21,7 +21,7 @@
 - Identificadores: `int` autoincremental para catálogos y tablas de relación. `uuid` (UUIDv7 con `Guid.CreateVersion7()`) solo para `MOVIMIENTO_INVENTARIO`, `CLIENTE`, `ORDEN_SERVICIO`, `MOVIMIENTO_CUENTA_CLIENTE`, `NOTIFICACION` y `MOVIMIENTO_FIDELIDAD_CLIENTE`. Cada FK usa el tipo de la clave que referencia.
 - Las bajas son lógicas (`activo = false`). No borres filas con historial; las FK usan `ON DELETE RESTRICT`.
 - Inventario ya tiene UI y lógica funcional; `Acceso`, `Personalizacion` y `Clientes` siguen como placeholders. No asumas que la autenticación está implementada.
-- La UI usa MudBlazor; las etiquetas QR de productos se generan con QRCoder y el procesamiento/redimensionado de imágenes con SixLabors.ImageSharp. El tema global vive en `Components/Theme/DdjTheme.cs`; los componentes compartidos van en `Components/Shared`.
+- La UI usa MudBlazor; las etiquetas QR de productos se generan con QRCoder y el procesamiento/redimensionado de imágenes con SkiaSharp (MIT, sin clave de licencia). El tema global vive en `Components/Theme/DdjTheme.cs`; los componentes compartidos van en `Components/Shared`.
 - No guardes contraseñas ni cadenas de conexión reales en archivos versionados; usa .NET User Secrets localmente.
 
 ## Stack y arquitectura
@@ -30,6 +30,7 @@
 - MudBlazor para la interfaz (tema propio, layout y componentes)
 - PostgreSQL con EF Core Code First, un `DbContext` por módulo
 - Monolito modular; VSA dentro de cada módulo
+- Host de escritorio WinForms + WebView2 (`src/SistemaDDJ.Desktop`) con PostgreSQL 18 portable incluido; instalador Inno Setup en `deploy/`
 
 ## Comandos
 
@@ -41,8 +42,11 @@
 - Restaurar la herramienta EF local: `dotnet tool restore`.
 - Crear migración de un módulo: `dotnet ef migrations add <Nombre> --context <Modulo>DbContext --project src/SistemaDDJ.Web --output-dir Modules/<Modulo>/Data/Migrations`.
 - Crear migración de integración: `dotnet ef migrations add <Nombre> --context IntegracionDbContext --project src/SistemaDDJ.Web --output-dir Infrastructure/Persistence/Integracion/Migrations`.
-- Aplicar migraciones: normalmente primero los contextos de los módulos y al final `IntegracionDbContext`, con `dotnet ef database update --context <Contexto> --project src/SistemaDDJ.Web`; respeta cualquier orden especial documentado cuando una migración depende de otra.
+- Aplicar migraciones: normalmente primero los contextos de los módulos y al final `IntegracionDbContext`, con `dotnet ef database update --context <Contexto> --project src/SistemaDDJ.Web`; respeta cualquier orden especial documentado cuando una migración depende de otra. El host de escritorio y las pruebas usan `DatabaseMigrator` con ese mismo orden.
 - No edites migraciones ya aplicadas; crea una nueva.
+- Preparar recursos de despliegue (una vez, con internet): `powershell -ExecutionPolicy Bypass -File deploy\prepare.ps1`.
+- Publicar e instalar: `powershell -ExecutionPolicy Bypass -File deploy\publish.ps1` genera `artifacts\installer\SistemaDDJ-Setup-<versión>.exe`; probar con `artifacts\publish\SistemaDDJ\SistemaDDJ.exe --smoke-test --data-dir <carpeta>`.
+- Los datos del cliente se guardan en `%LOCALAPPDATA%\SistemaDDJ\data` (fuera de la carpeta de programa). No cambies la versión mayor de PostgreSQL portable sin plan de migración de datos.
 
 ## Flujo de trabajo para implementación
 

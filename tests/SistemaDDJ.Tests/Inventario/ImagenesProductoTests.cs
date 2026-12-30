@@ -2,8 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using SkiaSharp;
 using SistemaDDJ.Tests.Infrastructure;
 using SistemaDDJ.Web.Modules.Inventario.Data;
 using SistemaDDJ.Web.Modules.Inventario.Entities;
@@ -40,7 +39,7 @@ public sealed class ImagenesProductoTests(BaseDatosPruebaInventario bd) : IAsync
         var eliminar = new EliminarImagenProducto.Handler(_db, almacen);
         var consultar = new ConsultarImagenProducto.Handler(_db, almacen);
 
-        var primera = await registrar.HandleAsync(new(articuloId, CrearPng(new Rgba32(255, 0, 0)), "foto1.png"));
+        var primera = await registrar.HandleAsync(new(articuloId, CrearImagen(SKEncodedImageFormat.Png, new SKColor(255, 0, 0)), "foto1.png"));
         Assert.True(primera.Exitoso, string.Join(" | ", primera.Errores));
         Assert.Contains($"/inventario/imagenes/{articuloId}?v=", primera.Imagen!.Url);
         var archivoUno = await consultar.ObtenerArchivoAsync(articuloId);
@@ -48,7 +47,7 @@ public sealed class ImagenesProductoTests(BaseDatosPruebaInventario bd) : IAsync
         Assert.Equal("image/png", archivoUno.ContentType);
         Assert.Equal(1, Directory.GetFiles(_raiz).Length);
 
-        var segunda = await registrar.HandleAsync(new(articuloId, CrearPng(new Rgba32(0, 0, 255)), "foto2.png"));
+        var segunda = await registrar.HandleAsync(new(articuloId, CrearImagen(SKEncodedImageFormat.Png, new SKColor(0, 0, 255)), "foto2.png"));
         Assert.True(segunda.Exitoso, string.Join(" | ", segunda.Errores));
         Assert.NotEqual(primera.Imagen.Url, segunda.Imagen!.Url);
         Assert.Equal(1, await _db.ProductoImagenes.CountAsync(i => i.ArticuloId == articuloId && i.Activo));
@@ -105,12 +104,38 @@ public sealed class ImagenesProductoTests(BaseDatosPruebaInventario bd) : IAsync
         return articulo.Id;
     }
 
-    private static byte[] CrearPng(Rgba32 color)
+    [Theory]
+    [InlineData(SKEncodedImageFormat.Jpeg, "jpg", "image/jpeg")]
+    [InlineData(SKEncodedImageFormat.Png, "png", "image/png")]
+    [InlineData(SKEncodedImageFormat.Webp, "webp", "image/webp")]
+    public void Procesar_AceptaJpgPngYWebpYRedimensionaSinCambiarProporcion(
+        SKEncodedImageFormat formato, string extension, string contentType)
     {
-        using var imagen = new Image<Rgba32>(24, 24, color);
-        using var memoria = new MemoryStream();
-        imagen.SaveAsPng(memoria);
-        return memoria.ToArray();
+        var almacen = CrearAlmacen();
+        var entrada = CrearImagen(formato, new SKColor(200, 100, 50), ancho: 1800, alto: 1200);
+
+        var procesada = almacen.Procesar(entrada);
+
+        Assert.EndsWith("." + extension, procesada.Clave);
+        Assert.Equal(contentType, procesada.ContentType);
+        Assert.Equal(1600, procesada.Ancho);
+        Assert.InRange(procesada.Alto, 1066, 1067);
+        Assert.Equal(procesada.Contenido.Length, procesada.TamanoBytes);
+        using var decodificada = SKBitmap.Decode(procesada.Contenido);
+        Assert.NotNull(decodificada);
+        Assert.Equal(procesada.Ancho, decodificada.Width);
+        Assert.Equal(procesada.Alto, decodificada.Height);
+    }
+
+    private static byte[] CrearImagen(
+        SKEncodedImageFormat formato, SKColor color, int ancho = 24, int alto = 24)
+    {
+        using var bitmap = new SKBitmap(ancho, alto);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(color);
+        using var imagen = SKImage.FromBitmap(bitmap);
+        using var datos = imagen.Encode(formato, 100);
+        return datos!.ToArray();
     }
 
     private sealed class EntornoPrueba(string contentRootPath) : IWebHostEnvironment

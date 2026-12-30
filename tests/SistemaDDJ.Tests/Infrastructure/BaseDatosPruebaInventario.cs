@@ -1,11 +1,18 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using SistemaDDJ.Web.Infrastructure.Persistence;
+using SistemaDDJ.Web.Modules.Acceso;
 using SistemaDDJ.Web.Modules.Acceso.Data;
 using SistemaDDJ.Web.Modules.Acceso.Entities;
+using SistemaDDJ.Web.Modules.Clientes;
 using SistemaDDJ.Web.Modules.Clientes.Data;
 using SistemaDDJ.Web.Modules.Clientes.Entities;
+using SistemaDDJ.Web.Modules.Inventario;
 using SistemaDDJ.Web.Modules.Inventario.Data;
+using SistemaDDJ.Web.Modules.Notificaciones;
 using SistemaDDJ.Web.Modules.Notificaciones.Data;
+using SistemaDDJ.Web.Modules.Personalizacion;
 using SistemaDDJ.Web.Modules.Personalizacion.Data;
 using SistemaDDJ.Web.Modules.Personalizacion.Entities;
 using SistemaDDJ.Web.Infrastructure.Persistence.Integracion;
@@ -18,7 +25,6 @@ public sealed class BaseDatosPruebaInventario : IAsyncLifetime
 {
     private const string Variable = "DDJ_TEST_CONNECTION";
     private const string NombrePermitidoSufijo = "_tests";
-    private const string MigracionInicialPersonalizacion = "20261109043421_InitialCreate";
 
     private readonly string _cadenaConexion = ObtenerCadenaConexion();
 
@@ -134,20 +140,16 @@ public sealed class BaseDatosPruebaInventario : IAsyncLifetime
 
     private async Task MigrarContextosAsync()
     {
-        await using (var db = CrearContextoAcceso()) await db.Database.MigrateAsync();
-        await using (var db = CrearContexto()) await db.Database.MigrateAsync();
-        await using (var db = CrearContextoPersonalizacion())
-        {
-            var aplicadas = await db.Database.GetAppliedMigrationsAsync();
-            if (!aplicadas.Contains(MigracionInicialPersonalizacion, StringComparer.Ordinal))
-            {
-                await db.Database.MigrateAsync(MigracionInicialPersonalizacion);
-            }
-        }
-        await using (var db = CrearContextoClientes()) await db.Database.MigrateAsync();
-        await using (var db = CrearContextoNotificaciones()) await db.Database.MigrateAsync();
-        await using (var db = CrearContextoIntegracion()) await db.Database.MigrateAsync();
-        await using (var db = CrearContextoPersonalizacion()) await db.Database.MigrateAsync();
+        var servicios = new ServiceCollection();
+        servicios
+            .AddAccesoModule(_cadenaConexion)
+            .AddClientesModule(_cadenaConexion)
+            .AddInventarioModule(_cadenaConexion)
+            .AddNotificacionesModule(_cadenaConexion)
+            .AddPersonalizacionModule(_cadenaConexion)
+            .AddModuleDbContext<IntegracionDbContext>(_cadenaConexion, IntegracionDbContext.Schema);
+        await using var provider = servicios.BuildServiceProvider();
+        await DatabaseMigrator.MigrateAsync(provider);
     }
 
     private static string ObtenerCadenaConexion() =>

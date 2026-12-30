@@ -25,11 +25,15 @@ src/SistemaDDJ.Web/
     Persistence/
       PersistenceExtensions.cs   convenciones de nombres y reglas de FK
       PersistenceRegistration.cs registro de DbContext por módulo
+      DatabaseMigrator.cs        orden único de migraciones para el host de escritorio y las pruebas
       DevelopmentDataSeeder.cs   datos de prueba (solo Development)
       Integracion/               IntegracionDbContext y migraciones de FK entre esquemas
   Components/           shell de la aplicación (layout, rutas, páginas genéricas)
     Theme/              tema global de MudBlazor
     Shared/             componentes reutilizables de la interfaz
+  DdjWebApplication.cs  creación del host web reutilizable (Program.cs solo lo arranca)
+src/SistemaDDJ.Desktop/  host WinForms + WebView2; PostgreSQL portable; respaldo previo a migraciones
+deploy/                  prepare.ps1, publish.ps1 e instalador Inno Setup (SistemaDDJ.iss)
 ```
 
 ## Contratos entre módulos
@@ -181,7 +185,7 @@ src/SistemaDDJ.Web/
 Las compras generan referencias `FAC-00001`, `FAC-00002`, etc. con la secuencia `inventario.compra_proveedor_referencia_seq`.
 
 Las categorías de producto son subcategorías de las bases fijas `Ropa`, `Accesorios` e `Higiene` (`categoria_padre_id`); las de insumo no tienen padre. El SKU de producto se genera en el servidor como `XXX-0001[-MAR][-TALLA]` (3 letras de la subcategoría, secuencia de 4 dígitos por prefijo, marca opcional y talla solo en Ropa) y no cambia al editar el artículo. El stock nunca se persiste: se calcula desde `detalle_movimiento_inventario`.
-Las imágenes de producto siguen la Fase 1 de `docs/ai/analisis-registro-imagenes.md`: los binarios viven en `ImageStorage:RootPath` (por defecto `<ContentRootPath>/image-storage`, fuera de `wwwroot` e ignorado por git), no en PostgreSQL; la tabla `producto_imagen` guarda solo metadatos y se sirven por `GET /inventario/imagenes/{articuloId:int}`. Al subir se validan los magic bytes con ImageSharp, se redimensiona a máx. 1600 px y se genera una clave con GUID; cambiar o eliminar desactiva la fila anterior y borra el archivo del disco.
+Las imágenes de producto siguen la Fase 1 de `docs/ai/analisis-registro-imagenes.md`: los binarios viven en `ImageStorage:RootPath` (por defecto `<ContentRootPath>/image-storage`, fuera de `wwwroot` e ignorado por git), no en PostgreSQL; la tabla `producto_imagen` guarda solo metadatos y se sirven por `GET /inventario/imagenes/{articuloId:int}`. Al subir se validan los magic bytes (JPG/PNG/WebP) y se decodifica, redimensiona a máx. 1600 px y recodifica con SkiaSharp (MIT), generando una clave con GUID; cambiar o eliminar desactiva la fila anterior y borra el archivo del disco.
 
 ## Módulo Personalizacion (esquema `personalizacion`)
 
@@ -248,3 +252,15 @@ Las imágenes de producto siguen la Fase 1 de `docs/ai/analisis-registro-imagene
 Todas usan `ON DELETE RESTRICT`.
 
 La migración que elimina `asignado_a_usuario_id` debe aplicarse en dos pasos: primero `IntegracionDbContext` retira la FK y luego `PersonalizacionDbContext` elimina la columna. Para bases nuevas, aplica primero la migración inicial de Personalización, después Integración y finalmente las migraciones pendientes de Personalización.
+
+`DatabaseMigrator` (`Infrastructure/Persistence/DatabaseMigrator.cs`) centraliza ese orden: Acceso → Inventario → Personalización hasta `20261109043421_InitialCreate` → Clientes → Notificaciones → Integración → Personalización pendiente. Expone `GetPendingMigrationsAsync` y `MigrateAsync`; lo usan el host de escritorio y las pruebas de integración.
+
+## Despliegue de escritorio
+
+- `src/SistemaDDJ.Desktop` es un `WinExe` (`net10.0-windows`, `AssemblyName=SistemaDDJ`) que referencia a `SistemaDDJ.Web` y usa WinForms + WebView2.
+- Al iniciar resuelve la carpeta de datos (`--data-dir`, `DDJ_DATA_DIR` o `%LOCALAPPDATA%\SistemaDDJ\data`), crea `pgdata`, `images`, `config`, `backups`, `logs` y `webview2`, y lee/crea `config\desktop.json` (puerto local y contraseña aleatoria).
+- Si no existe `DDJ_EXTERNAL_CONNECTION`, inicializa PostgreSQL portable (`pgsql\bin\initdb.exe`), lo arranca en `127.0.0.1` con `pg_ctl` y crea la base `web_ddj`; si existe `DDJ_PGSQL_BIN`, usa esa carpeta de binarios (desarrollo).
+- Antes de aplicar migraciones pendientes sobre una base existente ejecuta `pg_dump -Fc` en `backups\pre-migration-*.dump` (conserva 5).
+- Levanta la app web en `http://127.0.0.1:0` (puerto libre), entorno `Production`, sin redirección HTTPS y con `ImageStorage:RootPath` apuntando a `images`.
+- La ventana WinForms aloja WebView2 con carpeta de usuario propia; al cerrar detiene el host web y PostgreSQL (`pg_ctl -m fast stop`). Un mutex `Local\SistemaDDJ.Desktop` impide doble instancia.
+- `deploy\publish.ps1` publica autónomo `win-x64`, copia `pgsql` y el instalador offline de WebView2, y compila `deploy\installer\SistemaDDJ.iss` con Inno Setup (instalación por usuario en `%LOCALAPPDATA%\Programs\SistemaDDJ`, datos fuera de la carpeta de programa).
