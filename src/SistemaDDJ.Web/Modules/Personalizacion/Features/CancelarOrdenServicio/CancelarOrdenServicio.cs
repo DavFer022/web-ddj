@@ -47,7 +47,8 @@ public static class CancelarOrdenServicio
                 }
                 : [];
 
-            var estadoCuenta = await clientes.ObtenerEstadoCuentaOrdenAsync(orden.Id, cancellationToken);
+            var estadoCuenta = await clientes.ObtenerEstadoCuentaOrdenAsync(
+                orden.Id, numeroOrden: orden.NumeroOrden, cancellationToken: cancellationToken);
             var montoRetenido = tieneConsumos ? estadoCuenta.TotalPagado : comando.MontoRetener ?? 0m;
 
             if (montoRetenido < 0)

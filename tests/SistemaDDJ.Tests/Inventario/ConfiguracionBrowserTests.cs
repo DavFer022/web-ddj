@@ -65,6 +65,35 @@ public sealed class ConfiguracionBrowserTests(BaseDatosPruebaInventario bd) : Pa
     }
 
     [Fact]
+    public async Task LaBusquedaFiltraCadaPestanaPorNombre()
+    {
+        await Page.GetByLabel("Nueva Marca").FillAsync("Alfa");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Agregar" }).First.ClickAsync();
+        await Page.GetByText("Se registró Marca.").WaitForAsync();
+        await Page.GetByLabel("Nueva Marca").FillAsync("Beta");
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Agregar" }).First.ClickAsync();
+        await Page.GetByText("Beta").WaitForAsync();
+
+        await Page.GetByText("Alfa").WaitForAsync();
+        await Page.GetByText("Beta").WaitForAsync();
+        await Page.GetByLabel("Buscar marcas").FillAsync("alf");
+        try
+        {
+            await Page.WaitForFunctionAsync(
+                "() => [...document.querySelectorAll('.mud-table-body tr')].some(r => r.textContent.includes('Alfa'))" +
+                " && ![...document.querySelectorAll('.mud-table-body tr')].some(r => r.textContent.includes('Beta'))");
+        }
+        catch (TimeoutException ex)
+        {
+            var filas = await Page.Locator(".mud-table-body tr").AllInnerTextsAsync();
+            throw new InvalidOperationException($"Filtro no aplicado. Filas: [{string.Join(" | ", filas)}]", ex);
+        }
+
+        await Page.GetByRole(AriaRole.Tab, new() { Name = "Tallas" }).ClickAsync();
+        Assert.Equal(string.Empty, await Page.GetByLabel("Buscar tallas").InputValueAsync());
+    }
+
+    [Fact]
     public async Task LaPestanaDeTallasPermiteAgregarTallas()
     {
         await Page.GetByRole(AriaRole.Tab, new() { Name = "Tallas" }).ClickAsync();

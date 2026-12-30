@@ -22,6 +22,14 @@ public sealed record VentaClienteDto(
     string? Referencia,
     decimal Total);
 
+public sealed record LineaVentaClienteDto(
+    string Articulo,
+    string Codigo,
+    string? Sku,
+    decimal Cantidad,
+    decimal PrecioUnitario,
+    decimal Subtotal);
+
 public interface IInventarioPublicApi
 {
     Task<bool> EsInsumoActivoAsync(int articuloId, CancellationToken cancellationToken = default);
@@ -34,5 +42,9 @@ public interface IInventarioPublicApi
 
     Task<IReadOnlyList<VentaClienteDto>> ListarVentasPorClienteAsync(
         Guid clienteId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<LineaVentaClienteDto>> ListarProductosVentaAsync(
+        Guid movimientoId,
         CancellationToken cancellationToken = default);
 }

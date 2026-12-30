@@ -72,4 +72,31 @@ public sealed class InventarioPublicApi(InventarioDbContext db) : IInventarioPub
             .ToListAsync(cancellationToken);
         return ventas;
     }
+
+    public async Task<IReadOnlyList<LineaVentaClienteDto>> ListarProductosVentaAsync(
+        Guid movimientoId,
+        CancellationToken cancellationToken = default)
+    {
+        var lineas = await (
+                from detalle in db.DetallesMovimientoInventario.AsNoTracking()
+                join movimiento in db.MovimientosInventario.AsNoTracking()
+                    on detalle.MovimientoId equals movimiento.Id
+                join articulo in db.Articulos.AsNoTracking()
+                    on detalle.ArticuloId equals articulo.Id
+                join producto in db.Productos.AsNoTracking()
+                    on articulo.Id equals producto.ArticuloId into productos
+                from producto in productos.DefaultIfEmpty()
+                where movimiento.Id == movimientoId
+                      && movimiento.Motivo == MotivoMovimientoInventario.VENTA
+                orderby articulo.Nombre
+                select new LineaVentaClienteDto(
+                    articulo.Nombre,
+                    articulo.Codigo,
+                    producto != null ? producto.Sku : null,
+                    detalle.Cantidad,
+                    detalle.PrecioUnitario ?? 0m,
+                    detalle.Cantidad * (detalle.PrecioUnitario ?? 0m)))
+            .ToListAsync(cancellationToken);
+        return lineas;
+    }
 }

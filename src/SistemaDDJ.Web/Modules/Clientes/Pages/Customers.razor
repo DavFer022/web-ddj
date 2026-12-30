@@ -1,4 +1,4 @@
-@page "/clientes"
+﻿@page "/clientes"
 @using SistemaDDJ.Web.Modules.Clientes.Features.ActualizarCliente
 @using SistemaDDJ.Web.Modules.Clientes.Features.BuscarClientes
 @using SistemaDDJ.Web.Modules.Clientes.Features.CambiarEstadoCliente
@@ -23,19 +23,21 @@
     </MudButton>
 </MudStack>
 
-@if (!string.IsNullOrWhiteSpace(_mensaje))
-{
-    <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
-}
-@if (_errores.Count > 0)
-{
-    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
-        @foreach (var error in _errores)
-        {
-            <div>@error</div>
-        }
-    </MudAlert>
-}
+<div class="avisos-flotantes">
+    @if (!string.IsNullOrWhiteSpace(_mensaje))
+    {
+        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+    }
+    @if (_errores.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @foreach (var error in _errores)
+            {
+                <div>@error</div>
+            }
+        </MudAlert>
+    }
+</div>
 
 <MudPaper Class="pa-5 mb-4" Elevation="1">
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-4">
@@ -55,11 +57,11 @@
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="3">
-            <MudTextField T="string" @bind-Value="_form.Correo" Label="Correo" Placeholder="ana@correo.com" ShrinkLabel="true"
+            <MudTextField T="string" @bind-Value="_form.Correo" InputType="InputType.Email" Label="Correo" Placeholder="ana@correo.com" ShrinkLabel="true"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="3">
-            <MudTextField T="string" @bind-Value="_form.Telefono" Label="Teléfono" Placeholder="0414-1234567" ShrinkLabel="true"
+            <MudTextField T="string" @bind-Value="_form.Telefono" InputType="InputType.Telephone" Label="Teléfono" Placeholder="0414-1234567" ShrinkLabel="true"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
     </MudGrid>
@@ -121,7 +123,7 @@
             </MudTd>
             <MudTd DataLabel="Acciones" Style="text-align: right;">
                 <MudButton Href="@($"/clientes/ficha/{context.Id}")" Variant="Variant.Text" Color="Color.Primary"
-                           Size="Size.Small" StartIcon="@Icons.Material.Filled.Visibility">Ver ficha</MudButton>
+                           Size="Size.Small" StartIcon="@Icons.Material.Filled.Visibility">Ficha</MudButton>
                 <MudTooltip Text="Editar">
                     <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small"
                                    OnClick="() => Editar(context)" aria-label="Editar cliente" />

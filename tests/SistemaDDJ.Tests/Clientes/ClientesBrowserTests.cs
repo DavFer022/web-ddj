@@ -145,11 +145,13 @@ public sealed class ClientesBrowserTests(BaseDatosPruebaInventario bd) : PageTes
 
         await Page.GetByRole(AriaRole.Tab, new() { Name = "Fidelidad" }).ClickAsync();
         await Page.GetByText("Saldo actual: 30 puntos").WaitForAsync();
+        await Page.GetByRole(AriaRole.Tab, new() { Name = "Registro de puntos" }).ClickAsync();
         await Page.GetByLabel("Beneficio activo").ClickAsync();
         await Page.Locator(".mud-popover .mud-list-item").Filter(new() { HasText = "Taza Browser" }).First.ClickAsync();
         await Page.GetByLabel("Motivo del canje").FillAsync("Canje de prueba");
         await Page.GetByRole(AriaRole.Button, new() { Name = "Canjear" }).ClickAsync();
         await Page.GetByText("Beneficio canjeado.").WaitForAsync();
+        await Page.GetByRole(AriaRole.Tab, new() { Name = "Fidelidad" }).ClickAsync();
         await Page.GetByText("Saldo actual: 10 puntos").WaitForAsync();
         await using (var db = bd.CrearContextoClientes())
         {

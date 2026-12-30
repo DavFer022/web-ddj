@@ -1,4 +1,4 @@
-@page "/inventario/configuracion"
+﻿@page "/inventario/configuracion"
 @using SistemaDDJ.Web.Modules.Inventario.Features.ComplementosProducto
 @using Microsoft.AspNetCore.Components
 @inject ListarComplementosProducto.Handler ListarHandler
@@ -18,19 +18,21 @@
     Administra las marcas, tallas, colores y géneros disponibles para los productos. Desactivar no elimina el registro: deja de ofrecerse en los formularios.
 </MudText>
 
-@if (!string.IsNullOrWhiteSpace(_mensaje))
-{
-    <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
-}
-@if (_errores.Count > 0)
-{
-    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
-        @foreach (var error in _errores)
-        {
-            <div>@error</div>
-        }
-    </MudAlert>
-}
+<div class="avisos-flotantes">
+    @if (!string.IsNullOrWhiteSpace(_mensaje))
+    {
+        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+    }
+    @if (_errores.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @foreach (var error in _errores)
+            {
+                <div>@error</div>
+            }
+        </MudAlert>
+    }
+</div>
 
 <MudTabs Elevation="1" Rounded="true" ApplyEffectsToContainer="true">
     @foreach (var tipo in Tipos)
@@ -38,7 +40,7 @@
         <MudTabPanel Text="@Plural(tipo)">
             <MudPaper Class="pa-5" Elevation="0">
                 <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-4 flex-wrap gap-2">
-                    <MudTextField T="string" @bind-Value="_nombreNuevo" Label="@($"Nueva {Singular(tipo)}")"
+                    <MudTextField T="string" @bind-Value="_nombreNuevo" Immediate="true" Label="@($"Nueva {Singular(tipo)}")"
                                   Placeholder="@($"Ej. {Ejemplo(tipo)}")"
                                   Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                                   Style="min-width: 240px;" />
@@ -46,6 +48,12 @@
                                StartIcon="@Icons.Material.Filled.Add">
                         Agregar
                     </MudButton>
+                    <MudSpacer />
+                    <MudTextField T="string" @bind-Value="_busquedas[tipo]" Immediate="true"
+                                  Label="@($"Buscar {Plural(tipo).ToLowerInvariant()}")" Placeholder="Filtrar por nombre"
+                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
+                                  Style="min-width: 220px;" />
                 </MudStack>
 
                 <MudTable T="ComplementoDto" Items="DelTipo(tipo)" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm">
@@ -111,6 +119,14 @@
         TipoComplementoProducto.GENERO
     ];
 
+    private readonly Dictionary<TipoComplementoProducto, string> _busquedas = new()
+    {
+        [TipoComplementoProducto.MARCA] = string.Empty,
+        [TipoComplementoProducto.TALLA] = string.Empty,
+        [TipoComplementoProducto.COLOR] = string.Empty,
+        [TipoComplementoProducto.GENERO] = string.Empty
+    };
+
     private IReadOnlyList<ComplementoDto> _complementos = [];
     private string _nombreNuevo = string.Empty;
     private int? _editandoId;
@@ -124,8 +140,26 @@
     private async Task CargarAsync() =>
         _complementos = await ListarHandler.HandleAsync(new ListarComplementosProducto.Consulta(SoloActivos: false));
 
-    private IEnumerable<ComplementoDto> DelTipo(TipoComplementoProducto tipo) =>
-        _complementos.Where(c => c.Tipo == tipo);
+    private IEnumerable<ComplementoDto> DelTipo(TipoComplementoProducto tipo)
+    {
+        var filtro = Normalizar(_busquedas.GetValueOrDefault(tipo) ?? string.Empty);
+        return _complementos.Where(c =>
+            c.Tipo == tipo &&
+            (filtro.Length == 0 || Normalizar(c.Nombre).Contains(filtro, StringComparison.Ordinal)));
+    }
+
+    private static string Normalizar(string valor)
+    {
+        var descompuesto = valor.Trim().Normalize(System.Text.NormalizationForm.FormD);
+        var resultado = new System.Text.StringBuilder(descompuesto.Length);
+        foreach (var caracter in descompuesto)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(caracter)
+                == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+            resultado.Append(char.ToUpperInvariant(caracter));
+        }
+        return resultado.ToString().Normalize(System.Text.NormalizationForm.FormC);
+    }
 
     private async Task AgregarAsync(TipoComplementoProducto tipo)
     {

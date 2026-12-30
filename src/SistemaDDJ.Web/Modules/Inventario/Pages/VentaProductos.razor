@@ -1,4 +1,4 @@
-@page "/inventario/ventas"
+﻿@page "/inventario/ventas"
 @using System.Globalization
 @using Microsoft.EntityFrameworkCore
 @using SistemaDDJ.Web.Modules.Acceso.PublicApi
@@ -11,6 +11,7 @@
 @inject IAccesoPublicApi Acceso
 @inject IClientesPublicApi Clientes
 @inject RegistrarVentaProductos.Handler RegistrarVentaHandler
+@inject IDialogService DialogService
 
 <PageTitle>Venta de productos | Sistema DD&amp;J</PageTitle>
 
@@ -38,19 +39,21 @@ else
     </MudChip>
 }
 
-@if (!string.IsNullOrWhiteSpace(_mensaje))
-{
-    <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
-}
-@if (_errores.Count > 0)
-{
-    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
-        @foreach (var error in _errores)
-        {
-            <div>@error</div>
-        }
-    </MudAlert>
-}
+<div class="avisos-flotantes">
+    @if (!string.IsNullOrWhiteSpace(_mensaje))
+    {
+        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+    }
+    @if (_errores.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @foreach (var error in _errores)
+            {
+                <div>@error</div>
+            }
+        </MudAlert>
+    }
+</div>
 
 <MudPaper Class="pa-4 mb-4" Elevation="1">
     <MudGrid>
@@ -69,6 +72,10 @@ else
                               CoerceText="true"
                               Strict="false"
                               MaxItems="50" />
+            <MudButton OnClick="NuevoClienteAsync" Variant="Variant.Outlined" Color="Color.Secondary"
+                       Size="Size.Small" StartIcon="@Icons.Material.Filled.PersonAdd" Class="mt-2">
+                Nuevo cliente
+            </MudButton>
         </MudItem>
         <MudItem xs="12" md="4">
             <MudTextField T="string" @bind-Value="_referencia" Label="Referencia" Placeholder="Ej. VTA-0001" ShrinkLabel="true"
@@ -163,6 +170,18 @@ else
         _usuarioActual = await Acceso.ObtenerUsuarioActualAsync();
         _clientes = await Clientes.ListarActivosAsync();
         await CargarProductosAsync();
+    }
+
+    private async Task NuevoClienteAsync()
+    {
+        var referencia = await DialogService.ShowAsync<NuevoClienteVentaDialog>(
+            "Nuevo cliente",
+            options: new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true });
+        var resultado = await referencia.Result;
+        if (resultado?.Data is not Guid clienteId) return;
+
+        _clientes = await Clientes.ListarActivosAsync();
+        _cliente = await Clientes.ObtenerActivoAsync(clienteId);
     }
 
     private Task<IEnumerable<ClienteResumenDto>> BuscarClientesAsync(string? texto, CancellationToken _)

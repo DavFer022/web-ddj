@@ -1,4 +1,4 @@
-@page "/clientes/ficha/{ClienteId:guid}"
+﻿@page "/clientes/ficha/{ClienteId:guid}"
 @using SistemaDDJ.Web.Modules.Acceso.PublicApi
 @using SistemaDDJ.Web.Modules.Clientes.Entities
 @using SistemaDDJ.Web.Modules.Clientes.Features.ConsultarFichaCliente
@@ -14,6 +14,7 @@
 @inject IAccesoPublicApi AccesoApi
 @inject IInventarioPublicApi InventarioApi
 @inject IPersonalizacionPublicApi PersonalizacionApi
+@inject IDialogService DialogService
 
 <PageTitle>Ficha del cliente | Sistema DD&amp;J</PageTitle>
 
@@ -64,19 +65,21 @@ else
         </MudItem>
     </MudGrid>
 
-    @if (!string.IsNullOrWhiteSpace(_mensaje))
-    {
-        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
-    }
-    @if (_errores.Count > 0)
-    {
-        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
-            @foreach (var error in _errores)
-            {
-                <div>@error</div>
-            }
-        </MudAlert>
-    }
+    <div class="avisos-flotantes">
+        @if (!string.IsNullOrWhiteSpace(_mensaje))
+        {
+            <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+        }
+        @if (_errores.Count > 0)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+                @foreach (var error in _errores)
+                {
+                    <div>@error</div>
+                }
+            </MudAlert>
+        }
+    </div>
 
     <MudTabs Elevation="1" Rounded="true" ApplyEffectsToContainer="true" PanelClass="pa-4">
         <MudTabPanel Text="Cuenta corriente" Icon="@Icons.Material.Filled.AccountBalanceWallet">
@@ -113,7 +116,7 @@ else
                 <MudItem xs="12" md="6">
                     <MudPaper Class="pa-4" Elevation="0" Outlined="true">
                         <MudText Typo="Typo.h6" Class="mb-3">Registrar pago</MudText>
-                        <MudTextField T="decimal?" @bind-Value="_pago.Monto" Label="Monto del pago"
+                        <MudTextField T="decimal?" @bind-Value="_pago.Monto" InputType="InputType.Number" Label="Monto del pago"
                                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
                         <MudTextField T="string" @bind-Value="_pago.MetodoPago" Label="Método de pago"
                                       Placeholder="Efectivo, transferencia, pago móvil" ShrinkLabel="true"
@@ -136,7 +139,7 @@ else
                 <MudItem xs="12" md="6">
                     <MudPaper Class="pa-4" Elevation="0" Outlined="true">
                         <MudText Typo="Typo.h6" Class="mb-3">Registrar cargo por orden o venta</MudText>
-                        <MudTextField T="decimal?" @bind-Value="_cargo.Monto" Label="Monto del cargo"
+                        <MudTextField T="decimal?" @bind-Value="_cargo.Monto" InputType="InputType.Number" Label="Monto del cargo"
                                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
                         <MudSelect T="string" @bind-Value="_cargo.Referencia" Label="Orden o venta sin cargo"
                                    Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2"
@@ -176,11 +179,15 @@ else
                 </NoRecordsContent>
             </MudTable>
 
+        </MudTabPanel>
+
+        <MudTabPanel Text="Registro de puntos" Icon="@Icons.Material.Filled.AddCircle">
+            <MudText Typo="Typo.h6" Class="mb-3">Registrar movimientos de puntos</MudText>
             <MudGrid>
                 <MudItem xs="12" md="4">
                     <MudPaper Class="pa-4" Elevation="0" Outlined="true">
                         <MudText Typo="Typo.h6" Class="mb-3">Acumular puntos</MudText>
-                        <MudTextField T="int?" @bind-Value="_acumular.Puntos" Label="Puntos a acumular"
+                        <MudTextField T="int?" @bind-Value="_acumular.Puntos" InputType="InputType.Number" Label="Puntos a acumular"
                                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
                         <MudTextField T="string" @bind-Value="_acumular.Motivo" Label="Motivo de acumulación"
                                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
@@ -209,7 +216,7 @@ else
                 <MudItem xs="12" md="4">
                     <MudPaper Class="pa-4" Elevation="0" Outlined="true">
                         <MudText Typo="Typo.h6" Class="mb-3">Ajuste compensatorio</MudText>
-                        <MudTextField T="int?" @bind-Value="_ajuste.Puntos" Label="Variación (+ o -)"
+                        <MudTextField T="int?" @bind-Value="_ajuste.Puntos" InputType="InputType.Number" Label="Variación (+ o -)"
                                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
                         <MudTextField T="string" @bind-Value="_ajuste.Motivo" Label="Motivo del ajuste"
                                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-2" />
@@ -244,11 +251,17 @@ else
                     <MudTh>Fecha</MudTh>
                     <MudTh>Referencia</MudTh>
                     <MudTh Style="text-align: right;">Total</MudTh>
+                    <MudTh Style="text-align: right;">Acciones</MudTh>
                 </HeaderContent>
                 <RowTemplate>
                     <MudTd DataLabel="Fecha">@context.OcurridoEn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</MudTd>
                     <MudTd DataLabel="Referencia">@(context.Referencia ?? "—")</MudTd>
                     <MudTd DataLabel="Total" Style="text-align: right;">@FormatoMoneda(context.Total)</MudTd>
+                    <MudTd DataLabel="Acciones" Style="text-align: right;">
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.ShoppingBag"
+                                   OnClick="() => VerProductosAsync(context)">Ver productos</MudButton>
+                    </MudTd>
                 </RowTemplate>
                 <NoRecordsContent>
                     <MudText Typo="Typo.body2" Class="mud-text-secondary">Sin compras registradas.</MudText>
@@ -431,6 +444,18 @@ else
         form.Puntos = null;
         form.BeneficioId = null;
         await CargarAsync();
+    }
+
+    private Task VerProductosAsync(VentaClienteDto venta)
+    {
+        var parametros = new DialogParameters
+        {
+            ["MovimientoId"] = venta.MovimientoId,
+            ["Referencia"] = venta.Referencia
+        };
+        return DialogService.ShowAsync<ProductosVentaDialog>(
+            "Productos de la venta", parametros,
+            new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Large, FullWidth = true });
     }
 
     private static string FormatoMoneda(decimal valor) =>

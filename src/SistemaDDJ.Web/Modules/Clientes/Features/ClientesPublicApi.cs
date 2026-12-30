@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using SistemaDDJ.Web.Modules.Clientes.Data;
 using SistemaDDJ.Web.Modules.Clientes.Entities;
+using SistemaDDJ.Web.Modules.Clientes.Features.RegistrarCliente;
 using SistemaDDJ.Web.Modules.Clientes.PublicApi;
 
 namespace SistemaDDJ.Web.Modules.Clientes.Features;
@@ -17,6 +18,18 @@ public sealed class ClientesPublicApi(ClientesDbContext db) : IClientesPublicApi
         return cliente is null ? null : Mapear(cliente);
     }
 
+    public async Task<ResultadoRegistroClienteDto> RegistrarClienteAsync(
+        string nombre,
+        string? apellido,
+        string? correo,
+        string? telefono,
+        CancellationToken cancellationToken = default)
+    {
+        var resultado = await new RegistrarCliente.RegistrarCliente.Handler(db).HandleAsync(
+            new RegistrarCliente.RegistrarCliente.Command(nombre, apellido, correo, telefono), cancellationToken);
+        return new ResultadoRegistroClienteDto(resultado.ClienteId, resultado.Errores);
+    }
+
     public async Task<IReadOnlyList<ClienteResumenDto>> ListarActivosAsync(
         CancellationToken cancellationToken = default)
     {
@@ -30,11 +43,14 @@ public sealed class ClientesPublicApi(ClientesDbContext db) : IClientesPublicApi
 
     public async Task<EstadoCuentaOrdenDto> ObtenerEstadoCuentaOrdenAsync(
         Guid ordenServicioId,
+        string? numeroOrden = null,
         CancellationToken cancellationToken = default)
     {
         var movimientos = await db.MovimientosCuentaCliente.AsNoTracking()
             .Where(m => m.OrdenServicioId == ordenServicioId
-                        || (m.TipoMovimiento == TipoMovimientoCuenta.PAGO && m.Notas != null && m.Notas.Contains(ordenServicioId.ToString())))
+                        || (m.TipoMovimiento == TipoMovimientoCuenta.PAGO && m.Notas != null
+                            && (m.Notas.Contains(ordenServicioId.ToString())
+                                || (numeroOrden != null && m.Notas.Contains(numeroOrden)))))
             .ToListAsync(cancellationToken);
 
         var cargo = movimientos.FirstOrDefault(m => m.TipoMovimiento == TipoMovimientoCuenta.CARGO);
@@ -51,6 +67,7 @@ public sealed class ClientesPublicApi(ClientesDbContext db) : IClientesPublicApi
         string metodoPago,
         string? referencia,
         int registradoPorUsuarioId,
+        string? numeroOrden = null,
         CancellationToken cancellationToken = default)
     {
         var errores = new List<string>();
@@ -84,7 +101,7 @@ public sealed class ClientesPublicApi(ClientesDbContext db) : IClientesPublicApi
             MetodoPago = metodoPago.Trim(),
             Referencia = string.IsNullOrWhiteSpace(referencia) ? null : referencia.Trim(),
             OcurridoEn = ahora,
-            Notas = $"Pago inicial de la orden {ordenServicioId}",
+            Notas = $"Pago inicial de la orden {numeroOrden ?? ordenServicioId.ToString()}",
             ClienteId = clienteId,
             RegistradoPorUsuarioId = registradoPorUsuarioId
         });

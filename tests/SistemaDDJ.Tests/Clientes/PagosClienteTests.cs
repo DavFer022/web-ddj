@@ -108,6 +108,27 @@ public sealed class PagosClienteTests(BaseDatosPruebaInventario bd) : IAsyncLife
         Assert.Equal(-15m, ficha!.SaldoPendiente);
     }
 
+    [Fact]
+    public async Task FormalizarOrden_NotaDelPagoInicialMuestraLaReferenciaDeLaOrden()
+    {
+        var usuarioId = await bd.CrearUsuarioAsync();
+        var clienteId = await bd.CrearClienteAsync("Cliente nota");
+        var ahora = DateTimeOffset.UtcNow;
+        var handler = new CrearOrdenServicio.Handler(
+            bd.CrearContextoPersonalizacion(), new AccesoPublicApi(_acceso),
+            new ClientesPublicApi(_clientes), new InventarioPublicApi(bd.CrearContexto()));
+
+        var resultado = await handler.HandleAsync(new CrearOrdenServicio.Command(
+            clienteId, usuarioId, ahora, ahora.AddDays(3), null, 60m, "Efectivo", null,
+            [new CrearOrdenServicio.Linea("Franela", false, "Estampado", 1m, 100m, null, [], null)]));
+
+        Assert.True(resultado.Exitoso, string.Join(" ", resultado.Errores));
+        var pago = await _clientes.MovimientosCuentaCliente.SingleAsync(
+            m => m.TipoMovimiento == TipoMovimientoCuenta.PAGO);
+        Assert.Equal($"Pago inicial de la orden {resultado.NumeroOrden}", pago.Notas);
+        Assert.DoesNotContain(resultado.OrdenId!.Value.ToString(), pago.Notas ?? string.Empty);
+    }
+
     [Theory]
     [InlineData(49d, false, "50%")]
     [InlineData(50d, true, null)]

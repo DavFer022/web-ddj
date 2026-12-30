@@ -145,7 +145,8 @@ public static class CrearOrdenServicio
                 comando.MetodoPago,
                 comando.ReferenciaPago,
                 comando.CreadoPorUsuarioId,
-                cancellationToken);
+                numeroOrden: orden.NumeroOrden,
+                cancellationToken: cancellationToken);
             if (!cuenta.Exitoso)
             {
                 await EliminarOrdenAsync(orden, cancellationToken);

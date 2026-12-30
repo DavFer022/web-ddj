@@ -57,6 +57,27 @@ public sealed class DashboardInventarioTests(BaseDatosPruebaInventario bd) : IAs
     }
 
     [Fact]
+    public async Task ConsultarDashboard_CuentaTodosLosInsumosAunqueLosIdsNoCoincidanConCategorias()
+    {
+        var catProducto = new CategoriaArticulo { Nombre = "Productos", Tipo = ArticuloTipo.PRODUCTO };
+        var catInsumo = new CategoriaArticulo { Nombre = "Insumos", Tipo = ArticuloTipo.INSUMO };
+        _db.CategoriasArticulo.AddRange(catProducto, catInsumo);
+        await _db.SaveChangesAsync();
+
+        for (var i = 1; i <= 2; i++)
+            await CrearArticuloAsync(catProducto.Id, $"Producto {i}", esInsumo: false);
+        for (var i = 1; i <= 5; i++)
+            await CrearArticuloAsync(catInsumo.Id, $"Insumo {i}", esInsumo: true);
+
+        var resultado = await new ConsultarDashboardInventario.Handler(_db)
+            .HandleAsync(new ConsultarDashboardInventario.Consulta());
+
+        Assert.Equal(5, resultado.Insumos.Total);
+        Assert.Equal(2, resultado.Productos.Total);
+        Assert.Equal(5, resultado.Articulos.Count(a => a.Tipo == ArticuloTipo.INSUMO));
+    }
+
+    [Fact]
     public async Task ConsultarDashboard_SeparaProductosEInsumos()
     {
         var productoId = await CrearArticuloAsync(ArticuloTipo.PRODUCTO, "Franela blanca");
@@ -111,6 +132,24 @@ public sealed class DashboardInventarioTests(BaseDatosPruebaInventario bd) : IAs
         Assert.Equal(3m, articulo.Stock);
         Assert.Equal(5m, articulo.StockMinimo);
         Assert.Equal(1, resultado.Productos.Bajos);
+    }
+
+    private async Task<int> CrearArticuloAsync(int categoriaId, string nombre, bool esInsumo)
+    {
+        var articulo = new Articulo
+        {
+            Codigo = $"ART-{Guid.NewGuid():N}"[..12],
+            Nombre = nombre,
+            Unidad = UnidadMedida.UNIDAD,
+            CostoUnitario = 4m,
+            CategoriaId = categoriaId
+        };
+        _db.Articulos.Add(articulo);
+        await _db.SaveChangesAsync();
+        if (esInsumo) _db.Insumos.Add(new Insumo { ArticuloId = articulo.Id, Descripcion = nombre });
+        else _db.Productos.Add(new Producto { ArticuloId = articulo.Id, Sku = $"SKU-{Guid.NewGuid():N}"[..12], PrecioVenta = 12m });
+        await _db.SaveChangesAsync();
+        return articulo.Id;
     }
 
     private async Task<int> CrearArticuloAsync(ArticuloTipo tipo, string nombre, decimal stockMinimo = 0, bool activo = true)

@@ -1,4 +1,4 @@
-@page "/clientes/beneficios"
+﻿@page "/clientes/beneficios"
 @using SistemaDDJ.Web.Modules.Acceso.PublicApi
 @using SistemaDDJ.Web.Modules.Clientes.Features.ActualizarBeneficio
 @using SistemaDDJ.Web.Modules.Clientes.Features.BuscarClientes
@@ -27,19 +27,21 @@
                StartIcon="@Icons.Material.Filled.People">Volver a clientes</MudButton>
 </MudStack>
 
-@if (!string.IsNullOrWhiteSpace(_mensaje))
-{
-    <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
-}
-@if (_errores.Count > 0)
-{
-    <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
-        @foreach (var error in _errores)
-        {
-            <div>@error</div>
-        }
-    </MudAlert>
-}
+<div class="avisos-flotantes">
+    @if (!string.IsNullOrWhiteSpace(_mensaje))
+    {
+        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Dense="true" Class="mb-3">@_mensaje</MudAlert>
+    }
+    @if (_errores.Count > 0)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true" Class="mb-3">
+            @foreach (var error in _errores)
+            {
+                <div>@error</div>
+            }
+        </MudAlert>
+    }
+</div>
 
 <MudPaper Class="pa-5 mb-4" Elevation="1">
     <MudText Typo="Typo.h6" Class="mb-3">@(_form.BeneficioId is null ? "Nuevo beneficio" : "Editar beneficio")</MudText>
@@ -54,7 +56,7 @@
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="3">
-            <MudTextField T="int?" @bind-Value="_form.CostoPuntos" Label="Costo en puntos"
+            <MudTextField T="int?" @bind-Value="_form.CostoPuntos" InputType="InputType.Number" Label="Costo en puntos"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
     </MudGrid>
@@ -112,15 +114,12 @@
     <MudText Typo="Typo.h6" Class="mb-3">Registrar movimiento de puntos</MudText>
     <MudGrid>
         <MudItem xs="12" md="4">
-            <MudSelect T="Guid?" @bind-Value="_movimiento.ClienteId" Label="Cliente"
-                       Variant="Variant.Outlined" Margin="Margin.Dense" Strict="false">
-                @foreach (var cliente in _clientes)
-                {
-                    <MudSelectItem T="Guid?" Value="@cliente.Id">
-                        @cliente.Nombre @cliente.Apellido (@cliente.SaldoPuntos pts)
-                    </MudSelectItem>
-                }
-            </MudSelect>
+            <MudAutocomplete T="BuscarClientes.ClienteListadoDto" @bind-Value="_clienteSeleccionado"
+                             SearchFunc="BuscarClientesAsync" ToStringFunc="DescribirCliente"
+                             Label="Cliente" Placeholder="Escriba nombre, apellido, teléfono o correo..."
+                             Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                             Clearable="true" ResetValueOnEmptyText="true" CoerceText="true" Strict="false"
+                             MaxItems="50" />
         </MudItem>
         <MudItem xs="12" md="3">
             <MudSelect T="OperacionFidelidad" @bind-Value="_movimiento.Operacion" Label="Operación"
@@ -147,12 +146,12 @@
         else
         {
             <MudItem xs="12" md="5">
-                <MudTextField T="int?" @bind-Value="_movimiento.VariacionPuntos" Label="Variación de puntos (+ o -)"
+                <MudTextField T="int?" @bind-Value="_movimiento.VariacionPuntos" Immediate="true" InputType="InputType.Number" Label="Variación de puntos (+ o -)"
                               Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
         }
         <MudItem xs="12" md="9">
-            <MudTextField T="string" @bind-Value="_movimiento.Motivo" Label="Motivo"
+            <MudTextField T="string" @bind-Value="_movimiento.Motivo" Immediate="true" Label="Motivo"
                           Variant="Variant.Outlined" Margin="Margin.Dense" />
         </MudItem>
         <MudItem xs="12" md="3">
@@ -182,6 +181,7 @@
 
     private FormularioBeneficio _form = new();
     private FormularioMovimiento _movimiento = new();
+    private BuscarClientes.ClienteListadoDto? _clienteSeleccionado;
     private IReadOnlyList<ListarBeneficios.BeneficioDto> _beneficios = [];
     private IReadOnlyList<ListarBeneficios.BeneficioDto> _beneficiosActivos = [];
     private IReadOnlyList<BuscarClientes.ClienteListadoDto> _clientes = [];
@@ -195,7 +195,9 @@
         _beneficios = await ListarHandler.HandleAsync(new ListarBeneficios.Consulta(SoloActivos: false));
         _beneficiosActivos = _beneficios.Where(b => b.Activo).ToList();
         _clientes = await BuscarClientesHandler.HandleAsync(new BuscarClientes.Consulta(null, SoloActivos: true));
-        if (_movimiento.ClienteId is null && _clientes.Count > 0) _movimiento.ClienteId = _clientes[0].Id;
+        _clienteSeleccionado = _clientes.FirstOrDefault(c => c.Id == _movimiento.ClienteId) ?? _clienteSeleccionado;
+        if (_clienteSeleccionado is null && _clientes.Count > 0) _clienteSeleccionado = _clientes[0];
+        _movimiento.ClienteId = _clienteSeleccionado?.Id;
         if (_movimiento.BeneficioId is null && _beneficiosActivos.Count > 0)
         {
             _movimiento.BeneficioId = _beneficiosActivos[0].Id;
@@ -261,6 +263,21 @@
         await CargarAsync();
     }
 
+    private Task<IEnumerable<BuscarClientes.ClienteListadoDto>> BuscarClientesAsync(string? texto, CancellationToken _)
+    {
+        var filtro = (texto ?? string.Empty).Trim();
+        var resultados = string.IsNullOrWhiteSpace(filtro)
+            ? _clientes
+            : _clientes.Where(c =>
+                (c.Nombre + " " + (c.Apellido ?? string.Empty)).Contains(filtro, StringComparison.OrdinalIgnoreCase)
+                || (c.Correo?.Contains(filtro, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (c.Telefono?.Contains(filtro, StringComparison.OrdinalIgnoreCase) ?? false));
+        return Task.FromResult<IEnumerable<BuscarClientes.ClienteListadoDto>>(resultados);
+    }
+
+    private static string DescribirCliente(BuscarClientes.ClienteListadoDto? cliente) =>
+        cliente is null ? string.Empty : $"{cliente.Nombre} {cliente.Apellido} ({cliente.SaldoPuntos} pts)";
+
     private async Task RegistrarMovimientoAsync()
     {
         _errores = [];
@@ -272,6 +289,7 @@
             return;
         }
 
+        _movimiento.ClienteId = _clienteSeleccionado?.Id;
         var resultado = await MovimientoHandler.HandleAsync(new RegistrarMovimientoFidelidad.Command(
             _movimiento.ClienteId ?? Guid.Empty,
             _movimiento.Operacion,

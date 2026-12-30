@@ -1,0 +1,81 @@
+@using SistemaDDJ.Web.Modules.Clientes.PublicApi
+@inject IClientesPublicApi Clientes
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Nuevo cliente</MudText>
+    </TitleContent>
+    <DialogContent>
+        <div class="avisos-flotantes">
+            @if (_errores.Count > 0)
+            {
+                <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Dense="true">
+                    @foreach (var error in _errores)
+                    {
+                        <div>@error</div>
+                    }
+                </MudAlert>
+            }
+        </div>
+
+        <MudGrid Spacing="2">
+            <MudItem xs="12" sm="6">
+                <MudTextField T="string" @bind-Value="_nombre" Immediate="true" Label="Nombre" Placeholder="Ej. Ana"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField T="string" @bind-Value="_apellido" Immediate="true" Label="Apellido" Placeholder="Ej. Pérez"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField T="string" @bind-Value="_correo" Immediate="true" InputType="InputType.Email"
+                              Label="Correo" Placeholder="ana@correo.com"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField T="string" @bind-Value="_telefono" Immediate="true" InputType="InputType.Telephone"
+                              Label="Teléfono" Placeholder="0414-1234567"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cerrar">Cancelar</MudButton>
+        <MudButton OnClick="GuardarAsync" Variant="Variant.Filled" Color="Color.Primary"
+                   Disabled="@_guardando" StartIcon="@Icons.Material.Filled.Save">Guardar cliente</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+
+    private string _nombre = string.Empty;
+    private string? _apellido;
+    private string? _correo;
+    private string? _telefono;
+    private bool _guardando;
+    private IReadOnlyList<string> _errores = [];
+
+    private async Task GuardarAsync()
+    {
+        _errores = [];
+        _guardando = true;
+        try
+        {
+            var resultado = await Clientes.RegistrarClienteAsync(_nombre, _apellido, _correo, _telefono);
+            if (!resultado.Exitoso)
+            {
+                _errores = resultado.Errores;
+                return;
+            }
+
+            Dialog.Close(DialogResult.Ok(resultado.ClienteId!.Value));
+        }
+        finally
+        {
+            _guardando = false;
+        }
+    }
+
+    private void Cerrar() => Dialog.Close(DialogResult.Cancel());
+}
