@@ -64,4 +64,4 @@ L5. Migración a SkiaSharp (2026-12-30):
 L6. Entrega (2026-12-30):
 
 - Commit `67b006a` (`feat(despliegue): add offline Windows desktop installer with bundled PostgreSQL`) pusheado a `origin/feature/despliegue`, 29 archivos, +1620/-144. Cambios no relacionados en `.atl/` preservados sin commitear.
-- Flujo de merge del repo: `feature/despliegue` → PR a `develop` → PR de `develop` a `main` (no dos merges separados del feature). Sin merges ni PR creados automáticamente.
+- Flujo de merge del repo: `feature/despliegue` → `develop` → `main` en cadena. Confirmado por el usuario: merges fast-forward a `develop` (`efa0705..440a3a9`) y `main` (`cce7f3b..440a3a9`) pusheados a `origin`. `gh` no está instalado en esta máquina, por lo que se hicieron merges locales en vez de PRs; `.atl/` preservado sin commitear.
