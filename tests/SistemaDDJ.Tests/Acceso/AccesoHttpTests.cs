@@ -37,6 +37,26 @@ public sealed class AccesoHttpTests(BaseDatosPruebaInventario bd)
     }
 
     [Fact]
+    public async Task Login_SinUsuariosConContrasena_RedirigeAConfigurarPrimerAdmin()
+    {
+        await bd.LimpiarAsync();
+        await using var factory = CrearFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        using var login = await client.GetAsync("/login");
+
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        Assert.EndsWith("/acceso/configurar", login.Headers.Location?.ToString() ?? string.Empty);
+
+        using var configurar = await client.GetAsync("/acceso/configurar");
+        Assert.Equal(HttpStatusCode.OK, configurar.StatusCode);
+        Assert.Contains("Primer administrador", await configurar.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Login_EstaDisponibleSinAutenticar()
     {
         await using var factory = CrearFactory();
@@ -83,13 +103,11 @@ public sealed class AccesoHttpTests(BaseDatosPruebaInventario bd)
         string correo, string contrasena)
     {
         await bd.LimpiarAsync();
+        // Siempre existe un usuario activo con contraseña para que /login no redirija a configuración inicial.
+        await bd.CrearUsuarioAsync(correo: "valido@pruebas.local");
         if (correo == "inactivo@pruebas.local")
         {
             await bd.CrearUsuarioAsync(activo: false, correo: correo);
-        }
-        else
-        {
-            await bd.CrearUsuarioAsync(correo: "valido@pruebas.local");
         }
 
         await using var factory = CrearFactory();

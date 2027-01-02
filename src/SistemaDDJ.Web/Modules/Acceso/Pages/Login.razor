@@ -1,6 +1,8 @@
 @page "/login"
 @using System.Web
 @using SistemaDDJ.Web.Modules.Acceso
+@using ConfigurarPrimerAdminHandler = SistemaDDJ.Web.Modules.Acceso.Features.ConfigurarPrimerAdmin.Handler
+@inject ConfigurarPrimerAdminHandler ConfigurarHandler
 
 <PageTitle>Acceso | Sistema DD&amp;J</PageTitle>
 
@@ -56,6 +58,14 @@
 
 @code {
     [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await ConfigurarHandler.HayUsuariosAsync())
+        {
+            Navigation.NavigateTo("/acceso/configurar", forceLoad: true);
+        }
+    }
 
     private string? ReturnUrl =>
         HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query)["returnUrl"];
