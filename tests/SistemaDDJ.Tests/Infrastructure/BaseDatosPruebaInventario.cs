@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -25,7 +26,9 @@ public sealed class BaseDatosPruebaInventario : IAsyncLifetime
 {
     private const string Variable = "DDJ_TEST_CONNECTION";
     private const string NombrePermitidoSufijo = "_tests";
+    public const string ContrasenaPrueba = "Prueba123!";
 
+    private static readonly IPasswordHasher<Usuario> Hasher = new PasswordHasher<Usuario>();
     private readonly string _cadenaConexion = ObtenerCadenaConexion();
 
     public string CadenaConexion => _cadenaConexion;
@@ -79,20 +82,27 @@ public sealed class BaseDatosPruebaInventario : IAsyncLifetime
     public async Task<int> CrearUsuarioAsync(string? rol = "Admin", bool activo = true, string? correo = null)
     {
         await using var db = CrearContextoAcceso();
+        var correoUsuario = correo ?? $"usuario-{Guid.NewGuid():N}@pruebas.local";
         var usuario = new Usuario
         {
-            Correo = correo ?? $"usuario-{Guid.NewGuid():N}@pruebas.local",
+            UserName = correoUsuario,
+            Email = correoUsuario,
+            NormalizedUserName = correoUsuario.ToUpperInvariant(),
+            NormalizedEmail = correoUsuario.ToUpperInvariant(),
+            SecurityStamp = Guid.NewGuid().ToString(),
+            ConcurrencyStamp = Guid.NewGuid().ToString(),
             NombreVisible = "Usuario de pruebas",
             Activo = activo,
             CreadoEn = DateTimeOffset.UtcNow
         };
+        usuario.PasswordHash = Hasher.HashPassword(usuario, ContrasenaPrueba);
         db.Usuarios.Add(usuario);
         await db.SaveChangesAsync();
 
         if (!string.IsNullOrWhiteSpace(rol))
         {
-            var rolId = await db.Roles.Where(r => r.Nombre == rol).Select(r => r.Id).SingleAsync();
-            db.UsuarioRoles.Add(new UsuarioRol { UsuarioId = usuario.Id, RolId = rolId });
+            var rolId = await db.Roles.Where(r => r.Name == rol).Select(r => r.Id).SingleAsync();
+            db.UsuarioRoles.Add(new IdentityUserRole<int> { UserId = usuario.Id, RoleId = rolId });
             await db.SaveChangesAsync();
         }
 

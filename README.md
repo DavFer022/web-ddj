@@ -25,6 +25,15 @@ Ejecuta la aplicación:
 dotnet run --project src/SistemaDDJ.Web
 ```
 
+## Acceso y autorización
+
+La aplicación usa ASP.NET Core Identity (`IdentityUser<int>`/`IdentityRole<int>`) sobre el esquema `acceso`, conservando `usuario.id` y todas las claves foráneas históricas. El inicio y cierre de sesión son endpoints HTTP (`/acceso/login`, `/acceso/logout`) con token antiforgery; las rutas de negocio requieren autenticación y el rol `Admin` o `Trabajador` según la política.
+
+- En `Development`, el seeder crea `admin@ddj.local` / `Admin123!` (rol `Admin`), `trabajador@ddj.local` / `Trabajador123!` (rol `Trabajador`) y `inactivo@ddj.local` / `Trabajador123!` (inactivo). Si la base de desarrollo ya tenía esos usuarios de antes de Identity, el seeder les asigna la contraseña de desarrollo conservando su `id` e historial. Son credenciales de desarrollo, no se usan en producción.
+- En `Production` (incluido el instalador de escritorio), cuando ningún usuario activo tiene contraseña se muestra `/acceso/configurar` para crear la primera cuenta `Admin` con la contraseña elegida; después se redirige a `/login`. Si se indica un correo que ya existía en una base migrada, se recupera esa cuenta conservando su `id` e historial.
+- Un `Admin` puede crear usuarios, asignar roles, restablecer contraseñas y desactivar/reactivar cuentas en `/acceso/usuarios`. La baja es lógica (`activo = false`), revoca la sesión en la siguiente petición y conserva todo el historial. El último `Admin` activo no puede desactivarse ni perder su rol.
+- Si se migra una base existente a esta versión, los usuarios previos conservan su `id` y su historial, pero no tienen contraseña hasta que se les asigne una en `/acceso/configurar` (Production) o automáticamente para las cuentas de desarrollo conocidas (Development); una vez dentro, cualquier Admin puede restablecer contraseñas desde `/acceso/usuarios`.
+
 ## Pruebas
 
 Ejecuta la suite con:

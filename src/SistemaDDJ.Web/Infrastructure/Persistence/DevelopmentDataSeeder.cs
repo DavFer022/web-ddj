@@ -1,10 +1,11 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using SistemaDDJ.Web.Infrastructure.Persistence.Integracion;
 using SistemaDDJ.Web.Modules.Acceso.Data;
-using SistemaDDJ.Web.Modules.Acceso.Data.Configurations;
 using SistemaDDJ.Web.Modules.Acceso.Entities;
+using SistemaDDJ.Web.Modules.Acceso.PublicApi;
 using SistemaDDJ.Web.Modules.Clientes.Data;
 using SistemaDDJ.Web.Modules.Clientes.Entities;
 using SistemaDDJ.Web.Modules.Inventario.Data;
@@ -18,6 +19,9 @@ namespace SistemaDDJ.Web.Infrastructure.Persistence;
 
 public static class DevelopmentDataSeeder
 {
+    public const string ContrasenaAdmin = "Admin123!";
+    public const string ContrasenaTrabajador = "Trabajador123!";
+
     public static async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken = default)
     {
         var acceso = services.GetRequiredService<AccesoDbContext>();
@@ -43,6 +47,11 @@ public static class DevelopmentDataSeeder
         }
 
         await AsegurarCatalogoProductoAsync(inventario, cancellationToken);
+
+        // En bases de desarrollo migradas desde versiones sin Identity, los usuarios ya existen
+        // pero no tienen contraseña. Se les asigna la contraseña de desarrollo preservando su Id e historial.
+        var userManager = services.GetRequiredService<UserManager<Usuario>>();
+        await AsegurarCredencialesDesarrolloAsync(userManager, cancellationToken);
         if (await acceso.Usuarios.AnyAsync(cancellationToken)) return;
 
         await using var transaccion = await acceso.Database.BeginTransactionAsync(cancellationToken);
@@ -54,16 +63,15 @@ public static class DevelopmentDataSeeder
         var ahora = DateTimeOffset.UtcNow;
 
         // 1. Acceso: usuarios y roles (IDs int generados al guardar).
-        var admin = new Usuario { Correo = "admin@ddj.local", NombreVisible = "Administrador DD&J", CreadoEn = ahora };
-        var trabajador = new Usuario { Correo = "trabajador@ddj.local", NombreVisible = "Trabajador de prueba", CreadoEn = ahora };
-        var usuarioInactivo = new Usuario { Correo = "inactivo@ddj.local", NombreVisible = "Usuario inactivo", Activo = false, CreadoEn = ahora };
-        acceso.Usuarios.AddRange(admin, trabajador, usuarioInactivo);
-        await acceso.SaveChangesAsync(cancellationToken);
-        acceso.UsuarioRoles.AddRange(
-            new UsuarioRol { UsuarioId = admin.Id, RolId = RolIds.Admin },
-            new UsuarioRol { UsuarioId = trabajador.Id, RolId = RolIds.Trabajador },
-            new UsuarioRol { UsuarioId = usuarioInactivo.Id, RolId = RolIds.Trabajador });
-        await acceso.SaveChangesAsync(cancellationToken);
+        var admin = await CrearUsuarioSemillaAsync(
+            userManager, "admin@ddj.local", "Administrador DD&J", ContrasenaAdmin,
+            [RolesAcceso.Admin], activo: true, cancellationToken);
+        var trabajador = await CrearUsuarioSemillaAsync(
+            userManager, "trabajador@ddj.local", "Trabajador de prueba", ContrasenaTrabajador,
+            [RolesAcceso.Trabajador], activo: true, cancellationToken);
+        await CrearUsuarioSemillaAsync(
+            userManager, "inactivo@ddj.local", "Usuario inactivo", ContrasenaTrabajador,
+            [RolesAcceso.Trabajador], activo: false, cancellationToken);
 
         // 2. Inventario: catálogo (categorías, artículos, proveedores). Las bases de producto
         // y los complementos ya quedaron asegurados por AsegurarCatalogoProductoAsync.
@@ -224,6 +232,90 @@ public static class DevelopmentDataSeeder
         await notificaciones.SaveChangesAsync(cancellationToken);
 
         await transaccion.CommitAsync(cancellationToken);
+    }
+
+    private static async Task AsegurarCredencialesDesarrolloAsync(
+        UserManager<Usuario> userManager,
+        CancellationToken cancellationToken)
+    {
+        (string Correo, string Nombre, string Contrasena, string Rol, bool Activo)[] semilla =
+        [
+            ("admin@ddj.local", "Administrador DD&J", ContrasenaAdmin, RolesAcceso.Admin, true),
+            ("trabajador@ddj.local", "Trabajador de prueba", ContrasenaTrabajador, RolesAcceso.Trabajador, true),
+            ("inactivo@ddj.local", "Usuario inactivo", ContrasenaTrabajador, RolesAcceso.Trabajador, false)
+        ];
+
+        foreach (var (correo, nombre, contrasena, rol, activo) in semilla)
+        {
+            var usuario = await userManager.FindByEmailAsync(correo);
+            if (usuario is null)
+            {
+                await CrearUsuarioSemillaAsync(userManager, correo, nombre, contrasena, [rol], activo, cancellationToken);
+                continue;
+            }
+
+            if (string.IsNullOrEmpty(usuario.PasswordHash))
+            {
+                usuario.UserName ??= correo;
+                usuario.NormalizedUserName ??= correo.ToUpperInvariant();
+                usuario.NormalizedEmail ??= correo.ToUpperInvariant();
+                var password = await userManager.AddPasswordAsync(usuario, contrasena);
+                if (!password.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"No se pudo asignar la contraseña de desarrollo a '{correo}': " +
+                        string.Join(", ", password.Errors.Select(e => e.Description)));
+                }
+            }
+
+            if (!await userManager.IsInRoleAsync(usuario, rol))
+            {
+                var asignacion = await userManager.AddToRoleAsync(usuario, rol);
+                if (!asignacion.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"No se pudo asignar el rol '{rol}' a '{correo}': " +
+                        string.Join(", ", asignacion.Errors.Select(e => e.Description)));
+                }
+            }
+        }
+    }
+
+    private static async Task<Usuario> CrearUsuarioSemillaAsync(
+        UserManager<Usuario> userManager,
+        string correo,
+        string nombreVisible,
+        string contrasena,
+        IReadOnlyCollection<string> roles,
+        bool activo,
+        CancellationToken cancellationToken)
+    {
+        var usuario = new Usuario
+        {
+            UserName = correo,
+            Email = correo,
+            NombreVisible = nombreVisible,
+            Activo = activo,
+            CreadoEn = DateTimeOffset.UtcNow
+        };
+        var creacion = await userManager.CreateAsync(usuario, contrasena);
+        if (!creacion.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"No se pudo crear el usuario de desarrollo '{correo}': " +
+                string.Join(", ", creacion.Errors.Select(e => e.Description)));
+        }
+
+        var asignacion = await userManager.AddToRolesAsync(usuario, roles);
+        if (!asignacion.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"No se pudieron asignar roles a '{correo}': " +
+                string.Join(", ", asignacion.Errors.Select(e => e.Description)));
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return usuario;
     }
 
     private static async Task AsegurarCatalogoProductoAsync(InventarioDbContext inventario, CancellationToken cancellationToken)

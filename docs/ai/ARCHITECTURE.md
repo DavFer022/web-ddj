@@ -38,7 +38,7 @@ deploy/                  prepare.ps1, publish.ps1 e instalador Inno Setup (Siste
 
 ## Contratos entre módulos
 
-- `Acceso/PublicApi/IAccesoPublicApi`: valida usuarios activos, roles y expone el usuario actual temporal mientras no exista autenticación.
+- `Acceso/PublicApi/IAccesoPublicApi`: valida usuarios activos y roles, y expone el usuario autenticado actual a partir del `ClaimsPrincipal` (ASP.NET Core Identity).
 - `Clientes/PublicApi/IClientesPublicApi`: consulta clientes activos para ventas y operaciones de otros módulos.
 - `Personalizacion/PublicApi/IPersonalizacionPublicApi`: consulta órdenes existentes, estados que admiten consumo y órdenes abiertas.
 - Los consumidores solo usan estos contratos y nunca inyectan el `DbContext` de otro módulo.
@@ -55,17 +55,19 @@ deploy/                  prepare.ps1, publish.ps1 e instalador Inno Setup (Siste
 
 ## Módulo Acceso (esquema `acceso`)
 
+`AccesoDbContext` hereda de `IdentityDbContext<Usuario, Rol, int>`: `Usuario` extiende `IdentityUser<int>` y `Rol` extiende `IdentityRole<int>`, conservando `usuario.id` (`int` autoincremental), `correo`, `rol.id` y `usuario_rol` para no alterar las FK de integración. Las columnas de Identity (`user_name`, `normalized_user_name`, `correo_normalizado`, `password_hash`, `security_stamp`, `concurrency_stamp`, `email_confirmed`, `phone_number`, `phone_number_confirmed`, `two_factor_enabled`, `lockout_end`, `lockout_enabled`, `access_failed_count` en `usuario`; `normalized_name`, `concurrency_stamp` en `rol`) y las tablas auxiliares `usuario_claim`, `usuario_login`, `usuario_token` y `rol_claim` se mapean dentro del esquema `acceso`. La autenticación usa la cookie de `IdentityConstants.ApplicationScheme` y el `SignInManager` valida `activo` en cada petición; la baja es lógica (`activo = false`) y nunca borra filas.
+
 | Tabla | Columna | Tipo | Descripción | Relaciones |
 |---|---|---|---|---|
 | usuario | id | int PK | Identificador del usuario | Referenciado por inventario, personalizacion, clientes y notificaciones |
-| usuario | correo | varchar(255) UK | Correo de acceso, único | |
+| usuario | correo | varchar(255) UK | Correo de acceso, único (`Email` de Identity) | |
 | usuario | nombre_visible | varchar(100) | Nombre mostrado en la aplicación | |
 | usuario | activo | boolean | Indica si puede operar; `false` es baja lógica | |
 | usuario | creado_en | timestamptz | Fecha de creación | |
 | rol | id | int PK | Identificador del rol | |
 | rol | nombre | varchar(50) UK | `Admin` o `Trabajador` (datos semilla) | |
-| usuario_rol | usuario_id | int PK, FK | Usuario asignado | → usuario |
-| usuario_rol | rol_id | int PK, FK | Rol asignado | → rol |
+| usuario_rol | usuario_id | int PK, FK | Usuario asignado (`UserId` de `IdentityUserRole<int>`) | → usuario |
+| usuario_rol | rol_id | int PK, FK | Rol asignado (`RoleId` de `IdentityUserRole<int>`) | → rol |
 
 ## Módulo Clientes (esquema `clientes`)
 

@@ -21,8 +21,9 @@ public sealed class ConfiguracionBrowserTests(BaseDatosPruebaInventario bd) : Pa
 
         _host = new AppHostBrowser();
         await _host.StartAsync(bd.CadenaConexion);
+        await _host.IniciarSesionAsync(Page);
         _baseUrl = _host.BaseUrl;
-        await Page.GotoAsync($"{_baseUrl}/inventario/configuracion");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/inventario/configuracion");
         await Page.GetByRole(AriaRole.Heading, new() { Name = "Configuración" }).WaitForAsync();
     }
 

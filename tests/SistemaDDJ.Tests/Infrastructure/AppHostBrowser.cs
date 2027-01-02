@@ -1,24 +1,36 @@
 using System.Diagnostics;
+using System.Text;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Playwright;
+using SistemaDDJ.Web.Modules.Acceso.Data;
+using SistemaDDJ.Web.Modules.Acceso.Entities;
+using SistemaDDJ.Web.Modules.Acceso.PublicApi;
 
 namespace SistemaDDJ.Tests.Infrastructure;
 
 // hosts the real web application for Playwright tests against the isolated test database.
 public sealed class AppHostBrowser : IAsyncDisposable
 {
+    private const int MaxCaracteresSalida = 16000;
+    private readonly StringBuilder _salida = new();
+    private readonly object _salidaLock = new();
     private Process? _application;
-    private Task<string>? _standardOutput;
-    private Task<string>? _standardError;
+
+    public const string CorreoNavegador = "navegador@pruebas.local";
 
     public string BaseUrl { get; private set; } = string.Empty;
 
-    public async Task<string> ObtenerSalidaAsync()
+    // Captura acotada y no bloqueante: no espera a que el proceso hijo termine.
+    public Task<string> ObtenerSalidaAsync()
     {
-        if (_standardOutput is null || _standardError is null) return string.Empty;
-        var salida = await Task.WhenAll(_standardOutput, _standardError);
-        return string.Join(Environment.NewLine, salida);
+        lock (_salidaLock)
+        {
+            return Task.FromResult(_salida.ToString());
+        }
     }
 
     public async Task StartAsync(
@@ -26,24 +38,109 @@ public sealed class AppHostBrowser : IAsyncDisposable
         IReadOnlyDictionary<string, string>? variables = null)
     {
         BaseUrl = $"http://127.0.0.1:{ObtenerPuertoLibre()}";
+        // Se crea antes de arrancar el host para que DevelopmentDataSeeder no siembre datos extra.
+        await AsegurarUsuarioNavegadorAsync(cadenaConexion);
         IniciarAplicacion(cadenaConexion, variables);
         await EsperarAplicacionAsync();
     }
 
-    public async ValueTask DisposeAsync()
+    public async Task IniciarSesionAsync(IPage page)
+    {
+        await IrAAsync(page, $"{BaseUrl}/login");
+        await page.Locator("input[name='correo']").FillAsync(CorreoNavegador);
+        await page.Locator("input[name='contrasena']").FillAsync(BaseDatosPruebaInventario.ContrasenaPrueba);
+        var circuito = EscucharCircuitoAsync(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Iniciar sesión" }).ClickAsync();
+        try
+        {
+            await page.WaitForURLAsync(url => !url.Contains("/login"));
+        }
+        catch (TimeoutException)
+        {
+            var contenido = await page.ContentAsync();
+            throw new TimeoutException(
+                $"Login no navegó; URL={page.Url}; contenido={contenido[..Math.Min(contenido.Length, 500)]}");
+        }
+
+        await circuito;
+    }
+
+    // Navega y espera a que el circuito Interactive Server esté conectado antes de interactuar.
+    public static async Task IrAAsync(IPage page, string url)
+    {
+        var circuito = EscucharCircuitoAsync(page);
+        await page.GotoAsync(url);
+        await circuito;
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+    }
+
+    private static async Task EscucharCircuitoAsync(IPage page)
+    {
+        var conectado = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnWebSocket(object? sender, IWebSocket ws)
+        {
+            if (ws.Url.Contains("/_blazor?id=")) conectado.TrySetResult();
+        }
+
+        page.WebSocket += OnWebSocket;
+        try
+        {
+            await Task.WhenAny(conectado.Task, Task.Delay(TimeSpan.FromSeconds(5)));
+        }
+        finally
+        {
+            page.WebSocket -= OnWebSocket;
+        }
+
+        // El WebSocket se abre antes de que Blazor enlace los handlers interactivos (_bl_...).
+        await page.WaitForFunctionAsync(
+            "() => [...document.querySelectorAll('button, input, a')]" +
+            ".some(e => [...e.attributes].some(a => a.name.startsWith('_bl_')))",
+            options: new() { Timeout = 8000 });
+    }
+
+    private static async Task AsegurarUsuarioNavegadorAsync(string cadenaConexion)
+    {
+        var opciones = new DbContextOptionsBuilder<AccesoDbContext>()
+            .UseNpgsql(cadenaConexion)
+            .Options;
+        await using var db = new AccesoDbContext(opciones);
+        if (await db.Usuarios.AnyAsync(u => u.Email == CorreoNavegador)) return;
+
+        var usuario = new Usuario
+        {
+            UserName = CorreoNavegador,
+            Email = CorreoNavegador,
+            NormalizedUserName = CorreoNavegador.ToUpperInvariant(),
+            NormalizedEmail = CorreoNavegador.ToUpperInvariant(),
+            SecurityStamp = Guid.NewGuid().ToString(),
+            NombreVisible = "Navegador de pruebas",
+            Activo = true,
+            CreadoEn = DateTimeOffset.UtcNow
+        };
+        usuario.PasswordHash = new PasswordHasher<Usuario>().HashPassword(
+            usuario, BaseDatosPruebaInventario.ContrasenaPrueba);
+        db.Usuarios.Add(usuario);
+        await db.SaveChangesAsync();
+
+        var rolAdmin = await db.Roles.Where(r => r.Name == RolesAcceso.Admin)
+            .Select(r => r.Id).SingleAsync();
+        db.UsuarioRoles.Add(new IdentityUserRole<int> { UserId = usuario.Id, RoleId = rolAdmin });
+        await db.SaveChangesAsync();
+    }
+
+    public ValueTask DisposeAsync()
     {
         try
         {
-            if (_application is { HasExited: false })
-            {
-                _application.Kill(entireProcessTree: true);
-                await _application.WaitForExitAsync();
-            }
+            MatarAplicacion();
         }
         finally
         {
             _application?.Dispose();
         }
+
+        return ValueTask.CompletedTask;
     }
 
     private void IniciarAplicacion(string cadenaConexion, IReadOnlyDictionary<string, string>? variables)
@@ -80,6 +177,8 @@ public sealed class AppHostBrowser : IAsyncDisposable
         startInfo.Environment["DOTNET_ENVIRONMENT"] = "Development";
         startInfo.Environment["ASPNETCORE_URLS"] = BaseUrl;
         startInfo.Environment["ConnectionStrings__DefaultConnection"] = cadenaConexion;
+        startInfo.Environment["Logging__LogLevel__Default"] = "Warning";
+        startInfo.Environment["Logging__LogLevel__Microsoft.EntityFrameworkCore"] = "Warning";
         if (variables is not null)
         {
             foreach (var (clave, valor) in variables) startInfo.Environment[clave] = valor;
@@ -87,28 +186,35 @@ public sealed class AppHostBrowser : IAsyncDisposable
 
         _application = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Could not start the test web application.");
-        _standardOutput = _application.StandardOutput.ReadToEndAsync();
-        _standardError = _application.StandardError.ReadToEndAsync();
+        _ = CapturarSalidaAsync(_application.StandardOutput);
+        _ = CapturarSalidaAsync(_application.StandardError);
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => MatarAplicacion();
     }
 
     private async Task EsperarAplicacionAsync()
     {
         using var cliente = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
-        var limite = DateTime.UtcNow.AddSeconds(45);
+        const int timeoutSegundos = 25;
+        var limite = DateTime.UtcNow.AddSeconds(timeoutSegundos);
         while (DateTime.UtcNow < limite)
         {
             if (_application is { HasExited: true })
             {
-                var salida = await Task.WhenAll(_standardOutput!, _standardError!);
                 throw new InvalidOperationException(
                     $"The test web application exited during startup (code {_application.ExitCode}).\n" +
-                    string.Join("\n", salida.Select(s => s.Length > 4000 ? s[^4000..] : s)));
+                    await ObtenerSalidaAsync());
             }
 
             try
             {
                 using var response = await cliente.GetAsync(BaseUrl);
                 if (response.IsSuccessStatusCode) return;
+
+                var cuerpo = await response.Content.ReadAsStringAsync();
+                throw new InvalidOperationException(
+                    $"The test web application returned HTTP {(int)response.StatusCode} at '{BaseUrl}'.\n" +
+                    $"Body: {cuerpo[..Math.Min(cuerpo.Length, 1500)]}\n" +
+                    await ObtenerSalidaAsync());
             }
             catch (HttpRequestException)
             {
@@ -122,7 +228,50 @@ public sealed class AppHostBrowser : IAsyncDisposable
             await Task.Delay(250);
         }
 
-        throw new TimeoutException("The test web application did not become ready within 45 seconds.");
+        throw new TimeoutException(
+            $"The test web application did not become ready within {timeoutSegundos} seconds.\n" +
+            await ObtenerSalidaAsync());
+    }
+
+    private async Task CapturarSalidaAsync(StreamReader lector)
+    {
+        var buffer = new char[1024];
+        try
+        {
+            while (true)
+            {
+                var leidos = await lector.ReadAsync(buffer, 0, buffer.Length);
+                if (leidos == 0) return;
+                lock (_salidaLock)
+                {
+                    _salida.Append(buffer, 0, leidos);
+                    if (_salida.Length > MaxCaracteresSalida)
+                    {
+                        _salida.Remove(0, _salida.Length - MaxCaracteresSalida);
+                    }
+                }
+            }
+        }
+        catch (IOException)
+        {
+            // El proceso hijo cerró el stream al terminar.
+        }
+    }
+
+    private void MatarAplicacion()
+    {
+        try
+        {
+            if (_application is { HasExited: false })
+            {
+                _application.Kill(entireProcessTree: true);
+                _application.WaitForExit(5000);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // El proceso ya terminó.
+        }
     }
 
     private static string ObtenerDirectorioSalidaWeb(DirectoryInfo testOutput, string webProjectDirectory, string configuration)

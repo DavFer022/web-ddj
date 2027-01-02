@@ -61,8 +61,9 @@ public sealed class CatalogoBrowserTests(BaseDatosPruebaInventario bd) : PageTes
 
         _host = new AppHostBrowser();
         await _host.StartAsync(bd.CadenaConexion);
+        await _host.IniciarSesionAsync(Page);
         _baseUrl = _host.BaseUrl;
-        await Page.GotoAsync($"{_baseUrl}/inventario/catalogo");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/inventario/catalogo");
         await Page.GetByText("Nuevo artículo").WaitForAsync();
     }
 
@@ -99,7 +100,7 @@ public sealed class CatalogoBrowserTests(BaseDatosPruebaInventario bd) : PageTes
     {
         Assert.Equal(0, await Page.GetByText("Artículos guardados").CountAsync());
 
-        await Page.GotoAsync($"{_baseUrl}/inventario");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/inventario");
         await Page.GetByText("PRD-EDIT-001").WaitForAsync();
 
         await Page.GetByRole(AriaRole.Button, new() { Name = "Editar artículo" }).First.ClickAsync();

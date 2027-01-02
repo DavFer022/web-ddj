@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SistemaDDJ.Tests.Infrastructure;
 using SistemaDDJ.Tests.Inventario;
@@ -17,10 +19,14 @@ public sealed class AppSmokeTests(BaseDatosPruebaInventario bd)
     {
         await using var factory = CrearFactory();
 
-        using var client = factory.CreateClient();
+        using var client = await ClienteAutenticadoAsync(factory);
         using var response = await client.GetAsync("/");
 
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new Xunit.Sdk.XunitException(
+                $"HTTP {(int)response.StatusCode}: " + await response.Content.ReadAsStringAsync());
+        }
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Contains("Sistema DD", html);
@@ -31,7 +37,7 @@ public sealed class AppSmokeTests(BaseDatosPruebaInventario bd)
     {
         await using var factory = CrearFactory();
 
-        using var client = factory.CreateClient();
+        using var client = await ClienteAutenticadoAsync(factory);
         using var response = await client.GetAsync("/inventario");
 
         response.EnsureSuccessStatusCode();
@@ -57,7 +63,7 @@ public sealed class AppSmokeTests(BaseDatosPruebaInventario bd)
     {
         await using var factory = CrearFactory();
 
-        using var client = factory.CreateClient();
+        using var client = await ClienteAutenticadoAsync(factory);
         using var response = await client.GetAsync(path);
 
         response.EnsureSuccessStatusCode();
@@ -92,7 +98,7 @@ public sealed class AppSmokeTests(BaseDatosPruebaInventario bd)
         await db.SaveChangesAsync();
 
         await using var factory = CrearFactory();
-        using var cliente = factory.CreateClient();
+        using var cliente = await ClienteAutenticadoAsync(factory);
         var listado = await cliente.GetStringAsync("/inventario/compras");
         Assert.Contains("href=\"/inventario/compras/reporte\"", listado);
 
@@ -151,7 +157,7 @@ public sealed class AppSmokeTests(BaseDatosPruebaInventario bd)
         await db.SaveChangesAsync();
 
         await using var factory = CrearFactory();
-        using var cliente = factory.CreateClient();
+        using var cliente = await ClienteAutenticadoAsync(factory);
         var html = await cliente.GetStringAsync(
             "/inventario/compras/reporte?desde=2026-07-10&hasta=2026-07-12");
 
@@ -184,7 +190,7 @@ public sealed class AppSmokeTests(BaseDatosPruebaInventario bd)
     public async Task ReporteCompras_NoOfreceImpresionSinResultados(string filtro, string mensaje)
     {
         await using var factory = CrearFactory();
-        using var cliente = factory.CreateClient();
+        using var cliente = await ClienteAutenticadoAsync(factory);
         var html = await cliente.GetStringAsync($"/inventario/compras/reporte?{filtro}");
 
         Assert.Contains(mensaje, System.Net.WebUtility.HtmlDecode(html));
@@ -234,7 +240,7 @@ public sealed class AppSmokeTests(BaseDatosPruebaInventario bd)
         await db.SaveChangesAsync();
 
         await using var factory = CrearFactory();
-        using var cliente = factory.CreateClient();
+        using var cliente = await ClienteAutenticadoAsync(factory);
         var listadoResponse = await cliente.GetAsync("/inventario/productos/qr");
         listadoResponse.EnsureSuccessStatusCode();
         var listado = await listadoResponse.Content.ReadAsStringAsync();
@@ -249,12 +255,26 @@ public sealed class AppSmokeTests(BaseDatosPruebaInventario bd)
         Assert.Equal(System.Net.HttpStatusCode.NotFound, etiquetaAnterior.StatusCode);
     }
 
+    private async Task<HttpClient> ClienteAutenticadoAsync(WebApplicationFactory<App> factory)
+    {
+        var cliente = factory.CreateClient();
+        var usuarioId = await bd.CrearUsuarioAsync();
+        using var respuesta = await cliente.GetAsync($"/__test-signin/{usuarioId}");
+        if (!respuesta.IsSuccessStatusCode)
+        {
+            throw new Xunit.Sdk.XunitException(
+                $"Signin HTTP {(int)respuesta.StatusCode}: " + await respuesta.Content.ReadAsStringAsync());
+        }
+        return cliente;
+    }
+
     private WebApplicationFactory<App> CrearFactory() => new TestApplicationFactory(bd.CadenaConexion);
 
     private sealed class TestApplicationFactory(string connectionString) : WebApplicationFactory<App>
     {
         protected override IHost CreateHost(IHostBuilder builder)
         {
+            builder.UseEnvironment("Production");
             builder.ConfigureHostConfiguration(configuration =>
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
@@ -262,6 +282,12 @@ public sealed class AppSmokeTests(BaseDatosPruebaInventario bd)
                 }));
 
             return base.CreateHost(builder);
+        }
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.ConfigureTestServices(servicios =>
+                servicios.AddSingleton<IStartupFilter, PruebasSignInStartupFilter>());
         }
     }
 }

@@ -1,4 +1,5 @@
 @page "/inventario/productos/qr"
+@attribute [Authorize(Policy = PoliticasAcceso.Operador)]
 @using System.Globalization
 @using Microsoft.EntityFrameworkCore
 @using SistemaDDJ.Web.Modules.Inventario.Data

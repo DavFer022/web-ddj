@@ -19,6 +19,7 @@ public sealed class UiGeneralesBrowserTests(BaseDatosPruebaInventario bd) : Page
         await bd.CrearUsuarioAsync();
         _host = new AppHostBrowser();
         await _host.StartAsync(bd.CadenaConexion);
+        await _host.IniciarSesionAsync(Page);
         _baseUrl = _host.BaseUrl;
     }
 
@@ -37,7 +38,7 @@ public sealed class UiGeneralesBrowserTests(BaseDatosPruebaInventario bd) : Page
     [Fact]
     public async Task AvisosFlotantesPermanecenVisiblesAlDesplazarseYInputsTienenTipoCorrecto()
     {
-        await Page.GotoAsync($"{_baseUrl}/clientes");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/clientes");
         await Page.GetByText("Nuevo cliente").WaitForAsync();
 
         Assert.Equal("email", await Page.GetByLabel("Correo").GetAttributeAsync("type"));
@@ -61,7 +62,7 @@ public sealed class UiGeneralesBrowserTests(BaseDatosPruebaInventario bd) : Page
             System.Globalization.CultureInfo.InvariantCulture);
         Assert.InRange(top, 0, 120);
 
-        await Page.GotoAsync($"{_baseUrl}/clientes/beneficios");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/clientes/beneficios");
         await Page.GetByLabel("Costo en puntos").WaitForAsync();
         Assert.Equal("number", await Page.GetByLabel("Costo en puntos").GetAttributeAsync("type"));
     }

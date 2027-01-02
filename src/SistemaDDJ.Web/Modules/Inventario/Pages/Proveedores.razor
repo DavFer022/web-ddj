@@ -1,4 +1,5 @@
 ﻿@page "/inventario/proveedores"
+@attribute [Authorize(Policy = PoliticasAcceso.Operador)]
 @using SistemaDDJ.Web.Modules.Inventario.Features.ActualizarProveedor
 @using SistemaDDJ.Web.Modules.Inventario.Features.CambiarEstadoProveedor
 @using SistemaDDJ.Web.Modules.Inventario.Features.ListarProveedores

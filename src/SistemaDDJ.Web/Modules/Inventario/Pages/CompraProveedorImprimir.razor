@@ -1,4 +1,5 @@
 @page "/inventario/compras/{MovimientoId:guid}/imprimir"
+@attribute [Authorize(Policy = PoliticasAcceso.Operador)]
 @using System.Globalization
 @using Microsoft.AspNetCore.Components
 @using Microsoft.EntityFrameworkCore
