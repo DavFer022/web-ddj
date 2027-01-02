@@ -29,7 +29,8 @@ public sealed class CargaMasivaBrowserTests(BaseDatosPruebaInventario bd) : Page
 
         _host = new AppHostBrowser();
         await _host.StartAsync(bd.CadenaConexion);
-        await Page.GotoAsync($"{_host.BaseUrl}/inventario/carga-masiva");
+        await _host.IniciarSesionAsync(Page);
+        await AppHostBrowser.IrAAsync(Page, $"{_host.BaseUrl}/inventario/carga-masiva");
     }
 
     public override async Task DisposeAsync()

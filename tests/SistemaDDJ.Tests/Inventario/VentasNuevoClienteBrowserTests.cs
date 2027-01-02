@@ -22,6 +22,7 @@ public sealed class VentasNuevoClienteBrowserTests(BaseDatosPruebaInventario bd)
         await bd.CrearUsuarioAsync();
         _host = new AppHostBrowser();
         await _host.StartAsync(bd.CadenaConexion);
+        await _host.IniciarSesionAsync(Page);
         _baseUrl = _host.BaseUrl;
     }
 
@@ -40,7 +41,7 @@ public sealed class VentasNuevoClienteBrowserTests(BaseDatosPruebaInventario bd)
     [Fact]
     public async Task NuevoClienteDesdeVentas_SeRegistraYSeleccionaSinSalirDeLaPagina()
     {
-        await Page.GotoAsync($"{_baseUrl}/inventario/ventas");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/inventario/ventas");
         await Page.GetByRole(AriaRole.Button, new() { Name = "Nuevo cliente" }).ClickAsync();
         await Page.Locator(".mud-dialog").WaitForAsync();
 
@@ -84,7 +85,7 @@ public sealed class VentasNuevoClienteBrowserTests(BaseDatosPruebaInventario bd)
             await db.SaveChangesAsync();
         }
 
-        await Page.GotoAsync($"{_baseUrl}/inventario");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/inventario");
         var tarjeta = await Page.Locator(".metric-card.metric-success").InnerTextAsync();
         Assert.Contains("Insumos de taller", tarjeta);
         Assert.Contains("5", tarjeta);

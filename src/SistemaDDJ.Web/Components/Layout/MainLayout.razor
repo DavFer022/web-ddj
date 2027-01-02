@@ -1,5 +1,7 @@
 ﻿@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
 @using SistemaDDJ.Web.Components.Theme
+@using SistemaDDJ.Web.Modules.Acceso.Features
 
 <MudThemeProvider Theme="DdjTheme.Value" IsDarkMode="false" ObserveSystemDarkModeChange="false" />
 <MudPopoverProvider />
@@ -15,13 +17,22 @@
                        OnClick="AlternarMenu" />
         <MudText Typo="Typo.h6" Class="ml-2 font-weight-bold">Sistema DD&amp;J</MudText>
         <MudSpacer />
-        <MudText Typo="Typo.body2" Class="d-none d-md-block mr-4">
-            Gestión de tienda y personalización
-        </MudText>
-        <MudIconButton Icon="@Icons.Material.Outlined.Notifications"
-                       Color="Color.Inherit"
-                       aria-label="Notificaciones" />
-        <MudAvatar Color="Color.Secondary" Size="Size.Small" Class="ml-2">DJ</MudAvatar>
+        <AuthorizeView>
+            <Authorized Context="auth">
+                <MudText Typo="Typo.body2" Class="d-none d-md-block mr-4">
+                    @(auth.User.FindFirst(ClaimsPrincipalFactoryAcceso.NombreVisibleClaim)?.Value
+                      ?? auth.User.Identity?.Name)
+                </MudText>
+                <form method="post" action="/acceso/logout" class="d-inline">
+                    <AntiforgeryToken />
+                    <MudButton ButtonType="ButtonType.Submit"
+                               Variant="Variant.Text" Color="Color.Inherit"
+                               StartIcon="@Icons.Material.Filled.Logout" Class="mr-2">
+                        Cerrar sesión
+                    </MudButton>
+                </form>
+            </Authorized>
+        </AuthorizeView>
     </MudAppBar>
 
     <MudDrawer @bind-Open="_menuAbierto"

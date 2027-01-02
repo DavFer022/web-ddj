@@ -1,3 +1,4 @@
+using SistemaDDJ.Web.Modules.Acceso.PublicApi;
 using SistemaDDJ.Web.Modules.Inventario.Features.ImagenesProducto;
 
 namespace SistemaDDJ.Web.Modules.Inventario;
@@ -16,7 +17,7 @@ public static class InventarioEndpoints
                 ? Results.NotFound()
                 : Results.File(archivo.Contenido, archivo.ContentType, fileDownloadName: null,
                     enableRangeProcessing: true);
-        });
+        }).RequireAuthorization(PoliticasAcceso.Operador);
 
         return endpoints;
     }

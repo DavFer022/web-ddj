@@ -22,13 +22,15 @@ public sealed class QrPrintBrowserTests(BaseDatosPruebaInventario bd) : PageTest
     public override async Task InitializeAsync()
     {
         await base.InitializeAsync();
+        await bd.LimpiarAsync();
         _host = new AppHostBrowser();
         await _host.StartAsync(bd.CadenaConexion);
+        await _host.IniciarSesionAsync(Page);
         _baseUrl = _host.BaseUrl;
         await CrearProductoAsync();
 
         await Page.AddInitScriptAsync("window.__ddjPrintCalls = 0; window.print = () => window.__ddjPrintCalls++;");
-        await Page.GotoAsync($"{_baseUrl}/inventario/productos/qr");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/inventario/productos/qr");
         await Page.GetByRole(AriaRole.Button, new() { Name = "Ver etiqueta" }).WaitForAsync();
     }
 
@@ -87,7 +89,6 @@ public sealed class QrPrintBrowserTests(BaseDatosPruebaInventario bd) : PageTest
 
     private async Task CrearProductoAsync()
     {
-        await bd.LimpiarAsync();
         await using var db = bd.CrearContexto();
         var categoria = new CategoriaArticulo
         {

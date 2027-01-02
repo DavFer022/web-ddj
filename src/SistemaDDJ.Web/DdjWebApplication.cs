@@ -83,11 +83,14 @@ public static class DdjWebApplication
         app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
         if (options.UseHttpsRedirection)
             app.UseHttpsRedirection();
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.UseAntiforgery();
 
         app.MapStaticAssets();
         app.MapRazorComponents<App>()
             .AddInteractiveServerRenderMode();
+        app.MapAccesoEndpoints();
         app.MapInventarioImagenes();
 
         return app;

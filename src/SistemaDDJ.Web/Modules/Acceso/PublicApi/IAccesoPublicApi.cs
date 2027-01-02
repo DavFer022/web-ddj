@@ -6,6 +6,12 @@ public static class RolesAcceso
     public const string Trabajador = "Trabajador";
 }
 
+public static class PoliticasAcceso
+{
+    public const string Admin = "Admin";
+    public const string Operador = "Operador";
+}
+
 public sealed record UsuarioDto(
     int Id,
     string Correo,

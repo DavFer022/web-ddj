@@ -73,7 +73,8 @@ public sealed class ImagenesBrowserTests(BaseDatosPruebaInventario bd) : PageTes
         await _host.StartAsync(bd.CadenaConexion,
             new Dictionary<string, string> { ["ImageStorage__RootPath"] = _almacen });
         _baseUrl = _host.BaseUrl;
-        await Page.GotoAsync($"{_baseUrl}/inventario");
+        await _host.IniciarSesionAsync(Page);
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/inventario");
         await FilaProducto().WaitForAsync();
     }
 

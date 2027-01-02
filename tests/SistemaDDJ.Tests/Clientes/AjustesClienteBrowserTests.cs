@@ -68,6 +68,7 @@ public sealed class AjustesClienteBrowserTests(BaseDatosPruebaInventario bd) : P
 
         _host = new AppHostBrowser();
         await _host.StartAsync(bd.CadenaConexion);
+        await _host.IniciarSesionAsync(Page);
         _baseUrl = _host.BaseUrl;
     }
 
@@ -86,11 +87,11 @@ public sealed class AjustesClienteBrowserTests(BaseDatosPruebaInventario bd) : P
     [Fact]
     public async Task FichaTienePestañaDeRegistroDePuntosYModalConProductosVendidos()
     {
-        await Page.GotoAsync($"{_baseUrl}/clientes");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/clientes");
         await Page.GetByRole(AriaRole.Link, new() { Name = "Ficha", Exact = true }).WaitForAsync();
         Assert.Equal(0, await Page.GetByRole(AriaRole.Link, new() { Name = "Ver ficha" }).CountAsync());
 
-        await Page.GotoAsync($"{_baseUrl}/clientes/ficha/{_clienteId}");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/clientes/ficha/{_clienteId}");
         await Page.GetByRole(AriaRole.Tab, new() { Name = "Fidelidad" }).ClickAsync();
         Assert.Equal(0, await Page.GetByLabel("Puntos a acumular").CountAsync());
 
@@ -113,13 +114,15 @@ public sealed class AjustesClienteBrowserTests(BaseDatosPruebaInventario bd) : P
     [Fact]
     public async Task RegistroDePuntosPermiteBuscarClienteEscribiendoTexto()
     {
-        await Page.GotoAsync($"{_baseUrl}/clientes/beneficios");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/clientes/beneficios");
         var autocompletado = Page.Locator(".mud-autocomplete input").First;
         await autocompletado.WaitForAsync();
         await autocompletado.FillAsync("Ajustes");
         var opcion = Page.Locator(".mud-popover .mud-list-item").Filter(new() { HasText = "Cliente Ajustes" }).First;
         await opcion.WaitForAsync();
         await opcion.ClickAsync();
+        await Page.WaitForFunctionAsync(
+            "() => document.querySelector('.mud-autocomplete input')?.value?.includes('Cliente Ajustes')");
 
         await Page.GetByLabel("Variación de puntos (+ o -)").FillAsync("12");
         await Page.GetByLabel("Motivo").FillAsync("Prueba autocompletado");

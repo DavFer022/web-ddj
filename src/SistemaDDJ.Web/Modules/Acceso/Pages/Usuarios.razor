@@ -1,0 +1,212 @@
+@page "/acceso/usuarios"
+@attribute [Authorize(Policy = PoliticasAcceso.Admin)]
+@using Microsoft.AspNetCore.Components.Authorization
+@using SistemaDDJ.Web.Modules.Acceso.Features.GestionarUsuarios
+@using SistemaDDJ.Web.Modules.Acceso.PublicApi
+@inject SistemaDDJ.Web.Modules.Acceso.Features.GestionarUsuarios.Handler GestionarHandler
+
+<PageTitle>Usuarios y roles | Sistema DD&amp;J</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-4">
+    <MudText Typo="Typo.h4" Class="mb-4">Usuarios y roles</MudText>
+
+    @if (!string.IsNullOrEmpty(_error))
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4" Dense="true">@_error</MudAlert>
+    }
+    @if (!string.IsNullOrEmpty(_aviso))
+    {
+        <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Class="mb-4" Dense="true">@_aviso</MudAlert>
+    }
+
+    @if (_reseteoId is not null)
+    {
+        <MudPaper Elevation="1" Class="pa-4 mb-4">
+            <MudText Typo="Typo.h6" Class="mb-3">Restablecer contraseña</MudText>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                <MudTextField @bind-Value="_nuevaContrasena" Label="Nueva contraseña"
+                              InputType="@(_mostrarNuevaContrasena ? InputType.Text : InputType.Password)"
+                              Adornment="Adornment.End"
+                              AdornmentIcon="@(_mostrarNuevaContrasena ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                              AdornmentAriaLabel="Mostrar contraseña"
+                              OnAdornmentClick="@(() => _mostrarNuevaContrasena = !_mostrarNuevaContrasena)"
+                              Variant="Variant.Outlined" Class="flex-grow-1" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarReseteoAsync">
+                    Guardar
+                </MudButton>
+                <MudButton Variant="Variant.Text" OnClick="@(() => _reseteoId = null)">Cancelar</MudButton>
+            </MudStack>
+        </MudPaper>
+    }
+
+    <MudPaper Elevation="1" Class="pa-4 mb-4">
+        <MudText Typo="Typo.h6" Class="mb-3">
+            @(_editandoId is null ? "Nuevo usuario" : $"Editar usuario #{_editandoId}")
+        </MudText>
+        <MudGrid>
+            <MudItem xs="12" md="4">
+                <MudTextField @bind-Value="_correo" Label="Correo" InputType="InputType.Email"
+                              Variant="Variant.Outlined" Disabled="@(_editandoId is not null)" />
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudTextField @bind-Value="_nombre" Label="Nombre visible" Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudTextField @bind-Value="_contrasena"
+                              Label="@(_editandoId is null ? "Contraseña" : "Contraseña (obligatoria al crear)")"
+                              InputType="@(_mostrarContrasena ? InputType.Text : InputType.Password)"
+                              Adornment="Adornment.End"
+                              AdornmentIcon="@(_mostrarContrasena ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                              AdornmentAriaLabel="Mostrar contraseña"
+                              OnAdornmentClick="@(() => _mostrarContrasena = !_mostrarContrasena)"
+                              Variant="Variant.Outlined" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudStack Row="true" Spacing="4">
+                    <MudCheckBox @bind-Value="_esAdmin" Label="Admin" />
+                    <MudCheckBox @bind-Value="_esTrabajador" Label="Trabajador" />
+                </MudStack>
+            </MudItem>
+            <MudItem xs="12">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarAsync" Class="mr-2">
+                    @(_editandoId is null ? "Crear usuario" : "Guardar cambios")
+                </MudButton>
+                @if (_editandoId is not null)
+                {
+                    <MudButton Variant="Variant.Text" OnClick="LimpiarFormulario">Cancelar</MudButton>
+                }
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <MudTable Items="_usuarios" Hover="true" Dense="true" Elevation="1">
+        <HeaderContent>
+            <MudTh>Correo</MudTh>
+            <MudTh>Nombre visible</MudTh>
+            <MudTh>Roles</MudTh>
+            <MudTh>Estado</MudTh>
+            <MudTh>Acciones</MudTh>
+        </HeaderContent>
+        <RowTemplate Context="u">
+            <MudTd DataLabel="Correo">@u.Correo</MudTd>
+            <MudTd DataLabel="Nombre visible">@u.NombreVisible</MudTd>
+            <MudTd DataLabel="Roles">@string.Join(", ", u.Roles)</MudTd>
+            <MudTd DataLabel="Estado">@(u.Activo ? "Activo" : "Inactivo")</MudTd>
+            <MudTd>
+                <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => Editar(u))">Editar</MudButton>
+                <MudButton Size="Size.Small" Variant="Variant.Text"
+                           OnClick="@(() => CambiarEstadoAsync(u))">
+                    @(u.Activo ? "Desactivar" : "Reactivar")
+                </MudButton>
+                <MudButton Size="Size.Small" Variant="Variant.Text"
+                           OnClick="@(() => { _reseteoId = u.Id; _nuevaContrasena = string.Empty; })">
+                    Restablecer contraseña
+                </MudButton>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+</MudContainer>
+
+@code {
+    private IReadOnlyList<UsuarioGestionDto> _usuarios = [];
+    private int? _editandoId;
+    private int? _reseteoId;
+    private string _correo = string.Empty;
+    private string _nombre = string.Empty;
+    private string _contrasena = string.Empty;
+    private string _nuevaContrasena = string.Empty;
+    private bool _esAdmin;
+    private bool _esTrabajador = true;
+    private bool _mostrarContrasena;
+    private bool _mostrarNuevaContrasena;
+    private string? _error;
+    private string? _aviso;
+
+    protected override async Task OnInitializedAsync() => await CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        _usuarios = await GestionarHandler.ListarAsync();
+    }
+
+    private void Editar(UsuarioGestionDto usuario)
+    {
+        _error = null;
+        _aviso = null;
+        _editandoId = usuario.Id;
+        _correo = usuario.Correo;
+        _nombre = usuario.NombreVisible;
+        _contrasena = string.Empty;
+        _esAdmin = usuario.Roles.Contains(RolesAcceso.Admin);
+        _esTrabajador = usuario.Roles.Contains(RolesAcceso.Trabajador);
+    }
+
+    private void LimpiarFormulario()
+    {
+        _editandoId = null;
+        _correo = string.Empty;
+        _nombre = string.Empty;
+        _contrasena = string.Empty;
+        _esAdmin = false;
+        _esTrabajador = true;
+    }
+
+    private IReadOnlyCollection<string> RolesSeleccionados()
+    {
+        var roles = new List<string>();
+        if (_esAdmin) roles.Add(RolesAcceso.Admin);
+        if (_esTrabajador) roles.Add(RolesAcceso.Trabajador);
+        return roles;
+    }
+
+    private async Task GuardarAsync()
+    {
+        _error = null;
+        _aviso = null;
+        var resultado = _editandoId is null
+            ? await GestionarHandler.CrearAsync(new ComandoCrearUsuario(_correo, _nombre, _contrasena, RolesSeleccionados()))
+            : await GestionarHandler.ActualizarAsync(_editandoId.Value, _nombre, RolesSeleccionados());
+
+        if (!resultado.Exito)
+        {
+            _error = string.Join(" ", resultado.Errores);
+            return;
+        }
+
+        _aviso = _editandoId is null ? "Usuario creado correctamente." : "Usuario actualizado correctamente.";
+        LimpiarFormulario();
+        await CargarAsync();
+    }
+
+    private async Task CambiarEstadoAsync(UsuarioGestionDto usuario)
+    {
+        _error = null;
+        _aviso = null;
+        var resultado = await GestionarHandler.CambiarEstadoAsync(usuario.Id, !usuario.Activo);
+        if (!resultado.Exito)
+        {
+            _error = string.Join(" ", resultado.Errores);
+            return;
+        }
+
+        _aviso = usuario.Activo ? "Usuario desactivado; su historial se conserva." : "Usuario reactivado.";
+        await CargarAsync();
+    }
+
+    private async Task GuardarReseteoAsync()
+    {
+        if (_reseteoId is null) return;
+        _error = null;
+        _aviso = null;
+        var resultado = await GestionarHandler.RestablecerContrasenaAsync(_reseteoId.Value, _nuevaContrasena);
+        if (!resultado.Exito)
+        {
+            _error = string.Join(" ", resultado.Errores);
+            return;
+        }
+
+        _aviso = "Contraseña restablecida.";
+        _reseteoId = null;
+        _nuevaContrasena = string.Empty;
+    }
+}

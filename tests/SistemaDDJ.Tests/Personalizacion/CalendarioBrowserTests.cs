@@ -53,8 +53,9 @@ public sealed class CalendarioBrowserTests(BaseDatosPruebaInventario bd) : PageT
 
         _host = new AppHostBrowser();
         await _host.StartAsync(bd.CadenaConexion);
+        await _host.IniciarSesionAsync(Page);
         _baseUrl = _host.BaseUrl;
-        await Page.GotoAsync($"{_baseUrl}/personalizacion");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/personalizacion");
         await Page.Locator(".calendario-grid").WaitForAsync();
     }
 
@@ -119,7 +120,7 @@ public sealed class CalendarioBrowserTests(BaseDatosPruebaInventario bd) : PageT
     [Fact]
     public async Task OrdersPageWithoutQueryKeepsItsOriginalFormBehavior()
     {
-        await Page.GotoAsync($"{_baseUrl}/personalizacion/ordenes");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/personalizacion/ordenes");
         var nuevaOrden = Page.GetByRole(AriaRole.Button, new() { Name = "Nueva orden" });
         await nuevaOrden.WaitForAsync();
         Assert.Equal(0, await Page.GetByText("Nueva orden de servicio").CountAsync());

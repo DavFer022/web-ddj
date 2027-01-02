@@ -27,6 +27,7 @@ public sealed class ClientesBrowserTests(BaseDatosPruebaInventario bd) : PageTes
         await bd.LimpiarAsync();
         _host = new AppHostBrowser();
         await _host.StartAsync(bd.CadenaConexion);
+        await _host.IniciarSesionAsync(Page);
         _baseUrl = _host.BaseUrl;
     }
 
@@ -46,7 +47,7 @@ public sealed class ClientesBrowserTests(BaseDatosPruebaInventario bd) : PageTes
     public async Task AltaBusquedaEdicionYBajaLogica_FuncionanEnNavegador()
     {
         await bd.CrearClienteAsync("Otro Cliente");
-        await Page.GotoAsync($"{_baseUrl}/clientes");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/clientes");
         await Page.GetByText("Nuevo cliente").WaitForAsync();
 
         await Page.GetByLabel("Nombre").FillAsync("Cliente Browser");
@@ -119,7 +120,7 @@ public sealed class ClientesBrowserTests(BaseDatosPruebaInventario bd) : PageTes
                     clienteId, OperacionFidelidad.ACUMULAR, 30, "Compra inicial", null, usuarioId, null));
         }
 
-        await Page.GotoAsync($"{_baseUrl}/clientes/ficha/{clienteId}");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/clientes/ficha/{clienteId}");
         await Page.GetByText("Saldo pendiente").WaitForAsync();
         await Page.GetByText("$100.00").First.WaitForAsync();
 
@@ -167,7 +168,7 @@ public sealed class ClientesBrowserTests(BaseDatosPruebaInventario bd) : PageTes
         var clienteId = await bd.CrearClienteAsync("Cliente puntos browser");
         _ = usuarioId;
 
-        await Page.GotoAsync($"{_baseUrl}/clientes/beneficios");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/clientes/beneficios");
         await Page.GetByText("Nuevo beneficio").WaitForAsync();
 
         await Page.GetByLabel("Nombre del beneficio").FillAsync("Descuento Browser");

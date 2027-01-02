@@ -84,8 +84,9 @@ public sealed class ComprasBrowserTests(BaseDatosPruebaInventario bd) : PageTest
 
         _host = new AppHostBrowser();
         await _host.StartAsync(bd.CadenaConexion);
+        await _host.IniciarSesionAsync(Page);
         _baseUrl = _host.BaseUrl;
-        await Page.GotoAsync($"{_baseUrl}/inventario/compras");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/inventario/compras");
         await Page.GetByPlaceholder("Escriba para buscar proveedor...").WaitForAsync();
     }
 

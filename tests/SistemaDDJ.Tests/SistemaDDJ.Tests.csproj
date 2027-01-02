@@ -9,7 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Validation" Version="10.0.16" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="Microsoft.Playwright.Xunit" Version="1.65.2" />
@@ -31,5 +31,12 @@
       <_Parameter2>$(MSBuildProjectDirectory)\..\..</_Parameter2>
     </AssemblyAttribute>
   </ItemGroup>
+
+  <!-- WebApplicationFactory resuelve MapStaticAssets con el nombre del ensamblado de pruebas. -->
+  <Target Name="CopyWebStaticAssetsManifestForTests" AfterTargets="Build">
+    <Copy SourceFiles="$(OutDir)SistemaDDJ.Web.staticwebassets.endpoints.json"
+          DestinationFiles="$(OutDir)$(AssemblyName).staticwebassets.endpoints.json"
+          Condition="Exists('$(OutDir)SistemaDDJ.Web.staticwebassets.endpoints.json')" />
+  </Target>
 
 </Project>

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SistemaDDJ.Web.Modules.Acceso.Entities;
@@ -14,9 +15,12 @@ public sealed class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
 {
     public void Configure(EntityTypeBuilder<Usuario> builder)
     {
-        builder.HasKey(x => x.Id);
-        builder.Property(x => x.Correo).HasMaxLength(255).IsRequired();
-        builder.HasIndex(x => x.Correo).IsUnique();
+        builder.ToTable("usuario", AccesoDbContext.Schema);
+        builder.Property(x => x.Email).HasColumnName("correo").HasMaxLength(255).IsRequired();
+        builder.Property(x => x.NormalizedEmail).HasColumnName("correo_normalizado").HasMaxLength(255);
+        builder.HasIndex(x => x.NormalizedEmail)
+            .HasDatabaseName("usuario_correo_normalizado_idx")
+            .IsUnique();
         builder.Property(x => x.NombreVisible).HasMaxLength(100).IsRequired();
         builder.Property(x => x.Activo).HasDefaultValue(true);
         builder.Property(x => x.CreadoEn).HasDefaultValueSql("now()");
@@ -27,22 +31,36 @@ public sealed class RolConfiguration : IEntityTypeConfiguration<Rol>
 {
     public void Configure(EntityTypeBuilder<Rol> builder)
     {
-        builder.HasKey(x => x.Id);
-        builder.Property(x => x.Nombre).HasMaxLength(50).IsRequired();
-        builder.HasIndex(x => x.Nombre).IsUnique();
+        builder.ToTable("rol", AccesoDbContext.Schema);
+        builder.Property(x => x.Name).HasColumnName("nombre").HasMaxLength(50).IsRequired();
+        builder.HasIndex(x => x.NormalizedName)
+            .HasDatabaseName("rol_normalized_name_idx")
+            .IsUnique();
 
         builder.HasData(
-            new Rol { Id = RolIds.Admin, Nombre = "Admin" },
-            new Rol { Id = RolIds.Trabajador, Nombre = "Trabajador" });
+            new Rol
+            {
+                Id = RolIds.Admin,
+                Name = "Admin",
+                NormalizedName = "ADMIN",
+                ConcurrencyStamp = "ddj-rol-admin"
+            },
+            new Rol
+            {
+                Id = RolIds.Trabajador,
+                Name = "Trabajador",
+                NormalizedName = "TRABAJADOR",
+                ConcurrencyStamp = "ddj-rol-trabajador"
+            });
     }
 }
 
-public sealed class UsuarioRolConfiguration : IEntityTypeConfiguration<UsuarioRol>
+public sealed class UsuarioRolConfiguration : IEntityTypeConfiguration<IdentityUserRole<int>>
 {
-    public void Configure(EntityTypeBuilder<UsuarioRol> builder)
+    public void Configure(EntityTypeBuilder<IdentityUserRole<int>> builder)
     {
-        builder.HasKey(x => new { x.UsuarioId, x.RolId });
-        builder.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId);
-        builder.HasOne<Rol>().WithMany().HasForeignKey(x => x.RolId);
+        builder.ToTable("usuario_rol", AccesoDbContext.Schema);
+        builder.Property(x => x.UserId).HasColumnName("usuario_id");
+        builder.Property(x => x.RoleId).HasColumnName("rol_id");
     }
 }

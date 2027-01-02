@@ -11,34 +11,7 @@ Las notas marcadas con ❗ son casos especiales que requieren un estudio o decis
 
 ### Épica: Autenticación y control de acceso
 
-#### HU-01: Inicio y cierre de sesión
-
-**Como** Usuario del sistema de la tienda **Quiero** iniciar y cerrar sesión con mi usuario/correo y contraseña **Para** acceder a los módulos del sistema.
-
-- **Criterios de aceptación:**
-  - Permite iniciar sesión con credenciales válidas de un `USUARIO` activo (`activo = true`).
-  - Rechaza el acceso con credenciales inválidas o si el usuario está inactivo (`activo = false`), mostrando un mensaje claro sin exponer detalles sensibles.
-  - Al cerrar sesión, invalida la sesión actual y redirige a `/login`.
-  - Las rutas protegidas redirigen a `/login` cuando el usuario no está autenticado.
-
-#### HU-02: Autorización por roles (Admin vs Usuarios)
-
-**Como** admin del sitema de la tienda **Quiero** restringir operaciones críticas según el rol asignado al usuario **Para** evitar que usuarios sin permisos modifiquen configuraciones, usuarios o ajustes sensibles
-
-- **Criterios de aceptación:**
-  - Un usuario puede tener uno o más roles mediante `USUARIO_ROL`.
-  - El usuario `Trabajador` pueden operar ventas, órdenes de servicio, consumos de insumos, cobros, catálogo de beneficios de fidelidad, ajustes manuales de inventario, gestionar clientes
-  - Solo el rol `Admin` puede gestionar usuarios/roles, ademas de ver todo el sistema.
-  - La restricción se valida tanto en la interfaz como en la lógica del servidor.
-
-#### HU-03: Gestión de usuarios y baja lógica sin pérdida de trazabilidad
-
-**Como** admin del sitema de la tienda **Quiero** crear usuarios, asignarles roles y desactivarlos a voluntad **Para** revocar su acceso sin perder el historial de ventas, movimientos u órdenes que registraron
-
-- **Criterios de aceptación:**
-  - No permite registrar dos usuarios con el mismo `correo`.
-  - Desactivar un usuario (`activo = false`) conserva intactos sus registros históricos en `MOVIMIENTO_INVENTARIO`, `ORDEN_SERVICIO`, `MOVIMIENTO_CUENTA_CLIENTE` y `MOVIMIENTO_FIDELIDAD_CLIENTE`.
-  - No permite desactivar ni quitar el rol `Admin`.
+Las HU-01, HU-02 y HU-03 se movieron a `docs/ai/HU/HU-IMPLEMENT.md` para su implementación.
 
 ---
 

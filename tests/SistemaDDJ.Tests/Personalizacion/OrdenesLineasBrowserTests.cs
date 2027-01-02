@@ -57,8 +57,9 @@ public sealed class OrdenesLineasBrowserTests(BaseDatosPruebaInventario bd) : Pa
 
         _host = new AppHostBrowser();
         await _host.StartAsync(bd.CadenaConexion);
+        await _host.IniciarSesionAsync(Page);
         _baseUrl = _host.BaseUrl;
-        await Page.GotoAsync($"{_baseUrl}/personalizacion/ordenes");
+        await AppHostBrowser.IrAAsync(Page, $"{_baseUrl}/personalizacion/ordenes");
         await Page.GetByRole(AriaRole.Button, new() { Name = "Nueva orden" }).ClickAsync();
     }
 

@@ -1,4 +1,8 @@
 @page "/login"
+@using System.Web
+@using SistemaDDJ.Web.Modules.Acceso
+@using ConfigurarPrimerAdminHandler = SistemaDDJ.Web.Modules.Acceso.Features.ConfigurarPrimerAdmin.Handler
+@inject ConfigurarPrimerAdminHandler ConfigurarHandler
 
 <PageTitle>Acceso | Sistema DD&amp;J</PageTitle>
 
@@ -10,31 +14,59 @@
             </MudAvatar>
             <MudText Typo="Typo.h4" Class="font-weight-bold">Acceso al sistema</MudText>
             <MudText Typo="Typo.body2" Class="mud-text-secondary text-center">
-                Ingresa con tu usuario para administrar la tienda y el taller.
+                Ingresa con tu correo y contraseña para administrar la tienda y el taller.
             </MudText>
         </MudStack>
 
-        <MudTextField T="string"
-                      Label="Correo"
-                      Variant="Variant.Outlined"
-                      Adornment="Adornment.Start"
-                      AdornmentIcon="@Icons.Material.Filled.Email"
-                      Class="mb-4"
-                      Disabled="true" />
-        <MudTextField T="string"
-                      Label="Contraseña"
-                      Variant="Variant.Outlined"
-                      InputType="InputType.Password"
-                      Adornment="Adornment.Start"
-                      AdornmentIcon="@Icons.Material.Filled.Lock"
-                      Class="mb-4"
-                      Disabled="true" />
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large" Disabled="true">
-            Iniciar sesión
-        </MudButton>
+        @if (HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query)["error"] == "1")
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4" Dense="true">
+                @AccesoEndpoints.ErrorGenerico
+            </MudAlert>
+        }
 
-        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mt-5" Dense="true">
-            La autenticación se implementará en la HU-01 de Acceso.
-        </MudAlert>
+        <form method="post" action="/acceso/login">
+            <AntiforgeryToken />
+            <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+            <MudTextField T="string" name="correo"
+                          Label="Correo"
+                          Variant="Variant.Outlined"
+                          InputType="InputType.Email"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Email"
+                          Class="mb-4"
+                          Required="true" />
+            <MudTextField T="string" name="contrasena"
+                          Label="Contraseña"
+                          Variant="Variant.Outlined"
+                          InputType="InputType.Password"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Lock"
+                          Class="mb-3"
+                          Required="true" />
+            <MudCheckBox T="bool" name="recordarme" Label="Mantener sesión iniciada" Class="mb-4" />
+            <MudButton ButtonType="ButtonType.Submit"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Size="Size.Large">
+                Iniciar sesión
+            </MudButton>
+        </form>
     </MudPaper>
 </MudContainer>
+
+@code {
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await ConfigurarHandler.HayUsuariosAsync())
+        {
+            Navigation.NavigateTo("/acceso/configurar", forceLoad: true);
+        }
+    }
+
+    private string? ReturnUrl =>
+        HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query)["returnUrl"];
+}

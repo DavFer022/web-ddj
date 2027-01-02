@@ -1,4 +1,5 @@
 ﻿@page "/clientes/beneficios"
+@attribute [Authorize(Policy = PoliticasAcceso.Operador)]
 @using SistemaDDJ.Web.Modules.Acceso.PublicApi
 @using SistemaDDJ.Web.Modules.Clientes.Features.ActualizarBeneficio
 @using SistemaDDJ.Web.Modules.Clientes.Features.BuscarClientes

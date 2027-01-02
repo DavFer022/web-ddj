@@ -1,0 +1,100 @@
+@page "/acceso/configurar"
+@using SistemaDDJ.Web.Modules.Acceso.Features.ConfigurarPrimerAdmin
+@using SistemaDDJ.Web.Modules.Acceso.Features.GestionarUsuarios
+@inject SistemaDDJ.Web.Modules.Acceso.Features.ConfigurarPrimerAdmin.Handler ConfigurarHandler
+@inject NavigationManager Navigation
+
+<PageTitle>Configuración inicial | Sistema DD&amp;J</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-6">
+    <MudPaper Elevation="2" Class="pa-8">
+        <MudStack AlignItems="AlignItems.Center" Spacing="2" Class="mb-6">
+            <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Size="Size.Large">
+                <MudIcon Icon="@Icons.Material.Filled.AdminPanelSettings" />
+            </MudAvatar>
+            <MudText Typo="Typo.h4" Class="font-weight-bold">Primer administrador</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary text-center">
+                Crea la cuenta con rol Admin para comenzar a usar el sistema.
+            </MudText>
+        </MudStack>
+
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4" Dense="true">
+                @_error
+            </MudAlert>
+        }
+
+        <EditForm Model="this" OnValidSubmit="CrearAsync">
+            <MudTextField @bind-Value="_correo" Label="Correo" InputType="InputType.Email"
+                          Variant="Variant.Outlined" Class="mb-4" Required="true" />
+            <MudTextField @bind-Value="_nombre" Label="Nombre visible"
+                          Variant="Variant.Outlined" Class="mb-4" Required="true" />
+            <MudTextField @bind-Value="_contrasena" Label="Contraseña"
+                          InputType="@(_mostrarContrasena ? InputType.Text : InputType.Password)"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@(_mostrarContrasena ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                          AdornmentAriaLabel="Mostrar contraseña"
+                          OnAdornmentClick="@(() => _mostrarContrasena = !_mostrarContrasena)"
+                          Variant="Variant.Outlined" Class="mb-4" Required="true" />
+            <MudTextField @bind-Value="_confirmar" Label="Confirmar contraseña"
+                          InputType="@(_mostrarConfirmar ? InputType.Text : InputType.Password)"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@(_mostrarConfirmar ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                          AdornmentAriaLabel="Mostrar confirmación"
+                          OnAdornmentClick="@(() => _mostrarConfirmar = !_mostrarConfirmar)"
+                          Variant="Variant.Outlined" Class="mb-4" Required="true" />
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                       FullWidth="true" Size="Size.Large" Disabled="_enviando">
+                Crear administrador
+            </MudButton>
+        </EditForm>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private string _correo = string.Empty;
+    private string _nombre = string.Empty;
+    private string _contrasena = string.Empty;
+    private string _confirmar = string.Empty;
+    private bool _mostrarContrasena;
+    private bool _mostrarConfirmar;
+    private bool _enviando;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (await ConfigurarHandler.HayUsuariosAsync())
+        {
+            Navigation.NavigateTo("/login", forceLoad: true);
+        }
+    }
+
+    private async Task CrearAsync()
+    {
+        if (_contrasena != _confirmar)
+        {
+            _error = "Las contraseñas no coinciden.";
+            return;
+        }
+
+        _enviando = true;
+        _error = null;
+        try
+        {
+            var resultado = await ConfigurarHandler.CrearAsync(
+                new ComandoPrimerAdmin(_correo, _nombre, _contrasena));
+            if (!resultado.Exito)
+            {
+                _error = string.Join(" ", resultado.Errores);
+                return;
+            }
+
+            Navigation.NavigateTo("/login", forceLoad: true);
+        }
+        finally
+        {
+            _enviando = false;
+        }
+    }
+}
